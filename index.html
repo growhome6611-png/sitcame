@@ -183,7 +183,7 @@ body.editor-open{overflow:hidden}
 .web-photo-save-tray.show{display:flex}
 .web-photo-save-tray span{flex:1;min-width:0}
 .web-photo-save-tray button{flex:none;border:1px solid #9bc8e7;border-radius:10px;background:#e8f5ff;color:#0965ae;padding:8px 11px;font-weight:800;min-height:38px}
-.web-photo-save-tray .dismiss{background:transparent;color:#748191;border-color:transparent;padding:7px 5px;font-size:20px;line-height:1}
+.web-photo-save-tray .share-photo{background:#fff;color:#0965ae}.web-photo-save-tray .dismiss{background:transparent;color:#748191;border-color:transparent;padding:7px 5px;font-size:20px;line-height:1}
 @media(max-width:360px){.web-photo-save-tray{gap:6px;padding-left:8px;padding-right:8px}.web-photo-save-tray button{padding:7px 8px}.web-photo-save-tray span{font-size:12px}}
 </style><style id="display-fixes-v62">
 :root{--safe-top:env(safe-area-inset-top,0px);--safe-right:env(safe-area-inset-right,0px);--safe-bottom:env(safe-area-inset-bottom,0px);--safe-left:env(safe-area-inset-left,0px)}
@@ -3237,9 +3237,9 @@ window.fieldPlan={close:closePlan,get activePin(){return activePin},photoSaved,g
 (()=>{
   if(window.AndroidFileSaver)return;
   const box=document.createElement('div');box.className='web-photo-save-tray';box.setAttribute('role','status');
-  const text=document.createElement('span'),save=document.createElement('button'),close=document.createElement('button');
-  save.type='button';close.type='button';close.className='dismiss';close.setAttribute('aria-label','Xóa ảnh chờ');close.textContent='×';
-  box.append(text,save,close);
+  const text=document.createElement('span'),save=document.createElement('button'),share=document.createElement('button'),close=document.createElement('button');
+  save.type='button';share.type='button';share.className='share-photo';close.type='button';close.className='dismiss';close.setAttribute('aria-label','Xóa ảnh chờ');close.textContent='×';
+  box.append(text,save,share,close);
   const anchor=document.querySelector('.camera-save-row')||document.querySelector('.camera-mode-labels');
   if(anchor?.parentNode)anchor.insertAdjacentElement('afterend',box);else document.body.append(box);
   const queue=[];
@@ -3247,10 +3247,10 @@ window.fieldPlan={close:closePlan,get activePin(){return activePin},photoSaved,g
   const MAX_SHARE_BYTES=24*1024*1024;
   const lang=()=>window.DHApp?.state?.lang||document.documentElement.lang||'vi';
   const words=()=>({
-    vi:{one:'1 ảnh đang chờ lưu',many:n=>`${n} ảnh đang chờ lưu`,save:'Lưu tất cả',saveBatch:(n,total)=>total>n?`Lưu ${n} ảnh`:'Lưu tất cả',sharing:(n,left)=>left?`Đang mở ${n} ảnh · còn ${left} ảnh chờ`:`Đang mở ${n} ảnh`,zip:'Đang tạo tệp ZIP ảnh…',zipDone:'Đã tải tệp ZIP chứa toàn bộ ảnh.',fallback:'Thiết bị/trình duyệt không thể chia sẻ cả lô ảnh; SiteCam sẽ tải một tệp ZIP.',cleared:'Đã xóa ảnh chờ'},
-    en:{one:'1 photo waiting to save',many:n=>`${n} photos waiting to save`,save:'Save all',saveBatch:(n,total)=>total>n?`Save ${n} photos`:'Save all',sharing:(n,left)=>left?`Opening ${n} photos · ${left} remaining`:`Opening ${n} photos`,zip:'Creating photo ZIP…',zipDone:'Downloaded a ZIP containing all photos.',fallback:'This browser cannot share the whole batch; SiteCam will download one ZIP file.',cleared:'Queued photos cleared'},
-    zh:{one:'1张照片待保存',many:n=>`${n}张照片待保存`,save:'全部保存',saveBatch:(n,total)=>total>n?`保存${n}张`:'全部保存',sharing:(n,left)=>left?`正在打开${n}张 · 剩余${left}张`:`正在打开${n}张`,zip:'正在生成照片ZIP…',zipDone:'已下载包含全部照片的ZIP文件。',fallback:'浏览器无法一次共享整批照片；SiteCam将下载一个ZIP文件。',cleared:'已清空待保存照片'}
-  })[lang()]||({one:'1 photo waiting to save',many:n=>`${n} photos waiting to save`,save:'Save all',saveBatch:(n,total)=>total>n?`Save ${n} photos`:'Save all',sharing:(n,left)=>left?`Opening ${n} photos · ${left} remaining`:`Opening ${n} photos`,zip:'Creating photo ZIP…',zipDone:'Downloaded ZIP.',fallback:'Batch sharing unavailable; downloading ZIP.',cleared:'Queued photos cleared'});
+    vi:{one:'1 ảnh đang chờ lưu',many:n=>`${n} ảnh đang chờ lưu`,save:'⬇ Lưu vào máy',saveAll:'⬇ Lưu vào máy',share:'↗ Chia sẻ',sharing:(n,left)=>left?`Đang mở ${n} ảnh · còn ${left} ảnh chờ`:`Đang mở ${n} ảnh`,zip:'Đang tạo tệp ZIP ảnh…',zipDone:'Đã tải tệp ZIP chứa toàn bộ ảnh.',downloaded:'Đã lưu ảnh vào máy. Kiểm tra mục Tải xuống/Thư viện.',fallback:'Thiết bị/trình duyệt không thể chia sẻ cả lô ảnh; SiteCam sẽ tải một tệp ZIP.',cleared:'Đã xóa ảnh chờ'},
+    en:{one:'1 photo waiting to save',many:n=>`${n} photos waiting to save`,save:'⬇ Save to device',saveAll:'⬇ Save to device',share:'↗ Share',sharing:(n,left)=>left?`Opening ${n} photos · ${left} remaining`:`Opening ${n} photos`,zip:'Creating photo ZIP…',zipDone:'Downloaded a ZIP containing all photos.',downloaded:'Saved to device. Check Downloads/Photos.',fallback:'This browser cannot share the whole batch; SiteCam will download one ZIP file.',cleared:'Queued photos cleared'},
+    zh:{one:'1张照片待保存',many:n=>`${n}张照片待保存`,save:'⬇ 保存到手机',saveAll:'⬇ 保存到手机',share:'↗ 分享',sharing:(n,left)=>left?`正在打开${n}张 · 剩余${left}张`:`正在打开${n}张`,zip:'正在生成照片ZIP…',zipDone:'已下载包含全部照片的ZIP文件。',downloaded:'已保存到手机，请查看下载/相册。',fallback:'浏览器无法一次共享整批照片；SiteCam将下载一个ZIP文件。',cleared:'已清空待保存照片'}
+  })[lang()]||({one:'1 photo waiting to save',many:n=>`${n} photos waiting to save`,save:'⬇ Save to device',saveAll:'⬇ Save to device',share:'↗ Share',sharing:(n,left)=>left?`Opening ${n} photos · ${left} remaining`:`Opening ${n} photos`,zip:'Creating photo ZIP…',zipDone:'Downloaded ZIP.',downloaded:'Saved to device.',fallback:'Batch sharing unavailable; downloading ZIP.',cleared:'Queued photos cleared'});
   const bytesOf=items=>items.reduce((s,x)=>s+(x.blob?.size||0),0);
   function maxBatchCount(){
     let n=Math.min(MAX_SHARE_FILES,queue.length),bytes=0,count=0;
@@ -3260,9 +3260,11 @@ window.fieldPlan={close:closePlan,get activePin(){return activePin},photoSaved,g
   function render(message=''){
     const w=words(),n=queue.length;
     if(!n){box.classList.remove('show');return}
-    const batch=maxBatchCount();
     text.textContent=message||(n===1?w.one:w.many(n));
-    save.textContent=w.saveBatch(batch,n);box.classList.add('show');
+    save.textContent=w.saveAll||w.save;
+    share.textContent=w.share||'↗ Share';
+    share.hidden=!navigator.share;
+    box.classList.add('show');
   }
   async function fallbackDownload(item){const url=URL.createObjectURL(item.blob),a=document.createElement('a');a.href=url;a.download=item.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
   async function downloadZip(items){
@@ -3279,6 +3281,22 @@ window.fieldPlan={close:closePlan,get activePin(){return activePin},photoSaved,g
   function canShareFiles(files){try{return !!navigator.share&&(!navigator.canShare||navigator.canShare({files}))}catch(_){return false}}
   save.onclick=async()=>{
     if(!queue.length)return;
+    const w=words(),snapshot=queue.slice();
+    try{
+      if(snapshot.length===1){
+        await fallbackDownload(snapshot[0]);
+      }else{
+        // Multiple automatic JPEG downloads are frequently blocked on Android Chrome/PWA.
+        // Preserve the whole batch in one ZIP from a single explicit user tap.
+        await downloadZip(snapshot);
+      }
+      queue.splice(0,snapshot.length);
+      render(w.downloaded||'Đã lưu ảnh vào máy.');
+      setTimeout(()=>render(),1200);
+    }catch(e){render(String(e?.message||e))}
+  };
+  share.onclick=async()=>{
+    if(!queue.length)return;
     const w=words();
     const batchN=maxBatchCount();
     const batchItems=queue.slice(0,batchN),files=asFiles(batchItems);
@@ -3288,16 +3306,8 @@ window.fieldPlan={close:closePlan,get activePin(){return activePin},photoSaved,g
         await navigator.share({files,title:'SiteCam'});
         queue.splice(0,batchItems.length);render();return;
       }
-      // If even a small share group is unsupported, preserve all photos in one ZIP.
       render(w.fallback);
-      const snapshot=queue.slice();
-      await downloadZip(snapshot);
-      queue.splice(0,snapshot.length);render();return;
-    }catch(e){
-      if(e?.name==='AbortError'){render();return}
-      // Large-share failures on Android/Chrome fall back to a ZIP instead of losing the queue.
-      try{const snapshot=queue.slice();await downloadZip(snapshot);queue.splice(0,snapshot.length);render()}catch(_){render(w.fallback)}
-    }
+    }catch(e){if(e?.name==='AbortError'){render();return}render(w.fallback)}
   };
   close.onclick=()=>{queue.length=0;render()};
   window.SiteCamWebPhotoSave={
