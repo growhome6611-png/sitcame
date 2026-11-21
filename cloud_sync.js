@@ -23,11 +23,11 @@ async function fetchAccount(){
 async function signIn(interactive=true){
   if(token&&Date.now()<tokenExpires){if(!email)await fetchAccount();return true}
   await waitGIS();
-  if(!tokenClient)tokenClient=google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:SCOPE,callback:()=>{}});
+  if(!tokenClient)tokenClient=google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:SCOPE,include_granted_scopes:false,callback:()=>{}});
   const result=await new Promise((resolve,reject)=>{
     let done=false;
     tokenClient.callback=(resp)=>{if(done)return;done=true;if(resp?.error)reject(Error(resp.error_description||resp.error));else resolve(resp)};
-    try{tokenClient.requestAccessToken({prompt:interactive?'select_account consent':''})}catch(e){reject(e)}
+    try{tokenClient.requestAccessToken({prompt:interactive?'select_account consent':'',include_granted_scopes:false})}catch(e){reject(e)}
     setTimeout(()=>{if(!done){done=true;reject(Error(M('Đăng nhập Google quá thời gian. Hãy thử lại.','Google sign-in timed out. Try again.','Google 登录超时，请重试。')))}},30000);
   });
   token=result.access_token||'';tokenExpires=Date.now()+Math.max(60,Number(result.expires_in||3600))*1000-60000;

@@ -93,7 +93,7 @@ function loadWebGis(){
     try{
      if(!webTokenClient){
       if(!WEB_CFG.clientId)throw Error('Thiếu Web OAuth Client ID.');
-      webTokenClient=google.accounts.oauth2.initTokenClient({client_id:WEB_CFG.clientId,scope:WEB_CFG.scope||'https://www.googleapis.com/auth/drive',callback:()=>{}});
+      webTokenClient=google.accounts.oauth2.initTokenClient({client_id:WEB_CFG.clientId,scope:WEB_CFG.scope||'https://www.googleapis.com/auth/drive',include_granted_scopes:false,callback:()=>{}});
      }
      webGisReady=true;resolve(true);return;
     }catch(e){reject(e);return}
@@ -116,7 +116,7 @@ async function connectWeb(interactive=true){
   const token=await new Promise((resolve,reject)=>{
    webTokenClient.callback=resp=>resp?.error?reject(Error(resp.error_description||resp.error)):resolve(resp);
    webTokenClient.error_callback=e=>reject(Error(e?.type||'popup_error'));
-   webTokenClient.requestAccessToken({prompt:interactive?'select_account consent':''});
+   webTokenClient.requestAccessToken({prompt:interactive?'select_account consent':'',include_granted_scopes:false});
   });
   webToken=token.access_token||'';
   webTokenExpires=Date.now()+Math.max(60,Number(token.expires_in||3600))*1000-60000;
