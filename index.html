@@ -3247,10 +3247,10 @@ window.fieldPlan={close:closePlan,get activePin(){return activePin},photoSaved,g
   const MAX_SHARE_BYTES=24*1024*1024;
   const lang=()=>window.DHApp?.state?.lang||document.documentElement.lang||'vi';
   const words=()=>({
-    vi:{one:'1 ảnh đang chờ lưu',many:n=>`${n} ảnh đang chờ lưu`,save:'⬇ Lưu vào máy',saveAll:'⬇ Lưu vào máy',share:'↗ Chia sẻ',sharing:(n,left)=>left?`Đang mở ${n} ảnh · còn ${left} ảnh chờ`:`Đang mở ${n} ảnh`,zip:'Đang tạo tệp ZIP ảnh…',zipDone:'Đã tải tệp ZIP chứa toàn bộ ảnh.',downloaded:'Đã lưu ảnh vào máy. Kiểm tra mục Tải xuống/Thư viện.',fallback:'Thiết bị/trình duyệt không thể chia sẻ cả lô ảnh; SiteCam sẽ tải một tệp ZIP.',cleared:'Đã xóa ảnh chờ'},
-    en:{one:'1 photo waiting to save',many:n=>`${n} photos waiting to save`,save:'⬇ Save to device',saveAll:'⬇ Save to device',share:'↗ Share',sharing:(n,left)=>left?`Opening ${n} photos · ${left} remaining`:`Opening ${n} photos`,zip:'Creating photo ZIP…',zipDone:'Downloaded a ZIP containing all photos.',downloaded:'Saved to device. Check Downloads/Photos.',fallback:'This browser cannot share the whole batch; SiteCam will download one ZIP file.',cleared:'Queued photos cleared'},
-    zh:{one:'1张照片待保存',many:n=>`${n}张照片待保存`,save:'⬇ 保存到手机',saveAll:'⬇ 保存到手机',share:'↗ 分享',sharing:(n,left)=>left?`正在打开${n}张 · 剩余${left}张`:`正在打开${n}张`,zip:'正在生成照片ZIP…',zipDone:'已下载包含全部照片的ZIP文件。',downloaded:'已保存到手机，请查看下载/相册。',fallback:'浏览器无法一次共享整批照片；SiteCam将下载一个ZIP文件。',cleared:'已清空待保存照片'}
-  })[lang()]||({one:'1 photo waiting to save',many:n=>`${n} photos waiting to save`,save:'⬇ Save to device',saveAll:'⬇ Save to device',share:'↗ Share',sharing:(n,left)=>left?`Opening ${n} photos · ${left} remaining`:`Opening ${n} photos`,zip:'Creating photo ZIP…',zipDone:'Downloaded ZIP.',downloaded:'Saved to device.',fallback:'Batch sharing unavailable; downloading ZIP.',cleared:'Queued photos cleared'});
+    vi:{one:'1 ảnh đang chờ lưu',many:n=>`${n} ảnh đang chờ lưu`,save:'⬇ Lưu vào máy',saveAll:'⬇ Lưu vào máy',share:'↗ Chia sẻ',sharing:(n,left)=>left?`Đang mở ${n} ảnh · còn ${left} ảnh chờ`:`Đang mở ${n} ảnh`,saving:(i,n)=>`Đang lưu ảnh ${i}/${n}…`,downloaded:'Đã gửi từng ảnh JPEG xuống máy. Nếu Android hỏi quyền tải nhiều tệp, hãy chọn Cho phép.',cleared:'Đã xóa ảnh chờ'},
+    en:{one:'1 photo waiting to save',many:n=>`${n} photos waiting to save`,save:'⬇ Save to device',saveAll:'⬇ Save to device',share:'↗ Share',sharing:(n,left)=>left?`Opening ${n} photos · ${left} remaining`:`Opening ${n} photos`,saving:(i,n)=>`Saving photo ${i}/${n}…`,downloaded:'Sent each JPEG to the device. If Android asks to allow multiple downloads, choose Allow.',cleared:'Queued photos cleared'},
+    zh:{one:'1张照片待保存',many:n=>`${n}张照片待保存`,save:'⬇ 保存到手机',saveAll:'⬇ 保存到手机',share:'↗ 分享',sharing:(n,left)=>left?`正在打开${n}张 · 剩余${left}张`:`正在打开${n}张`,saving:(i,n)=>`正在保存第${i}/${n}张…`,downloaded:'已逐张发送JPEG到手机。如Android询问是否允许下载多个文件，请选择允许。',cleared:'已清空待保存照片'}
+  })[lang()]||({one:'1 photo waiting to save',many:n=>`${n} photos waiting to save`,save:'⬇ Save to device',saveAll:'⬇ Save to device',share:'↗ Share',sharing:(n,left)=>left?`Opening ${n} photos · ${left} remaining`:`Opening ${n} photos`,saving:(i,n)=>`Saving photo ${i}/${n}…`,downloaded:'Saved individual JPEG files.',cleared:'Queued photos cleared'});
   const bytesOf=items=>items.reduce((s,x)=>s+(x.blob?.size||0),0);
   function maxBatchCount(){
     let n=Math.min(MAX_SHARE_FILES,queue.length),bytes=0,count=0;
@@ -3267,14 +3267,16 @@ window.fieldPlan={close:closePlan,get activePin(){return activePin},photoSaved,g
     box.classList.add('show');
   }
   async function fallbackDownload(item){const url=URL.createObjectURL(item.blob),a=document.createElement('a');a.href=url;a.download=item.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
-  async function downloadZip(items){
-    const w=words();render(w.zip);
-    if(!window.JSZip){if(items.length===1){await fallbackDownload(items[0]);return true}throw new Error('JSZip unavailable')}
-    const zip=new JSZip();
-    items.forEach((x,i)=>zip.file(x.name||`SiteCam_${String(i+1).padStart(3,'0')}.jpg`,x.blob));
-    const out=await zip.generateAsync({type:'blob',compression:'STORE'});
-    const stamp=new Date().toISOString().replace(/[:.]/g,'-');
-    await fallbackDownload({blob:out,name:`SiteCam_${items.length}_anh_${stamp}.zip`});
+  const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+  async function downloadJpegs(items){
+    const w=words();
+    for(let i=0;i<items.length;i++){
+      render(w.saving?w.saving(i+1,items.length):`Saving ${i+1}/${items.length}…`);
+      await fallbackDownload(items[i]);
+      // Give Android/Chrome enough time to register each download separately.
+      // The browser may ask once for permission to download multiple files.
+      if(i<items.length-1)await sleep(500);
+    }
     return true;
   }
   function asFiles(items){return items.map(x=>new File([x.blob],x.name,{type:x.blob.type||'image/jpeg'}))}
@@ -3283,16 +3285,12 @@ window.fieldPlan={close:closePlan,get activePin(){return activePin},photoSaved,g
     if(!queue.length)return;
     const w=words(),snapshot=queue.slice();
     try{
-      if(snapshot.length===1){
-        await fallbackDownload(snapshot[0]);
-      }else{
-        // Multiple automatic JPEG downloads are frequently blocked on Android Chrome/PWA.
-        // Preserve the whole batch in one ZIP from a single explicit user tap.
-        await downloadZip(snapshot);
-      }
+      // Always download each photo as an individual JPEG so Android Gallery/Photos
+      // can index it. Never pack queued camera photos into ZIP.
+      await downloadJpegs(snapshot);
       queue.splice(0,snapshot.length);
-      render(w.downloaded||'Đã lưu ảnh vào máy.');
-      setTimeout(()=>render(),1200);
+      render(w.downloaded||'Đã lưu từng ảnh JPEG vào máy.');
+      setTimeout(()=>render(),2200);
     }catch(e){render(String(e?.message||e))}
   };
   share.onclick=async()=>{
