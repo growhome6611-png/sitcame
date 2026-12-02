@@ -1,0 +1,10 @@
+SiteCam V6.9.1 - Sao luu Drive va phan loai du lieu
+
+- Giu hai nut dong bo hien tai; dong bo ghim, anh, PDF van hoat dong hai chieu.
+- Sao luu ZIP rieng cho tung PDF (nhan dang bang SHA-256), dung chung giua cac thiet bi, chi tao khi trang thai live da thay doi va du 24 gio ke tu ban sao luu xac minh gan nhat. Lan dau sao luu khi du lieu da dong bo, khong co xung dot. Moi luot dong bo toan cong trinh xu ly toi da mot ban sao luu/don dep nang. Dong bo ban ve thu cong khong tao ZIP.
+- Moi ban sao luu moi duoc kiem tra cau truc va SHA-256 cac thanh phan, sau do tai len, doc lai va so sanh SHA-256 cua ZIP. Chi sau khi xac minh moi duoc dung de don dep. Ban tai len dang xac minh duoc thu lai neu trung trang thai.
+- Giu toi da 3 ban sao luu hop le moi PDF. Chi dua vao thung rac cac goi SC_Ban_giao_... dung mau ten va dung pham vi thu muc, khi co 3 ban giu lai va quyen canTrash. Khong xoa vinh vien. Giu goi cu loi, khong xac minh duoc, co ghim chua thay trong live, goi nhieu ban ve, goi khac mau ten va goi chua xac minh. Co the con hon 3 file khi co cac ngoai le, quyen Drive han che hoac dong bo dong thoi.
+- Thu muc 01. Ban ve / 02. Du lieu dong bo / 03. Sao luu / 04. Bao cao (ten co dau tren Drive) duoc tao khi can ghi du lieu moi. Doc song song thu muc goc va thu muc con; khong tu dong di chuyen file cu. Cac file live/PDF cu khong bi xoa. Tat ca thiet bi can cap nhat V6.9.1 de thay du lieu moi trong thu muc con.
+- PDF bao cao va ZIP anh bao cao xuat ve may va thu tai len 04. Bao cao neu co ket noi/link Drive. Bao cao loi/offline van duoc luu tren may, chua co hang doi tai lai rieng cho bao cao.
+- Khong thay doi OAuth, Google Cloud, Vercel env. Cache PWA moi. Khong xoa du lieu trinh duyet khi cap nhat.
+- Kiem thu: node --check JavaScript rieng va 12 script inline; mo phong backup/retention, giu file cu khi xac minh that bai, retry ban dang xac minh, giu goi cu co ghim chua dong bo, tu choi quyen xoa, doc thu muc goc va thu muc con. Chua kiem thu Google Drive/Android/iOS that.
