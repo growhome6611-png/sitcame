@@ -3551,7 +3551,10 @@ window.androidSaveResult=function(ok,message){
 #planDialog .plan-select-row select{min-width:0!important;width:0;flex:1 1 0!important;min-height:36px!important;padding:4px 6px!important;font-size:14px!important}
 #planDialog .compact-icon{font-size:0!important;line-height:0!important;display:inline-flex!important;align-items:center;justify-content:center;position:relative}
 #planDialog .compact-icon::before{content:"";display:block;width:21px;height:21px;flex:none;background:currentColor;-webkit-mask:var(--tool-icon) center/contain no-repeat;mask:var(--tool-icon) center/contain no-repeat;pointer-events:none}
-#planDialog .compact-label,#planDialog .plan-select-row .compact-icon,#planDialog #planClose{width:36px!important;min-width:36px!important;height:36px!important;min-height:36px!important;padding:0!important;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center}
+#planDialog .compact-label,#planDialog .plan-select-row .compact-icon,#planDialog .plan-project-switch .compact-icon,#planDialog #planClose{width:36px!important;min-width:36px!important;height:36px!important;min-height:36px!important;padding:0!important;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center}
+#planDialog .plan-project-switch{padding:6px 7px!important;gap:5px!important}
+#planDialog .plan-project-switch .project-mini.compact-icon{font-size:0!important;line-height:0!important}
+#planDialog .plan-project-switch #planProjectManage{display:none!important}
 #planDialog .compact-label input{cursor:pointer}
 #planDialog #planViewModeRow{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px!important;margin:0!important;padding:0!important;align-items:center}
 #planDialog #planViewModeRow button,#planDialog #planViewModeRow .compact-label,#planDialog #planViewModeRow .compact-filter{width:100%!important;min-width:0!important;height:38px!important;min-height:38px!important;margin:0!important;padding:0!important;box-sizing:border-box;border:1px solid #c5d8e7;border-radius:8px;background:#eaf5fc;color:#176384;display:flex;align-items:center;justify-content:center}
@@ -3574,7 +3577,7 @@ window.androidSaveResult=function(ok,message){
 function init(){
  const $=id=>document.getElementById(id), dialog=$('planDialog'), row=$('planViewModeRow');
  if(!dialog||!row||!$('planAdvancedBody')||$('quickPinStyle'))return;
- const paths={import:'<path d="M6 3h8l4 4v14H6z M14 3v5h4 M12 10v7 M8.5 13.5h7"/>',close:'<path d="m6 6 12 12 M18 6 6 18"/>',rename:'<path d="m4 16 12-12 4 4L8 20H4z M14 6l4 4"/>',remove:'<path d="M4 6h16 M9 6V3h6v3 M6 6l1 15h10l1-15 M10 10v7 M14 10v7"/>',upload:'<path d="M7 18H6a4 4 0 0 1-1-8 7 7 0 0 1 13-1 4.5 4.5 0 0 1 0 9h-1 M12 20V10 M8 14l4-4 4 4"/>',download:'<path d="M4 8h16v12H4z M4 8l2-4h12l2 4 M12 10v7 M9 14l3 3 3-3"/>',pin:'<path d="M12 22s7-7 7-13a7 7 0 0 0-14 0c0 6 7 13 7 13z"/><circle cx="12" cy="9" r="2.5"/>',filter:'<path d="M3 4h18l-7 8v7l-4 2v-9z"/>'};
+ const paths={import:'<path d="M6 3h8l4 4v14H6z M14 3v5h4 M12 10v7 M8.5 13.5h7"/>',close:'<path d="m6 6 12 12 M18 6 6 18"/>',rename:'<path d="m4 16 12-12 4 4L8 20H4z M14 6l4 4"/>',remove:'<path d="M4 6h16 M9 6V3h6v3 M6 6l1 15h10l1-15 M10 10v7 M14 10v7"/>',upload:'<path d="M7 18H6a4 4 0 0 1-1-8 7 7 0 0 1 13-1 4.5 4.5 0 0 1 0 9h-1 M12 20V10 M8 14l4-4 4 4"/>',download:'<path d="M4 8h16v12H4z M4 8l2-4h12l2 4 M12 10v7 M9 14l3 3 3-3"/>',pin:'<path d="M12 22s7-7 7-13a7 7 0 0 0-14 0c0 6 7 13 7 13z"/><circle cx="12" cy="9" r="2.5"/>',filter:'<path d="M3 4h18l-7 8v7l-4 2v-9z"/>',add:'<path d="M12 5v14 M5 12h14"/>'};
  const svg=k=>'<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths[k]+'</svg>';
  // CSS masks keep localized text intact, including text changed by async handlers.
  function icon(el,k,label){if(!el)return;el.classList.add('compact-icon');el.style.setProperty('--tool-icon','url("data:image/svg+xml,'+encodeURIComponent(svg(k).replace('currentColor','black').replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" '))+'")');el.title=label;el.setAttribute('aria-label',label);}
@@ -3583,9 +3586,16 @@ function init(){
  for(const id of ['planExport','planExcel','planPrintReport','planReport','planReportImages'])$(id).classList.add('compact-unused');
  const upload=$('handoverDriveUpload'),imp=$('handoverInput').closest('label');
  icon(upload,'upload','Cập nhật bàn giao lên Drive');icon($('handoverImportLabel'),'download','Nhập gói bàn giao');imp.classList.add('compact-label');imp.tabIndex=0;imp.setAttribute('role','button');imp.setAttribute('aria-label','Nhập gói bàn giao');imp.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();imp.click();}});
- // The old gear is replaced by the header menu; backup ZIP export stays in that menu.
+ // Project management uses compact icon buttons.
+ icon($('planProjectAdd'),'add','Thêm công trình');
+ icon($('planProjectRename'),'rename','Đổi tên công trình');
+ icon($('planProjectDelete'),'remove','Xóa công trình');
+ $('planProjectManage').hidden=true;
+ // Hide legacy backup / restore area and the long instructional note.
  $('quickSettings').hidden=true;
- const backup=$('sitecamBackup');if(backup){backup.open=false;backup.hidden=false;backup.classList.remove('compact-unused'); backup.querySelector('summary').textContent='Phục hồi dữ liệu cũ / sao lưu Drive';} $('handoverExport').classList.add('compact-unused');
+ const backup=$('sitecamBackup');if(backup){backup.open=false;backup.hidden=true;backup.classList.add('compact-unused');}
+ $('handoverExport').classList.add('compact-unused');
+ $('planHelp').hidden=true;
  const qualityButton=document.createElement('button');qualityButton.type='button';qualityButton.textContent='⚙ Chế độ nhập PDF';qualityButton.onclick=()=>window.SiteCamPdfImportQuality.choose();$('planAdvancedBody').append(qualityButton);
  const style=$('pinStyleControls'),filter=$('planContractorFilter').closest('.plan-filter-row');
  const b=document.createElement('button');b.id='quickPinStyle';b.type='button';icon(b,'pin','Kiểu ghim');b.setAttribute('aria-controls',style.id);b.setAttribute('aria-expanded','false');
