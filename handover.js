@@ -28,7 +28,7 @@ function cleanPin(p,plan){
  if(!p||!p.id||!Number.isInteger(p.page)||p.page<1||p.page>plan.pages||!Number.isFinite(p.x)||!Number.isFinite(p.y)||p.x<0||p.x>1||p.y<0||p.y>1)fail(22);
  const out={id:string(p.id,180),planId:string(p.planId,180),page:p.page,x:p.x,y:p.y};
  for(const k of pinText)out[k]=string(p[k]??'',k==='note'?30000:1000);
- out.severity=['low','medium','high','critical'].includes(p.severity)?p.severity:'medium';out.status=['open','progress','closed'].includes(p.status)?p.status:'open';
+ out.severity=['low','medium','high','critical'].includes(p.severity)?p.severity:'medium';out.status=['open','progress','closed','review'].includes(p.status)?p.status:'open';
  out.repeats=Number.isInteger(p.repeats)&&p.repeats>=1&&p.repeats<=30?p.repeats:1;out.repairDays=Number.isInteger(p.repairDays)&&p.repairDays>=1&&p.repairDays<=30?p.repairDays:7;
  if(p.reportTranslations&&typeof p.reportTranslations==='object'){out.reportTranslations={};for(const lang of Object.keys(W)){const r=p.reportTranslations[lang];if(r&&typeof r==='object')out.reportTranslations[lang]={source:string(r.source??'',30000),sourceLang:string(r.sourceLang??'',8),text:string(r.text??'',60000),kind:r.kind==='auto'?'auto':'manual'}}}
  return out;
