@@ -10,3 +10,15 @@
 .handover-drive-status{font-size:14px;color:#617384;min-height:20px;white-space:normal}
 .handover-source-close{margin-top:12px;width:100%}
 @media(max-width:560px){.handover-source-actions{grid-template-columns:1fr}.handover-source-card{padding:14px}.handover-source-card h3{font-size:20px}}
+
+/* V6.8.4: constrain intrinsic select width on narrow mobile screens. */
+#handoverSourceModal .handover-source-card{flex:0 1 520px;min-width:0;max-width:100%;overflow-x:hidden;overflow-y:auto}
+#handoverSourceModal .handover-source-card>div{min-width:0;max-width:100%}
+#handoverSourceTitle{min-width:0;overflow-wrap:anywhere;margin:0;flex:1}
+#handoverSourceClose{flex:0 0 auto;min-width:40px}
+#handoverDrivePicker{grid-template-columns:minmax(0,1fr);width:100%;min-width:0;max-width:100%}
+#handoverDriveSelect,#handoverDriveImport{display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+#handoverDriveSelect{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:24px}
+#handoverDriveImport{white-space:normal;overflow-wrap:anywhere;height:auto;line-height:1.35;text-align:center}
+#handoverDriveStatus,#handoverSelectedName{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;word-break:break-word;font-size:14px;line-height:1.35;color:#617384}
+#handoverSelectedName:empty{display:none}

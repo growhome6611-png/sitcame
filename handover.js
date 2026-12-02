@@ -23,7 +23,7 @@ function message(lang,e){return word(lang,e?.handoverCode||22)+(e?.message?' · 
 const id=()=>root.crypto.randomUUID?root.crypto.randomUUID():'dh-'+Date.now()+'-'+Array.from(root.crypto.getRandomValues(new Uint32Array(4)),n=>n.toString(36)).join('-');
 async function hash(bytes){return Array.from(new Uint8Array(await root.crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('')}
 function string(v,max=10000){if(typeof v!=='string'||v.length>max)fail(22);return v}
-const pinText=['code','note','location','contractor','engineer','foundAt','deadline','resolvedAt','photoAt'];
+const pinText=['code','note','location','contractor','engineer','foundAt','deadline','resolvedAt','photoAt','afterAt'];
 function cleanPin(p,plan){
  if(!p||!p.id||!Number.isInteger(p.page)||p.page<1||p.page>plan.pages||!Number.isFinite(p.x)||!Number.isFinite(p.y)||p.x<0||p.x>1||p.y<0||p.y>1)fail(22);
  const out={id:string(p.id,180),planId:string(p.planId,180),page:p.page,x:p.x,y:p.y};
