@@ -325,6 +325,22 @@ window.SiteCamLiveDrive={
  async folderChildren(folder,name){return (await this.list(folder,name)).filter(f=>f.name===name&&f.mimeType==='application/vnd.google-apps.folder').sort((a,b)=>a.id.localeCompare(b.id));},
  async ensureChild(folder,name){let found=await this.folderChildren(folder,name);if(found.length)return found[0];const r=await this.fetch('https://www.googleapis.com/drive/v3/files?supportsAllDrives=true&fields=id,name,mimeType',{method:'POST',headers:{'Content-Type':'application/json',...webResourceHeader(folder)},body:JSON.stringify({name,mimeType:'application/vnd.google-apps.folder',parents:[folder.id]})});const created=await r.json();found=await this.folderChildren(folder,name);return found[0]||created;},
  async metadata(id){return (await this.fetch('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(id)+'?supportsAllDrives=true&fields=id,name,modifiedTime,trashed,parents,capabilities(canTrash),appProperties,size')).json();},
+ // Change the parent of the existing binary file, never copy or upload its bytes.
+ async moveManaged(file,root,dest){
+  if(!file?.id||!root?.id||!dest?.id||root.id===dest.id)throw Error('Thư mục đích không hợp lệ');
+  const base='https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(file.id),fields='id,name,mimeType,modifiedTime,trashed,parents,md5Checksum,size,capabilities(canMoveItemWithinDrive)';
+  const headers={...webResourceHeader(root),...webResourceHeader(file)};
+  const old=await (await this.fetch(base+'?supportsAllDrives=true&fields='+encodeURIComponent(fields),{headers})).json();
+  if(old.trashed||old.name!==file.name||old.mimeType!==file.mimeType)throw Error('File đã thay đổi');
+  if(old.parents?.length===1&&old.parents[0]===dest.id)return old;
+  if(old.parents?.length!==1||old.parents[0]!==root.id||old.modifiedTime!==file.modifiedTime||!old.md5Checksum||old.capabilities?.canMoveItemWithinDrive!==true)throw Error('File đang thay đổi hoặc không có quyền di chuyển');
+  // Drive v2 supports noChange for the modification time. Live sync uses this time to resolve revisions.
+  const params=new URLSearchParams({addParents:dest.id,removeParents:root.id,supportsAllDrives:'true',modifiedDateBehavior:'noChange',fields:'id,title,modifiedDate,md5Checksum,parents(id)'});
+  await this.fetch('https://www.googleapis.com/drive/v2/files/'+encodeURIComponent(old.id)+'?'+params,{method:'PATCH',headers:{...headers,...webResourceHeader(dest),'Content-Type':'application/json'},body:'{}'});
+  const moved=await (await this.fetch(base+'?supportsAllDrives=true&fields='+encodeURIComponent(fields),{headers:{...headers,...webResourceHeader(dest)}})).json();
+  if(moved.id!==old.id||moved.trashed||moved.parents?.length!==1||moved.parents[0]!==dest.id||moved.md5Checksum!==old.md5Checksum||moved.size!==old.size||moved.modifiedTime!==old.modifiedTime||moved.name!==old.name)throw Error('Cần kiểm tra file sau di chuyển: '+old.name);
+  return moved;
+ },
  async markVerified(id,properties){return (await this.fetch('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(id)+'?supportsAllDrives=true&fields=id,name,modifiedTime,appProperties,size,parents',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({appProperties:properties})})).json();},
  async trashBackup(file,parents,hash){const old=await this.metadata(file.id);const prefix='SC_Ban_giao_'+hash+'_';if(old.trashed)return true;if(old.name!==file.name||old.modifiedTime!==file.modifiedTime||!old.name.startsWith(prefix)||!/^SC_Ban_giao_[a-f0-9]{64}_(?:[a-f0-9-]+_LATEST|V691_[a-f0-9-]+)\.zip$/.test(old.name)||!old.parents?.some(x=>parents.includes(x))||old.capabilities?.canTrash!==true)return false;await this.fetch('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(old.id)+'?supportsAllDrives=true&fields=id,trashed',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({trashed:true})});return true;}
 };
@@ -362,7 +378,7 @@ window.SiteCamSharedDrive={
     }while(token);
     const dirs=await window.SiteCamLiveDrive.folderChildren(folder,'01. Bản vẽ');
     for(const dir of dirs){let page='';do{const params=new URLSearchParams({q:`'${dir.id}' in parents and mimeType='application/pdf' and trashed=false`,pageSize:'100',fields:'nextPageToken,files(id,name,size,modifiedTime,resourceKey,webViewLink)',supportsAllDrives:'true',includeItemsFromAllDrives:'true'});if(page)params.set('pageToken',page);const r=await window.SiteCamLiveDrive.fetch('https://www.googleapis.com/drive/v3/files?'+params);const j=await r.json();all.push(...(j.files||[]));page=j.nextPageToken||'';}while(page);}
-    return [...new Map(all.map(f=>[f.id,f])).values()].sort((a,b)=>a.name.localeCompare(b.name));
+    return [...new Map(all.map(f=>[f.id,f])).values()].filter(f=>!/^(Bao_cao_|Danh_muc_loi_|SiteCam_Bao_cao_)/i.test(f.name)).sort((a,b)=>a.name.localeCompare(b.name));
   },
   downloadPdf:async file=>{
     if(!webToken||Date.now()>webTokenExpires){await connectWeb(true);}

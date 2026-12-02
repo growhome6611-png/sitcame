@@ -3368,7 +3368,7 @@ window.androidSaveResult=function(ok,message){
   const display=raw.startsWith('Đã tự lưu ảnh')?t('localPhotoSaved'):raw.startsWith('Đã lưu: ')?t('fileSaved',{name:raw.slice(8)}):raw==='Đã hủy lưu tệp.'?t('saveCancelled'):ok?t('localPhotoSaved'):t('saveError');
   box.textContent=display;box.className='status'+(ok?'':' error');box.style.display='block';
 };
-</script><script src="web_drive_config.js"></script><script async src="https://accounts.google.com/gsi/client"></script><script src="drive_photos.js?v=691"></script><script src="cloud_sync.js"></script><script src="desktop_manager.js"></script><script src="voice_entry.js"></script><script>
+</script><script src="web_drive_config.js"></script><script async src="https://accounts.google.com/gsi/client"></script><script src="drive_photos.js?v=692"></script><script src="cloud_sync.js"></script><script src="desktop_manager.js"></script><script src="voice_entry.js"></script><script>
 // v56 quick shortcuts; preserve original handlers and multilingual text.
 (function(){
   const plan=document.getElementById('openPlanQuick'),drive=document.getElementById('openDriveQuick'),captureText=document.getElementById('captureText');
@@ -3504,7 +3504,7 @@ window.androidSaveResult=function(ok,message){
   else init();
 })();
 </script>
-<script src="live_sync.js?v=691"></script></body></html>
+<script src="live_sync.js?v=692"></script></body></html>
 
 <style id="plan-full-height-v665">
 /* v6.6.5: let drawing viewport fill all remaining screen height */
