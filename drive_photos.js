@@ -496,6 +496,7 @@ window.SiteCamSharedDrive={
     importBtn.disabled=true; importAllBtn.disabled=true; loadBtn.disabled=true; select.disabled=true;
     let ok=0, failed=0; const errors=[];
     try{
+      if(window.SiteCamPdfImportQuality?.choose){const quality=await window.SiteCamPdfImportQuality.choose();if(!quality){setStatus(M('Đã hủy nhập PDF.','PDF import canceled.','已取消导入PDF。'));return;}}
       for(let i=0;i<files.length;i++){
         const fileMeta=files[i];
         try{
