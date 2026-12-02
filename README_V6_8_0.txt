@@ -1,0 +1,8 @@
+SiteCam v6.8.0 - shared PDF issue management
+Deploy all files to existing GitHub/Vercel project. Keep browser data. Upgrade every collaborating device before using shared deletion or review status.
+Use the same PDF bytes, the same shared Drive folder and an active Google Drive connection with edit permission. Automatic sync checks every 10 seconds while visible; network and authentication affect latency. Open each drawing to sync it.
+Handover tools are nested under Backup and restore (gear). Per-device drawing ZIP backup runs at most once every 24 hours after a successful sync and overwrites its previous copy. Manual import/export is retained for migration and recovery. No automatic import of old ZIPs.
+Single-pin deletion writes a durable local queue and a shared deletion marker. It is sent when the matching PDF and folder are active; whole drawing/project deletion remains local. Old versions do not understand deletion markers.
+If both devices edit the same known pin before synchronization, manual sync offers a choice of local or Drive version; no field-level merge. Simultaneous network writes can still race. New independent pins are not matched by position.
+Four pin statuses: open, progress, review, closed. After photo sets review; user can select closed after inspection. Existing closed pins retain their status. No role enforcement or full actor audit trail.
+DXF live sync, background sync while closed, automatic OAuth refresh, and complete historical backup retention are not included. Account/project backup panel remains available separately. Real two-device Drive testing is required before production rollout.
