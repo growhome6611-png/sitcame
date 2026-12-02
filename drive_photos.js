@@ -410,22 +410,23 @@ window.SiteCamSharedDrive={
 
   const host=document.createElement('details');
   host.id='sharedPlanLibrary'; host.className='shared-plan-library'; host.open=false;
+  const libraryIcons={library:'<path d="M3 7h7l2 2h9v11H3z M7 3h10v6"/>',connect:'<path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2 M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2"/>',load:'<path d="M3 6h7l2 2h9v12H3z M12 11v6 M9 14h6"/>',open:'<path d="M13 3h8v8 M21 3l-10 10 M10 4H4v16h16v-6"/>',one:'<path d="M6 3h9l4 4v14H6z M15 3v5h4 M12 10v7 M9 14l3 3 3-3"/>',all:'<path d="M3 7h7l2 2h9v11H3z M12 10v7 M9 14l3 3 3-3 M6 3h12"/>'};
+  const libSvg=k=>`<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${libraryIcons[k]}</svg>`;
+  const libButton=(id,k,label,disabled=false)=>`<button id="${id}" type="button" title="${label}" aria-label="${label}" ${disabled?'disabled':''}>${libSvg(k)}</button>`;
+  const libraryLabel=M('Thư viện bản vẽ dùng chung','Shared drawing library','共享图纸库');
   host.innerHTML=`
-    <summary>☁ ${M('Thư viện bản vẽ dùng chung','Shared drawing library','共享图纸库')}</summary>
+    <summary title="${libraryLabel}" aria-label="${libraryLabel}">${libSvg('library')}<span aria-hidden="true" class="shared-plan-chevron">▾</span></summary>
     <div class="shared-plan-body">
-      <p class="shared-plan-hint">${M('Dán link thư mục Google Drive chứa các bản vẽ PDF. Mỗi kỹ sư chỉ cần chọn bản vẽ cần dùng; không cần tải file về máy trước.','Paste a shared Google Drive folder link containing PDF drawings. Engineers can import the drawing directly without downloading it first.','粘贴包含 PDF 图纸的共享 Google Drive 文件夹链接，无需先下载到手机。')}</p>
-      <input id="sharedPlanFolderUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://drive.google.com/drive/folders/...">
       <div class="shared-plan-actions">
-        <button id="sharedPlanConnect" type="button">${M('Kết nối Google','Connect Google','连接 Google')}</button>
-        <button id="sharedPlanLoad" type="button">${M('Đọc thư mục','Load folder','读取文件夹')}</button>
-        <button id="sharedPlanOpen" type="button">${M('Mở Drive','Open Drive','打开 Drive')}</button>
+        <input id="sharedPlanFolderUrl" type="url" inputmode="url" autocomplete="off" aria-label="Google Drive folder URL" placeholder="https://drive.google.com/drive/folders/...">
+        ${libButton('sharedPlanConnect','connect',M('Kết nối Google','Connect Google','连接 Google'))}
+        ${libButton('sharedPlanLoad','load',M('Đọc thư mục','Load folder','读取文件夹'))}
+        ${libButton('sharedPlanOpen','open',M('Mở Drive','Open Drive','打开 Drive'))}
       </div>
-      <label class="shared-plan-select-label">${M('Chọn bản vẽ PDF','Choose PDF drawing','选择 PDF 图纸')}
-        <select id="sharedPlanSelect" disabled><option>${M('Chưa đọc thư mục','Folder not loaded','尚未读取文件夹')}</option></select>
-      </label>
       <div class="shared-plan-import-actions">
-        <button id="sharedPlanImport" class="shared-plan-import" type="button" disabled>${M('Nhập bản vẽ vào SiteCam','Import drawing into SiteCam','导入图纸到 SiteCam')}</button>
-        <button id="sharedPlanImportAll" class="shared-plan-import shared-plan-import-all" type="button" disabled>${M('Nhập toàn bộ bản vẽ','Import all drawings','导入全部图纸')}</button>
+        <select id="sharedPlanSelect" aria-label="${M('Chọn bản vẽ PDF','Choose PDF drawing','选择 PDF 图纸')}" disabled><option>${M('Chưa đọc thư mục','Folder not loaded','尚未读取文件夹')}</option></select>
+        ${libButton('sharedPlanImport','one',M('Nhập bản vẽ vào SiteCam','Import drawing into SiteCam','导入图纸到 SiteCam'),true)}
+        ${libButton('sharedPlanImportAll','all',M('Nhập toàn bộ bản vẽ','Import all drawings','导入全部图纸'),true)}
       </div>
       <p id="sharedPlanStatus" class="shared-plan-status" role="status" aria-live="polite"></p>
     </div>`;
@@ -434,28 +435,29 @@ window.SiteCamSharedDrive={
 
   const css=document.createElement('style');
   css.textContent=`
-  .shared-plan-library{margin:8px 14px 10px;border:1px solid #bdd5e7;border-radius:10px;background:#f7fbff;overflow:hidden}
-  .shared-plan-library>summary{cursor:pointer;padding:11px 12px;font-weight:700;color:#176b9a;background:#eaf6ff;list-style:none}
-  .shared-plan-library>summary::-webkit-details-marker{display:none}
-  .shared-plan-body{padding:10px 12px;display:grid;gap:9px}
-  .shared-plan-hint,.shared-plan-status{margin:0;font-size:12px;line-height:1.45;color:#607789}
-  #sharedPlanFolderUrl,#sharedPlanSelect{box-sizing:border-box;width:100%;min-height:42px;padding:8px 10px;border:1px solid #c7d9e7;border-radius:8px;background:#fff;font-size:14px}
-  .shared-plan-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-  .shared-plan-actions button,.shared-plan-import{min-height:42px;border:1px solid #b9d3e6;border-radius:8px;background:#eef8ff;color:#126b9c;font-weight:700;padding:8px}
-  .shared-plan-import-actions{display:grid;grid-template-columns:1fr;gap:8px}
-  .shared-plan-import{background:#148cdf;color:#fff;border-color:#148cdf}
-  .shared-plan-import-all{background:#0f7fc9;border-color:#0f7fc9}
-  .shared-plan-actions button:disabled,.shared-plan-import:disabled{opacity:.5}
-  .shared-plan-select-label{display:grid;gap:5px;font-size:13px;font-weight:700;color:#4b6679}
-  .shared-plan-status[data-error="true"]{color:#a52222}
-  @media(max-width:520px){.shared-plan-actions{grid-template-columns:1fr 1fr}.shared-plan-actions button:last-child{grid-column:1/-1}}
+  #sharedPlanLibrary{margin:0!important;border:0;background:transparent;min-width:0;overflow:hidden}
+  #sharedPlanLibrary>summary{cursor:pointer;box-sizing:border-box;width:52px;height:36px;display:flex;align-items:center;justify-content:center;gap:3px;padding:0;color:#176384;background:#eaf5fc;border:1px solid #c5d8e7;border-radius:8px;list-style:none}
+  #sharedPlanLibrary>summary::-webkit-details-marker{display:none}
+  #sharedPlanLibrary[open]>summary{background:#148eca;color:#fff}
+  #sharedPlanLibrary[open] .shared-plan-chevron{transform:rotate(180deg)}
+  #sharedPlanLibrary .shared-plan-chevron{font-size:12px;line-height:1}
+  #sharedPlanLibrary .shared-plan-body{padding:5px 0 2px;display:grid;gap:5px;min-width:0}
+  #sharedPlanLibrary:not([open]) .shared-plan-body{display:none}
+  #sharedPlanLibrary .shared-plan-actions,#sharedPlanLibrary .shared-plan-import-actions{display:flex;align-items:center;gap:4px;min-width:0;flex-wrap:nowrap}
+  #sharedPlanFolderUrl,#sharedPlanSelect{box-sizing:border-box;flex:1 1 0;width:0;min-width:0;min-height:38px;padding:5px 7px;border:1px solid #c7d9e7;border-radius:8px;background:#fff;font-size:14px;text-overflow:ellipsis}
+  #sharedPlanLibrary button{flex:0 0 38px;box-sizing:border-box;width:38px;min-width:38px;height:38px;min-height:38px;padding:0;display:flex;align-items:center;justify-content:center;border:1px solid #c5d8e7;border-radius:8px;background:#eaf5fc;color:#176384}
+  #sharedPlanLibrary #sharedPlanImport,#sharedPlanLibrary #sharedPlanImportAll{background:#148cdf;color:#fff;border-color:#148cdf}
+  #sharedPlanLibrary button:disabled{opacity:.45;cursor:default}
+  #sharedPlanStatus{margin:0;font-size:12px;line-height:1.35;color:#607789;overflow-wrap:anywhere}
+  #sharedPlanStatus:empty{display:none}
+  #sharedPlanStatus[data-error="true"]{color:#a52222}
   `;
   document.head.append(css);
 
   const input=$('sharedPlanFolderUrl'),select=$('sharedPlanSelect'),status=$('sharedPlanStatus'),loadBtn=$('sharedPlanLoad'),importBtn=$('sharedPlanImport'),importAllBtn=$('sharedPlanImportAll');
   let files=[];
   function setStatus(text,error=false){status.textContent=text||'';status.dataset.error=String(!!error)}
-  function refreshProject(){const site=currentSite();let value=site?.drawingFolderUrl||'';if(!value){try{value=localStorage.getItem(projectStorageKey())||''}catch(_){}}input.value=value;files=[];select.replaceChildren();const o=document.createElement('option');o.textContent=M('Chưa đọc thư mục','Folder not loaded','尚未读取文件夹');select.append(o);select.disabled=true;importBtn.disabled=true;importAllBtn.disabled=true;setStatus(site?.name?M('Thư viện bản vẽ của: ','Drawing library for: ','图纸库：')+site.name:'')}
+  function refreshProject(){const site=currentSite();let value=site?.drawingFolderUrl||'';if(!value){try{value=localStorage.getItem(projectStorageKey())||''}catch(_){}}input.value=value;files=[];select.replaceChildren();const o=document.createElement('option');o.textContent=M('Chưa đọc thư mục','Folder not loaded','尚未读取文件夹');select.append(o);select.disabled=true;importBtn.disabled=true;importAllBtn.disabled=true;setStatus('')}
   input.addEventListener('change',()=>{const value=input.value.trim(),site=currentSite();if(site){site.drawingFolderUrl=value;app.persist()}try{localStorage.setItem(projectStorageKey(),value)}catch(_){}files=[];select.disabled=true;importBtn.disabled=true;importAllBtn.disabled=true;setStatus('')});
   refreshProject();
   window.SiteCamSharedPlanLibrary={refreshProject};
