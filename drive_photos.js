@@ -302,6 +302,14 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){flush();r
 // Public web-Drive helpers used by the shared PDF drawing library.
 
 // Generic web Drive facade for SiteCam account/project sync.
+// Background requests never open an OAuth popup; explicit connect is required.
+window.SiteCamLiveDrive={
+ ready:()=>WEB_DRIVE&&!!webToken&&Date.now()<webTokenExpires,
+ async fetch(url,options={}){if(!this.ready())throw Error('Kết nối Drive');const r=await fetch(url,{...options,headers:{...webAuthHeader(),...(options.headers||{})}});if(!r.ok)throw Error('Drive HTTP '+r.status);return r;},
+ async list(folder,prefix){let out=[],page='';do{const q=`'${folder.id}' in parents and trashed=false and name contains '${prefix}'`;const p=new URLSearchParams({q,pageSize:'100',fields:'nextPageToken,files(id,name,modifiedTime)',supportsAllDrives:'true',includeItemsFromAllDrives:'true'});if(page)p.set('pageToken',page);const r=await this.fetch('https://www.googleapis.com/drive/v3/files?'+p,{headers:webResourceHeader(folder)});const j=await r.json();out.push(...(j.files||[]));page=j.nextPageToken||'';}while(page);return out.filter(f=>f.name.startsWith(prefix));},
+ async download(id){return (await this.fetch('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(id)+'?alt=media&supportsAllDrives=true')).blob();},
+ async put(folder,name,blob,existing){const b='sitecam_'+crypto.randomUUID().replace(/-/g,'');const meta=existing?{name}:{name,parents:[folder.id]};const body=new Blob(['--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n',JSON.stringify(meta),'\r\n--'+b+'\r\nContent-Type: '+blob.type+'\r\n\r\n',blob,'\r\n--'+b+'--'],{type:'multipart/related; boundary='+b});const url='https://www.googleapis.com/upload/drive/v3/files'+(existing?'/'+encodeURIComponent(existing):'')+'?uploadType=multipart&supportsAllDrives=true&fields=id,name,modifiedTime';return (await this.fetch(url,{method:existing?'PATCH':'POST',headers:{'Content-Type':'multipart/related; boundary='+b,...webResourceHeader(folder)},body})).json();}
+};
 window.SiteCamDriveAPI={
   account:()=>nativeState.email||'',
   ensureAuth:async(interactive=true)=>{if(!WEB_DRIVE)throw Error('Web Drive is unavailable.');if(!webToken||Date.now()>webTokenExpires)await connectWeb(interactive);if(!webToken)throw Error(app.state.lang==='vi'?'Chưa kết nối được Google.':'Google is not connected.');return true;},
