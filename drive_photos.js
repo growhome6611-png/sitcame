@@ -484,7 +484,9 @@ window.SiteCamSharedDrive={
       const blob=await window.SiteCamSharedDrive.downloadPdf(fileMeta);
       const file=new File([blob],fileMeta.name,{type:'application/pdf',lastModified:Date.now()});
       if(!window.fieldPlan?.importPdfFile) throw Error(M('Bản SiteCam này chưa hỗ trợ nhập PDF từ Drive.','This SiteCam build cannot import PDF from Drive.','此 SiteCam 版本不支持从 Drive 导入 PDF。'));
-      await window.fieldPlan.importPdfFile(file);
+      const imported=await window.fieldPlan.importPdfFile(file);
+      if(imported===null){setStatus(M('Đã hủy nhập PDF.','PDF import canceled.','已取消导入PDF。'));return;}
+      if(imported===false)throw Error(M('Không nhập được PDF.','PDF import failed.','PDF导入失败。'));
       setStatus(M(`Đã nhập ${fileMeta.name} vào SiteCam.`,`Imported ${fileMeta.name} into SiteCam.`,`已将 ${fileMeta.name} 导入 SiteCam。`));
     }catch(e){setStatus(String(e.message||e),true)}finally{importBtn.disabled=false;importAllBtn.disabled=!files.length}
   };
@@ -500,7 +502,9 @@ window.SiteCamSharedDrive={
           setStatus(M(`Đang nhập ${i+1}/${files.length}: ${fileMeta.name}…`,`Importing ${i+1}/${files.length}: ${fileMeta.name}…`,`正在导入 ${i+1}/${files.length}：${fileMeta.name}…`));
           const blob=await window.SiteCamSharedDrive.downloadPdf(fileMeta);
           const file=new File([blob],fileMeta.name,{type:'application/pdf',lastModified:Date.now()});
-          await window.fieldPlan.importPdfFile(file);
+          const imported=await window.fieldPlan.importPdfFile(file);
+          if(imported===null){setStatus(M(`Đã dừng nhập. Hoàn thành ${ok}/${files.length} bản vẽ.`,`Import stopped. Completed ${ok}/${files.length} drawings.`,`已停止导入，完成 ${ok}/${files.length} 张图纸。`));return;}
+          if(imported===false)throw Error(M('Không nhập được PDF.','PDF import failed.','PDF导入失败。'));
           ok++;
         }catch(e){failed++;errors.push(`${fileMeta.name}: ${String(e?.message||e)}`)}
         await new Promise(r=>setTimeout(r,40));
