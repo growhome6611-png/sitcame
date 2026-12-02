@@ -8,7 +8,7 @@ const SCOPE=String(CFG.scope||'https://www.googleapis.com/auth/drive').trim();
 let token='',tokenExpires=0,tokenClient=null,email='',files=[];
 const safe=s=>String(s||'Project').replace(/[^\p{L}\p{N}_-]+/gu,'_').replace(/^_+|_+$/g,'').slice(0,80)||'Project';
 function projectName(){const p=app.state.projects?.[Number(app.state.currentProject)||0];return String(p?.name||'Project')}
-function authHeader(){return token?{Authorization:'Bearer '+token}:{}}
+function authHeader(){token=window.SiteCamDriveAPI?.token()||'';return token?{Authorization:'Bearer '+token}:{}}
 async function waitGIS(){
   if(!CLIENT_ID)throw Error(M('Chưa cấu hình Web OAuth Client ID.','Web OAuth Client ID is not configured.','尚未配置 Web OAuth Client ID。'));
   if(window.google?.accounts?.oauth2)return;
@@ -21,25 +21,10 @@ async function fetchAccount(){
   const d=await r.json();email=d?.user?.emailAddress||'';return email;
 }
 async function signIn(interactive=true){
-  if(token&&Date.now()<tokenExpires){if(!email)await fetchAccount();return true}
-  await waitGIS();
-  if(!tokenClient)tokenClient=google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:SCOPE,include_granted_scopes:false,callback:()=>{}});
-  const result=await new Promise((resolve,reject)=>{
-    let done=false;
-    tokenClient.callback=(resp)=>{if(done)return;done=true;if(resp?.error)reject(Error(resp.error_description||resp.error));else resolve(resp)};
-    try{tokenClient.requestAccessToken({prompt:interactive?'select_account consent':'',include_granted_scopes:false})}catch(e){reject(e)}
-    setTimeout(()=>{if(!done){done=true;reject(Error(M('Đăng nhập Google quá thời gian. Hãy thử lại.','Google sign-in timed out. Try again.','Google 登录超时，请重试。')))}},30000);
-  });
-  token=result.access_token||'';tokenExpires=Date.now()+Math.max(60,Number(result.expires_in||3600))*1000-60000;
-  if(!token)throw Error(M('Google không trả về mã truy cập.','Google did not return an access token.','Google 未返回访问令牌。'));
-  await fetchAccount();updateAccount();return true;
+ await window.SiteCamDriveAPI.ensureAuth(interactive);token=window.SiteCamDriveAPI.token();email=window.SiteCamDriveAPI.account();updateAccount();return true;
 }
-function signOut(){
-  const old=token;token='';tokenExpires=0;email='';files=[];
-  if(old&&window.google?.accounts?.oauth2)try{google.accounts.oauth2.revoke(old)}catch(_){}
-  renderFiles();updateAccount();status(M('Đã đăng xuất Google.','Signed out of Google.','已退出 Google。'));
-}
-async function ensureAuth(interactive=true){if(!token||Date.now()>=tokenExpires)await signIn(interactive);if(!token)throw Error(M('Chưa đăng nhập Google.','Not signed in to Google.','尚未登录 Google。'));return true}
+function signOut(){token='';email='';files=[];void window.SiteCamDriveAPI.disconnect();renderFiles();updateAccount();}
+async function ensureAuth(interactive=true){return signIn(interactive);}
 async function ensureFolder(name){
   await ensureAuth(true);
   const esc=String(name).replace(/'/g,"\\'");
@@ -160,5 +145,5 @@ $('syncUpload').onclick=async()=>{const b=$('syncUpload');b.disabled=true;try{
 async function restoreOneSyncFile(f){await ensureAuth(true);const blob=await downloadFile(f.id),file=new File([blob],f.name,{type:'application/zip',lastModified:Date.now()});const result=await window.fieldPlan?.restoreCloudPackageExact?.(file);if(!result)throw Error(M('Không khôi phục được dữ liệu dự án.','Could not restore project data.','无法恢复项目数据。'));return result}
 $('syncDownload').onclick=async()=>{const f=files.find(x=>x.id===$('syncFiles').value);if(!f)return;const b=$('syncDownload');b.disabled=true;try{status(M('Đang nhận đầy đủ PDF, ghim và ảnh…','Downloading complete PDFs, pins and photos…','正在下载完整 PDF、标记和照片…'));const r=await restoreOneSyncFile(f);status(M(`Đã nhận ${r.projectName}: ${r.plans} bản vẽ, ${r.pins} ghim, ${r.photos} ảnh.`,`Received ${r.projectName}: ${r.plans} drawings, ${r.pins} pins, ${r.photos} photos.`,`已接收 ${r.projectName}：${r.plans} 张图纸、${r.pins} 个标记、${r.photos} 张照片。`))}catch(e){status(String(e.message||e),true)}finally{b.disabled=false}};
 $('syncDownloadAll').onclick=async()=>{const b=$('syncDownloadAll');b.disabled=true;$('syncDownload').disabled=true;try{await ensureAuth(true);if(!files.length)await refreshList();let projects=0,plans=0,pins=0,photos=0;for(let i=0;i<files.length;i++){status(M(`Đang nhận công trình ${i+1}/${files.length}…`,`Downloading project ${i+1}/${files.length}…`,`正在下载项目 ${i+1}/${files.length}…`));const r=await restoreOneSyncFile(files[i]);projects++;plans+=r.plans;pins+=r.pins;photos+=r.photos}status(M(`Đồng bộ hoàn tất: ${projects} công trình · ${plans} bản vẽ · ${pins} ghim · ${photos} ảnh.`,`Sync complete: ${projects} projects · ${plans} drawings · ${pins} pins · ${photos} photos.`,`同步完成：${projects} 个项目 · ${plans} 张图纸 · ${pins} 个标记 · ${photos} 张照片。`));window.fieldPlan?.refreshCloud?.()}catch(e){status(String(e.message||e),true)}finally{b.disabled=false;$('syncDownload').disabled=!files.length}};
-window.SiteCamAccountSync={signIn,signOut,refresh:refreshList,get account(){return email}};updateAccount();renderFiles();
+window.SiteCamAccountSync={signIn,signOut,refresh:refreshList,get account(){return email}};updateAccount();renderFiles();window.addEventListener('sitecam-drive-auth',()=>{email=window.SiteCamDriveAPI.account();if(!window.SiteCamDriveAPI.token())email='';updateAccount();});
 })();

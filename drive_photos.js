@@ -108,24 +108,37 @@ async function webDriveAbout(){
  if(!res.ok)throw Error('HTTP '+res.status+' '+await res.text());
  return res.json();
 }
+let authTask=null, nextAuthTry=0, signedOut=false, authGeneration=0;
 async function connectWeb(interactive=true){
- if(!WEB_DRIVE)return;
- nativeState.connecting=true;nativeState.authErrorCode='';nativeState.message='';refresh();
+ if(!WEB_DRIVE)return false;
+ if(webToken&&Date.now()<webTokenExpires)return true;
+ if(authTask){const ok=await authTask;if(ok||!interactive)return ok;}
+ if(!interactive&&(signedOut||Date.now()<nextAuthTry||!navigator.onLine))return false;
+ if(interactive)signedOut=false;
+ const generation=authGeneration;
+ authTask=(async()=>{
+ nativeState.connecting=true;nativeState.authErrorCode='';refresh();
  try{
-  await loadWebGis();
-  const token=await new Promise((resolve,reject)=>{
-   webTokenClient.callback=resp=>resp?.error?reject(Error(resp.error_description||resp.error)):resolve(resp);
-   webTokenClient.error_callback=e=>reject(Error(e?.type||'popup_error'));
-   webTokenClient.requestAccessToken({prompt:interactive?'select_account consent':'',include_granted_scopes:false});
-  });
-  webToken=token.access_token||'';
-  webTokenExpires=Date.now()+Math.max(60,Number(token.expires_in||3600))*1000-60000;
-  const about=await webDriveAbout();
-  nativeState.connected=true;nativeState.authorized=true;nativeState.connecting=false;nativeState.needsReconnect=false;nativeState.authErrorCode='';nativeState.email=about?.user?.emailAddress||'';nativeState.message=nativeState.email?'Đã kết nối: '+nativeState.email:'Đã kết nối Google Drive';
-  folderFeedback='';refresh();await flush();
- }catch(e){
-  webToken='';webTokenExpires=0;nativeState.connected=false;nativeState.authorized=false;nativeState.connecting=false;nativeState.needsReconnect=true;nativeState.authErrorCode='WEB_OAUTH';nativeState.message=webErrorMessage(e);refresh();
- }
+  const r=await fetch('/api/drive-auth?action=token',{method:'POST',cache:'no-store',credentials:'same-origin'});
+  if(generation!==authGeneration)return false;
+  if(r.status===401){if(interactive){location.assign('/api/drive-auth?action=start');return false;}nextAuthTry=Date.now()+60000;throw Error('Cần kết nối Google lần đầu hoặc cấp quyền lại.');}
+  if(r.status===503)throw Error('Chưa cấu hình OAuth trên Vercel. Xem README_V6_8_1.txt.');
+  if(!r.ok)throw Error('Không thể khôi phục kết nối Drive. Sẽ thử lại.');
+  const token=await r.json();if(!token.access_token)throw Error('Google không trả mã truy cập.');
+  if(generation!==authGeneration)return false;
+  webToken=token.access_token;webTokenExpires=Date.now()+Math.max(60,Number(token.expires_in||3600))*1000-60000;
+  const about=await webDriveAbout();if(generation!==authGeneration)return false;
+  nativeState.connected=true;nativeState.authorized=true;nativeState.needsReconnect=false;nativeState.email=about?.user?.emailAddress||'';nativeState.message='Đã kết nối: '+nativeState.email;
+  nextAuthTry=0;folderFeedback='';return true;
+ }catch(e){if(generation===authGeneration){webToken='';webTokenExpires=0;nativeState.connected=false;nativeState.authorized=false;nativeState.needsReconnect=true;nativeState.authErrorCode='WEB_OAUTH';nativeState.message=webErrorMessage(e);nextAuthTry=Date.now()+60000;}return false;}
+ finally{nativeState.connecting=false;refresh();window.dispatchEvent(new Event('sitecam-drive-auth'));}
+ })();
+ try{const ok=await authTask;if(ok)void flush();return ok;}finally{authTask=null;}
+}
+async function disconnectWeb(){
+ signedOut=true;authGeneration++;webToken='';webTokenExpires=0;nativeState={...nativeState,connected:false,authorized:false,connecting:false,needsReconnect:false,authErrorCode:'',email:'',message:''};refresh();
+ try{const r=await fetch('/api/drive-auth?action=logout',{method:'POST',cache:'no-store'});if(!r.ok)throw Error('logout');}catch{nativeState.message='Chưa thể đăng xuất trên máy chủ. Hãy kết nối mạng và bấm ngắt kết nối lại.';refresh();}
+ window.dispatchEvent(new Event('sitecam-drive-auth'));
 }
 async function checkFolderWeb(folder){
  if(!webToken||Date.now()>webTokenExpires)throw Error(app.state.lang==='vi'?'Hãy kết nối Google lại.':'Reconnect Google.');
@@ -227,7 +240,7 @@ $('companyDriveAuto').onchange=()=>{
  let allowed=false;try{allowed=verified(current(),parseFolder(current().folderUrl))&&!nativeState.connecting}catch(_){}
  current().driveEnabled=!!$('companyDriveAuto').checked&&allowed;app.persist();refresh();
 };
-$('companyDriveDisconnect').onclick=()=>{folderFeedback='';checkId='';clearTimeout(checkTimer);if(WEB_DRIVE){if(webToken&&window.google?.accounts?.oauth2)try{google.accounts.oauth2.revoke(webToken)}catch(_){}webToken='';webTokenExpires=0;nativeState={...nativeState,connected:false,authorized:false,connecting:false,needsReconnect:false,authErrorCode:'',email:'',message:''};for(const site of app.state.projects||[]){site.driveEnabled=false;site.driveFolderVerified=null}app.persist();refresh();return}window.AndroidDrive?.disconnect()};
+$('companyDriveDisconnect').onclick=()=>{folderFeedback='';checkId='';clearTimeout(checkTimer);if(WEB_DRIVE){void disconnectWeb();return}window.AndroidDrive?.disconnect()};
 $('companyDriveRetry').onclick=async()=>{if(WEB_DRIVE&&(!webToken||Date.now()>webTokenExpires)){await connectWeb(true);return}await flush();retryNative()};
 $('siteSelect').addEventListener('change',()=>{checkId='';folderFeedback='';clearTimeout(checkTimer);refresh()});
 // Persist the complete Blob before handing it to Android, including across process death.
@@ -293,11 +306,11 @@ async function flush(){
 }
 function enqueue(blob,fileName,context,link=null){enqueueChain=enqueueChain.then(()=>enqueueOne(blob,fileName,context,link));return enqueueChain}
 window.fieldDrive={open:openDrive,close:closeDrive,captureContext,enqueue,refresh,parseFolder,flush,nativeText};
-if(window.AndroidDrive){readNative();flush()}else{nativeState.schemaVersion=59;loadWebGis().catch(()=>{});}
+if(window.AndroidDrive){readNative();flush()}else{nativeState.schemaVersion=59;void connectWeb(false);}
 refresh();
-setInterval(()=>{if(!document.hidden)flush()},30000);
-window.addEventListener('online',()=>{flush();retryNative()});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){flush();retryNative()}});
+setInterval(()=>{if(!document.hidden){if(WEB_DRIVE)void connectWeb(false);flush()}},30000);
+window.addEventListener('online',()=>{nextAuthTry=0;if(WEB_DRIVE)void connectWeb(false);flush();retryNative()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(WEB_DRIVE)void connectWeb(false);flush();retryNative()}});
 
 // Public web-Drive helpers used by the shared PDF drawing library.
 
@@ -305,12 +318,14 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){flush();r
 // Background requests never open an OAuth popup; explicit connect is required.
 window.SiteCamLiveDrive={
  ready:()=>WEB_DRIVE&&!!webToken&&Date.now()<webTokenExpires,
- async fetch(url,options={}){if(!this.ready())throw Error('Kết nối Drive');const r=await fetch(url,{...options,headers:{...webAuthHeader(),...(options.headers||{})}});if(!r.ok)throw Error('Drive HTTP '+r.status);return r;},
+ async fetch(url,options={}){if(!this.ready())throw Error('Kết nối Drive');const r=await fetch(url,{...options,headers:{...webAuthHeader(),...(options.headers||{})}});if(r.status===401){webToken='';webTokenExpires=0;nativeState.connected=false;nativeState.authorized=false;nextAuthTry=0;void connectWeb(false);}if(!r.ok)throw Error('Drive HTTP '+r.status);return r;},
  async list(folder,prefix){let out=[],page='';do{const q=`'${folder.id}' in parents and trashed=false and name contains '${prefix}'`;const p=new URLSearchParams({q,pageSize:'100',fields:'nextPageToken,files(id,name,modifiedTime)',supportsAllDrives:'true',includeItemsFromAllDrives:'true'});if(page)p.set('pageToken',page);const r=await this.fetch('https://www.googleapis.com/drive/v3/files?'+p,{headers:webResourceHeader(folder)});const j=await r.json();out.push(...(j.files||[]));page=j.nextPageToken||'';}while(page);return out.filter(f=>f.name.startsWith(prefix));},
  async download(id){return (await this.fetch('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(id)+'?alt=media&supportsAllDrives=true')).blob();},
  async put(folder,name,blob,existing){const b='sitecam_'+crypto.randomUUID().replace(/-/g,'');const meta=existing?{name}:{name,parents:[folder.id]};const body=new Blob(['--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n',JSON.stringify(meta),'\r\n--'+b+'\r\nContent-Type: '+blob.type+'\r\n\r\n',blob,'\r\n--'+b+'--'],{type:'multipart/related; boundary='+b});const url='https://www.googleapis.com/upload/drive/v3/files'+(existing?'/'+encodeURIComponent(existing):'')+'?uploadType=multipart&supportsAllDrives=true&fields=id,name,modifiedTime';return (await this.fetch(url,{method:existing?'PATCH':'POST',headers:{'Content-Type':'multipart/related; boundary='+b,...webResourceHeader(folder)},body})).json();}
 };
 window.SiteCamDriveAPI={
+  disconnect:disconnectWeb,
+  token:()=>webToken,
   account:()=>nativeState.email||'',
   ensureAuth:async(interactive=true)=>{if(!WEB_DRIVE)throw Error('Web Drive is unavailable.');if(!webToken||Date.now()>webTokenExpires)await connectWeb(interactive);if(!webToken)throw Error(app.state.lang==='vi'?'Chưa kết nối được Google.':'Google is not connected.');return true;},
   request:async(path,options={})=>{if(!webToken||Date.now()>webTokenExpires)await connectWeb(true);const res=await fetch('https://www.googleapis.com/drive/v3'+path,{...options,headers:{...webAuthHeader(),...(options.headers||{})}});if(!res.ok)throw Error('HTTP '+res.status+' '+await res.text());return res;},

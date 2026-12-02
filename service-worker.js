@@ -1,4 +1,4 @@
-const CACHE = 'sitecam-v6.8.0';
+const CACHE = 'sitecam-v6.8.1';
 const APP_SHELL = [
   '/', '/index.html', '/manifest.webmanifest',
   '/camera_ui.css','/camera_ui.js','/contractor_stats.js','/web_drive_config.js','/drive_photos.js',
@@ -21,7 +21,7 @@ self.addEventListener('fetch', event => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.origin !== location.origin) return;
+  if (url.origin !== location.origin || url.pathname.startsWith('/api/')) return;
   if (req.mode === 'navigate') {
     event.respondWith(fetch(req).then(res => {
       const copy=res.clone(); caches.open(CACHE).then(c=>c.put('/index.html',copy)).catch(()=>{}); return res;
