@@ -25,7 +25,7 @@ function aggregate(items,unknown='—'){
  const rows=[...groups.values()].sort((a,b)=>b.total-a.total||a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:'base'}));let rank=0,previous=-1;
  rows.forEach((r,i)=>{if(r.total!==previous)rank=i+1;r.rank=rank;previous=r.total});return rows;
 }
-function chunks(rows,size=8){const pages=[];for(let i=0;i<rows.length;i+=size)pages.push(rows.slice(i,i+size));return pages;}
+function chunks(rows,size=10){const pages=[];for(let i=0;i<rows.length;i+=size)pages.push(rows.slice(i,i+size));return pages;}
 function text(ctx,value,x,y,w,h,size=28,bold=false,align='left',color='#18334b'){
  ctx.save();ctx.font=`${bold?'700':'400'} ${size}px 'Noto Sans', 'DejaVu Sans', 'Noto Sans CJK SC', sans-serif`;ctx.fillStyle=color;ctx.textBaseline='top';ctx.textAlign=align;
  const str=String(value),rtl=/[\u0600-\u06ff]/.test(str);ctx.direction=rtl?'rtl':'ltr';if(rtl&&align==='left')ctx.textAlign='right';
@@ -41,17 +41,46 @@ function drawPage(ctx,rows,L,meta,page,pageCount,allRows){
  ctx.save();ctx.fillStyle='#fff';ctx.fillRect(0,0,1684,2380);
  text(ctx,meta.company,50,30,360,70,28,true);text(ctx,L.project+': '+meta.project,430,30,800,70,28,true,'center');text(ctx,meta.date,1250,30,384,70,28,false,'right');
  text(ctx,L.title,50,130,1584,135,40,true,'center');text(ctx,meta.plan,50,280,1584,80,28,false,'center');
- const left=155,right=1595,top=460,bottom=1080,height=bottom-top,max=Math.max(1,...rows.map(r=>r.total));const step=Math.max(1,Math.ceil(max/5)),limit=Math.ceil(max/step)*step;
- for(let n=0;n<=limit;n+=step){const y=bottom-height*n/limit;ctx.strokeStyle='#d9e3eb';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(right,y);ctx.stroke();text(ctx,n,50,y-18,85,40,25,false,'right')}
- const slot=(right-left)/rows.length,bar=Math.min(110,slot*.62);
- rows.forEach((r,i)=>{const x=left+slot*(i+.5)-bar/2;let y=bottom;r.counts.forEach((count,j)=>{if(!count)return;const h=count/limit*height;y-=h;ctx.fillStyle=colors[j];ctx.fillRect(x,y,bar,h);if(h>=24)text(ctx,count,x,y+(h-24)/2,bar,30,Math.min(26,h*.7),true,'center','#fff')});text(ctx,r.total,x-12,y-44,bar+24,40,28,true,'center');text(ctx,r.name,left+slot*i+6,bottom+18,slot-12,135,25,true,'center')});
- L.severity.forEach((s,i)=>{const x=50+i*396;ctx.fillStyle=colors[i];ctx.fillRect(x,1250,30,30);text(ctx,s,x+42,1244,338,100,26,true)});
- const widths=[105,499,190,190,190,190,220],heads=[L.rank,L.contractor,...L.severity,L.total],tableTop=1390,rowH=80;
- function row(cells,y,header=false,total=false){let x=50;cells.forEach((v,i)=>{ctx.fillStyle=header?'#e7f1f8':total?'#edf6f1':'#fff';ctx.fillRect(x,y,widths[i],rowH);ctx.strokeStyle='#9eb3c3';ctx.lineWidth=1;ctx.strokeRect(x,y,widths[i],rowH);text(ctx,v,x+8,y+12,widths[i]-16,rowH-16,header?23:i===1?24:27,header||total,i===1?'left':'center');x+=widths[i]})}
- // Widths sum to 1584; table retains full contractor names with wrapping.
- row(heads,tableTop,true);rows.forEach((r,i)=>row([r.rank,r.name,...r.counts,r.total],tableTop+(i+1)*rowH));
- if(page===pageCount-1){const totals=allRows.reduce((a,r)=>a.map((v,i)=>v+r.counts[i]),[0,0,0,0]);row(['',L.grand,...totals,totals.reduce((a,b)=>a+b,0)],tableTop+(rows.length+1)*rowH,false,true)}
- text(ctx,L.note,50,2200,1584,110,22);text(ctx,meta.author,50,2330,1200,45,24);text(ctx,`${L.page} ${page+1}/${pageCount}`,1270,2330,364,45,24,false,'right');ctx.restore();
+ const chartLeft=520,chartRight=1500,nameLeft=150,rankLeft=55,top=470,bottom=1760;
+ const chartWidth=chartRight-chartLeft,chartHeight=bottom-top;
+ const max=Math.max(1,...rows.map(r=>r.total));
+ const step=max<=5?1:Math.max(1,Math.ceil(max/6));
+ const limit=Math.ceil(max/step)*step;
+ const rowH=chartHeight/Math.max(rows.length,1);
+ for(let n=0;n<=limit;n+=step){
+  const x=chartLeft+chartWidth*n/limit;
+  ctx.strokeStyle=n===0?'#9eb3c3':'#d9e3eb';ctx.lineWidth=n===0?3:2;ctx.beginPath();ctx.moveTo(x,top-18);ctx.lineTo(x,bottom+10);ctx.stroke();
+  text(ctx,n,x-30,bottom+18,60,34,24,n===0,'center','#4d6275');
+ }
+ rows.forEach((r,i)=>{
+  const y=top+i*rowH;
+  const barY=y+rowH*0.18;
+  const barH=Math.min(68,rowH*0.56);
+  const centerY=barY+barH/2;
+  text(ctx,r.rank,rankLeft,y+rowH*0.14,70,rowH*0.72,34,true,'center','#24445c');
+  text(ctx,r.name,nameLeft,y+rowH*0.06,340,rowH*0.86,44,true,'left','#18334b');
+  ctx.fillStyle='#eef3f7';ctx.fillRect(chartLeft,barY,chartWidth,barH);
+  let x=chartLeft;
+  r.counts.forEach((count,j)=>{
+   if(!count)return;
+   const w=chartWidth*count/limit;
+   ctx.fillStyle=colors[j];ctx.fillRect(x,barY,w,barH);
+   if(w>=52)text(ctx,count,x,centerY-20,w,40,30,true,'center','#fff');
+   x+=w;
+  });
+  ctx.strokeStyle='#c6d3dd';ctx.lineWidth=1;ctx.strokeRect(chartLeft,barY,chartWidth,barH);
+  text(ctx,r.total,chartRight+24,y+rowH*0.10,90,rowH*0.76,46,true,'left','#152738');
+ });
+ text(ctx,L.rank,50,392,90,40,24,true,'center','#4d6275');
+ text(ctx,L.contractor,150,392,340,40,24,true,'left','#4d6275');
+ text(ctx,L.total,chartRight+24,392,120,40,24,true,'left','#4d6275');
+ const totals=allRows.reduce((a,r)=>a.map((v,i)=>v+r.counts[i]),[0,0,0,0]);
+ const grand=totals.reduce((a,b)=>a+b,0);
+ ctx.fillStyle='#edf6f1';ctx.fillRect(50,1825,1584,86);ctx.strokeStyle='#b9cdd8';ctx.lineWidth=1;ctx.strokeRect(50,1825,1584,86);
+ text(ctx,L.grand,80,1845,420,42,30,true,'left','#214b36');
+ text(ctx,grand,1450,1840,120,46,44,true,'right','#214b36');
+ L.severity.forEach((s,i)=>{const x=80+i*390;ctx.fillStyle=colors[i];ctx.fillRect(x,1965,34,34);text(ctx,s,x+48,1956,315,60,28,true,'left','#18334b')});
+ text(ctx,L.note,50,2140,1584,110,22);text(ctx,meta.author,50,2330,1200,45,24);text(ctx,`${L.page} ${page+1}/${pageCount}`,1270,2330,364,45,24,false,'right');ctx.restore();
 }
 const esc=v=>String(v??'').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
 const relNS='http://schemas.openxmlformats.org/package/2006/relationships',office='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
