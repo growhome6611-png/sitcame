@@ -2012,7 +2012,32 @@ editorContent.append($('settingsToolbar'),$('markerPanel'),$('fields').closest('
 for(const k of ['zoom','brightness']){const input=$(k);input.value=state[k]|| (k==='zoom'?1:100);input.oninput=()=>{state[k]=Number(input.value);$(k+'Value').textContent=k==='zoom'?state[k].toFixed(1)+'×':state[k]+'%';viewMeter();if(source)renderPreview();persist()};input.oninput()}
 let cameraHudTimer=0;function showCameraHud(){const stage=$('stage');stage.classList.remove('hud-hidden');clearTimeout(cameraHudTimer);cameraHudTimer=setTimeout(()=>stage.classList.add('hud-hidden'),3000)}
 $('stage').addEventListener('pointerdown',showCameraHud,{passive:true});$('stage').addEventListener('touchstart',showCameraHud,{passive:true});
-let hintTimer=0,suppressFocusUntil=0;const pointers=new Map();let pinch=null,vertical=null;
+let hintTimer=0,suppressFocusUntil=0;const pointers=new Map();let pinch=null,vertical=null,planSwipe=null;
+// One-finger right swipe on the left half of the live view opens the existing drawing sheet.
+function canSwipeToPlan(){return !!stream&&cameraReady&&!source&&cameraCanPreview()&&!$('previewCanvas').classList.contains('hidden')&&!!$('openPlan')&&!!$('planDialog')&&$('planDialog').classList.contains('hidden')}
+function startPlanSwipe(e){
+  planSwipe=null;
+  if(e.pointerType!=='touch'||e.isPrimary===false||pointers.size||!canSwipeToPlan())return;
+  const r=$('stage').getBoundingClientRect();
+  if(e.clientX-r.left<12||e.clientX-r.left>r.width*.5)return;
+  planSwipe={id:e.pointerId,x:e.clientX,y:e.clientY,time:performance.now(),distance:Math.max(64,Math.min(150,r.width*.24))};
+}
+function movePlanSwipe(e){
+  const g=planSwipe;if(!g||g.id!==e.pointerId)return;
+  const dx=e.clientX-g.x,dy=e.clientY-g.y;
+  if(pointers.size!==1||dx< -20||(Math.abs(dy)>36&&Math.abs(dy)>Math.max(0,dx)*.65))planSwipe=null;
+  else if(dx>24)suppressFocusUntil=Date.now()+500;
+}
+function finishPlanSwipe(e){
+  const g=planSwipe;planSwipe=null;
+  if(!g||e.type!=='pointerup'||g.id!==e.pointerId||pointers.size!==1||!canSwipeToPlan())return false;
+  const dx=e.clientX-g.x,dy=e.clientY-g.y;
+  if(dx<g.distance||Math.abs(dy)>dx*.5||performance.now()-g.time>1500)return false;
+  suppressFocusUntil=Date.now()+700;return true;
+}
+// A second finger must cancel the swipe even if it lands on an excluded control.
+$('stage').addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&e.isPrimary===false)planSwipe=null},true);
+
 function showViewHint(message){$('stageHint').textContent=message;clearTimeout(hintTimer);hintTimer=setTimeout(()=>$('stageHint').textContent='',1100)}
 function setView(kind,value){const input=$(kind),min=Number(input.min),max=Number(input.max),step=Number(input.step)||1;input.value=String(Math.max(min,Math.min(max,Math.round(value/step)*step)));input.oninput();showCameraHud();showViewHint(kind==='zoom'?displayedZoom().toFixed(1)+'×':'☀ '+state.brightness+'%')}
 $('stageMeter').onclick=()=>{showCameraHud();const levels=[1,1.5,2,3,5,10];const current=Number(state.zoom)||1;setView('zoom',levels.find(level=>level>current+.05)||1)};
@@ -2055,10 +2080,12 @@ function finishStampGesture(e){const g=stampGesture;if(!g||g.id!==e.pointerId)re
 stampTouch.addEventListener('pointerup',finishStampGesture);stampTouch.addEventListener('pointercancel',finishStampGesture);
 stampTouch.addEventListener('lostpointercapture',finishStampGesture);
 $('stage').addEventListener('pointerdown',e=>{if(!e.target.closest('#stampTouch'))selectStamp(false)},true);
-$('stage').addEventListener('pointerdown',e=>{if(e.target.closest('button')||e.target.closest('#stampTouch')||e.target===$('markerTouch')||$('previewCanvas').classList.contains('hidden'))return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,rail:e.target===$('brightnessRail')});if(pointers.size===1){vertical=e.target===$('brightnessRail')?{id:e.pointerId,y:e.clientY,brightness:Number(state.brightness)||100,moved:false}:null;pinch=null}else if(pointers.size===2){pinch={distance:pointerDistance(),displayed:displayedZoom(),switching:false};vertical=null;suppressFocusUntil=Date.now()+500}try{$('stage').setPointerCapture(e.pointerId)}catch(_){}});
-$('stage').addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;const p=pointers.get(e.pointerId);p.x=e.clientX;p.y=e.clientY;if(pointers.size===2&&pinch){e.preventDefault();const distance=pointerDistance();if(pinch.distance>8){let target=pinch.displayed*distance/pinch.distance;target=Math.max(1,Math.min(10,target));setView('zoom',target)}suppressFocusUntil=Date.now()+500}else if(pointers.size===1&&vertical&&vertical.id===e.pointerId){const delta=vertical.y-e.clientY;if(Math.abs(delta)>9)vertical.moved=true;if(vertical.moved){e.preventDefault();setView('brightness',vertical.brightness+delta*.32);suppressFocusUntil=Date.now()+500}}});
+$('stage').addEventListener('pointerdown',e=>{if(e.target.closest('button,#stampTouch,#markerTouch,#brightnessRail')||$('previewCanvas').classList.contains('hidden')){if(e.target!==$('brightnessRail'))return;planSwipe=null}else startPlanSwipe(e);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,rail:e.target===$('brightnessRail')});if(pointers.size===1){vertical=e.target===$('brightnessRail')?{id:e.pointerId,y:e.clientY,brightness:Number(state.brightness)||100,moved:false}:null;pinch=null}else if(pointers.size===2){pinch={distance:pointerDistance(),displayed:displayedZoom(),switching:false};vertical=null;suppressFocusUntil=Date.now()+500}try{$('stage').setPointerCapture(e.pointerId)}catch(_){}});
+$('stage').addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;const p=pointers.get(e.pointerId);p.x=e.clientX;p.y=e.clientY;movePlanSwipe(e);if(pointers.size===2&&pinch){e.preventDefault();const distance=pointerDistance();if(pinch.distance>8){let target=pinch.displayed*distance/pinch.distance;target=Math.max(1,Math.min(10,target));setView('zoom',target)}suppressFocusUntil=Date.now()+500}else if(pointers.size===1&&vertical&&vertical.id===e.pointerId){const delta=vertical.y-e.clientY;if(Math.abs(delta)>9)vertical.moved=true;if(vertical.moved){e.preventDefault();setView('brightness',vertical.brightness+delta*.32);suppressFocusUntil=Date.now()+500}}});
 function releasePointer(e){if(!pointers.has(e.pointerId))return;pointers.delete(e.pointerId);if(pinch||vertical?.moved)suppressFocusUntil=Date.now()+500;if(pointers.size<2)pinch=null;if(!pointers.size)vertical=null;else{const [id,p]=pointers.entries().next().value;vertical=p.rail?{id,y:p.y,brightness:Number(state.brightness)||100,moved:false}:null}}
-$('stage').addEventListener('pointerup',releasePointer);$('stage').addEventListener('pointercancel',releasePointer);
+$('stage').addEventListener('pointerup',e=>{const open=finishPlanSwipe(e);releasePointer(e);if(open){e.preventDefault();$('openPlan').click()}});
+$('stage').addEventListener('pointercancel',e=>{planSwipe=null;releasePointer(e)});
+$('stage').addEventListener('lostpointercapture',e=>{if(planSwipe?.id===e.pointerId)planSwipe=null;releasePointer(e)});
 
 $('resetView').onclick=()=>{state.zoom=1;state.brightness=100;focusPoint={x:.5,y:.5};$('zoom').value=1;$('brightness').value=100;$('zoomValue').textContent='1.0×';$('brightnessValue').textContent='100%';viewMeter();persist()};
 $('stage').addEventListener('click',async e=>{if(Date.now()<suppressFocusUntil||e.target.closest('button')||e.target===$('stampTouch')||e.target===$('markerTouch')||$('previewCanvas').classList.contains('hidden'))return;const r=previewRect,stageBox=$('stage').getBoundingClientRect();if(!r)return;const nx=(e.clientX-stageBox.left-r.left)/r.width,ny=(e.clientY-stageBox.top-r.top)/r.height;if(nx<0||nx>1||ny<0||ny>1)return;const rawPoint=photoGeometry.scenePoint(nx,ny,stampRotation(),source?'environment':activeCameraFacing),z=Math.max(1,Number(state.zoom)||1),fx=Math.max(0,Math.min(1,focusPoint.x-1/(2*z)+rawPoint.x/z)),fy=Math.max(0,Math.min(1,focusPoint.y-1/(2*z)+rawPoint.y/z));focusPoint={x:fx,y:fy};const ring=$('focusRing');ring.style.left=(e.clientX-$('stage').getBoundingClientRect().left)+'px';ring.style.top=(e.clientY-$('stage').getBoundingClientRect().top)+'px';ring.classList.remove('hidden');ring.style.animation='none';void ring.offsetWidth;ring.style.animation='';setTimeout(()=>ring.classList.add('hidden'),1300);renderPreview();if(stream){const track=stream.getVideoTracks()[0];try{await track.applyConstraints({advanced:[{pointsOfInterest:[{x:fx,y:fy}],focusMode:'single-shot'}]})}catch(_){}status('focusTry')}else status('focusPhoto')});
