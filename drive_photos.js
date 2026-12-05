@@ -122,7 +122,7 @@ async function connectWeb(interactive=true){
   const r=await fetch('/api/drive-auth?action=token',{method:'POST',cache:'no-store',credentials:'same-origin'});
   if(generation!==authGeneration)return false;
   if(r.status===401){if(interactive){location.assign('/api/drive-auth?action=start');return false;}nextAuthTry=Date.now()+60000;throw Error('Cần kết nối Google lần đầu hoặc cấp quyền lại.');}
-  if(r.status===503)throw Error('Chưa cấu hình OAuth trên Vercel. Xem README_V6_8_1.txt.');
+  if(r.status===503)throw Error('Chưa cấu hình OAuth trên Vercel. Xem CHANGELOG.txt (mục V6.8.1).');
   if(!r.ok)throw Error('Không thể khôi phục kết nối Drive. Sẽ thử lại.');
   const token=await r.json();if(!token.access_token)throw Error('Google không trả mã truy cập.');
   if(generation!==authGeneration)return false;
@@ -326,11 +326,12 @@ window.SiteCamLiveDrive={
   const {allow308=false,...opts}=options;
   if(!this.ready()&&!await connectWeb(false))throw Error('Phiên Drive hết hạn; hãy kết nối lại Google.');
   const request=()=>fetch(url,{cache:'no-store',...opts,headers:{...webAuthHeader(),...(opts.headers||{})}});
-  let r=await request();
+  const safeRead=(!opts.method||String(opts.method).toUpperCase()==='GET');let r;for(let attempt=0;;attempt++){try{r=await request();if(!safeRead||attempt>=2||![429,500,502,503,504].includes(r.status))break;}catch(e){if(!safeRead||attempt>=2)throw e;}await new Promise(resolve=>setTimeout(resolve,600*(attempt+1)));}
   if(r.status===401){webToken='';webTokenExpires=0;nativeState.connected=false;nativeState.authorized=false;nextAuthTry=0;if(await connectWeb(false))r=await request();}
   if(allow308&&r.status===308)return r;
   if(!r.ok){let message='';try{const j=await r.json();message=[j.error?.errors?.[0]?.reason,j.error?.message].filter(Boolean).join(': ');}catch(_){}throw Error('Drive HTTP '+r.status+(message?' — '+message:''));}return r;
  },
+ async checkWrite(file,isFile=false){const url='https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(file.id)+'?supportsAllDrives=true&fields=capabilities(canEdit,canModifyContent,canAddChildren)';const res=await this.fetch(url,{headers:this.resource(file)});const cap=(await res.json()).capabilities||{};return isFile?(cap.canModifyContent??cap.canEdit??null):(cap.canAddChildren??null);},
  async list(folder,prefix){let out=[],page='';do{const q=`'${folder.id}' in parents and trashed=false ${prefix?`and name contains '${prefix}'`:''}`;const p=new URLSearchParams({q,pageSize:'100',fields:'nextPageToken,files(id,name,modifiedTime,version,mimeType,size,appProperties,parents,capabilities(canTrash),resourceKey)',supportsAllDrives:'true',includeItemsFromAllDrives:'true'});if(page)p.set('pageToken',page);const r=await this.fetch('https://www.googleapis.com/drive/v3/files?'+p,{headers:this.resource(folder)});const j=await r.json();for(const f of j.files||[]){if(f.resourceKey)this.keys.set(f.id,f.resourceKey);}out.push(...(j.files||[]));page=j.nextPageToken||'';}while(page);return out.filter(f=>f.name.startsWith(prefix));},
  async download(id){return (await this.fetch('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(id)+'?alt=media&supportsAllDrives=true',{headers:this.resource(id)})).blob();},
  async put(folder,name,blob,existing,properties){const b='sitecam_'+crypto.randomUUID().replace(/-/g,'');const meta=existing?{name}:{name,parents:[folder.id]};if(properties)meta.appProperties=properties;const body=new Blob(['--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n',JSON.stringify(meta),'\r\n--'+b+'\r\nContent-Type: '+blob.type+'\r\n\r\n',blob,'\r\n--'+b+'--'],{type:'multipart/related; boundary='+b});const url='https://www.googleapis.com/upload/drive/v3/files'+(existing?'/'+encodeURIComponent(existing):'')+'?uploadType=multipart&supportsAllDrives=true&fields=id,name,modifiedTime,size,appProperties,parents';return (await this.fetch(url,{method:existing?'PATCH':'POST',headers:{'Content-Type':'multipart/related; boundary='+b,...this.resource(existing||folder)},body})).json();} ,

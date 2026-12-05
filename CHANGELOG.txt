@@ -1,0 +1,680 @@
+SITECAM WEB - LỊCH SỬ CẬP NHẬT CŨ
+Tổng hợp nguyên văn các tệp lịch sử đến V6.10.6; phiên bản mới được trình bày riêng trong README_V6_10_7.txt.
+
+========================================================================
+README_V6_3_4.txt
+========================================================================
+SiteCam Web v6.3.4 - PWA + luu anh theo lo
+
+1) Deploy TOAN BO noi dung thu muc nay len root cua project Vercel.
+   index.html, manifest.webmanifest, service-worker.js, vercel.json va thu muc icons phai nam cung cap root.
+
+2) Android / Xiaomi (Chrome):
+   - Xoa shortcut SiteCam cu neu co.
+   - Mo https://sitecam-web.vercel.app bang Chrome.
+   - Reload sau khi deploy. Neu muc Cai dat chua xuat hien ngay, de trang mo mot luc roi mo menu Chrome lai.
+   - Chon "Cai dat ung dung" / "Install app". Ban moi co manifest 192/512 va service worker.
+
+3) iPhone / iPhone 13:
+   - Xoa bieu tuong/shortcut SiteCam cu tren man hinh chinh.
+   - BAT BUOC mo trang bang Safari de tao Home Screen web app.
+   - Safari > Share > Add to Home Screen > Add.
+   - Mo tu bieu tuong SiteCam moi. Khi PWA duoc cai lai, no chay display=standalone va khong hien thanh cong cu Safari ben duoi.
+   - Shortcut da tao truoc khi co manifest/standalone co the van mo nhu trang web, vi vay can xoa va tao lai.
+
+4) Luu nhieu anh:
+   - SiteCam chia lo toi da 8 anh va toi da xap xi 24 MB moi lan chia se de tranh Chrome/Android tu choi khi co 16+ anh.
+   - Vi du 16 anh: bam "Luu 8 anh", sau khi xong bam tiep de luu 8 anh con lai.
+   - Neu trinh duyet/thiết bi tu choi chia se file, SiteCam tu dong tao 1 file ZIP chua toan bo anh cho tai ve, khong xoa hang doi truoc khi tao ZIP thanh cong.
+
+5) Offline:
+   - Service worker cache app shell. Sau khi da mo/deploy thanh cong it nhat mot lan khi co mang, giao dien co the mo lai offline.
+   - Google Drive va cac dich vu can Internet van can mang.
+
+========================================================================
+README_V6_3_5.txt
+========================================================================
+SiteCam Web v6.3.5
+
+- Khôi phục Google Drive trên bản web/PWA.
+- Android native vẫn dùng AndroidDrive như trước.
+- Web/Vercel dùng Google Identity Services OAuth + Drive API.
+- Client ID web nằm trong web_drive_config.js.
+- Scope hiện tại: https://www.googleapis.com/auth/drive để có thể dùng thư mục Drive được dán bằng link.
+- Sau deploy, nếu Google báo origin_mismatch, thêm https://sitecam-web.vercel.app vào Authorized JavaScript origins của OAuth client loại Web application.
+- Tài khoản thử phải nằm trong Test users khi consent screen còn ở Testing.
+
+========================================================================
+README_V6_3_6.txt
+========================================================================
+SiteCam Web v6.3.6 - Thu vien ban ve Google Drive dung chung
+
+Tinh nang moi:
+- Trong Mat bang & ghim anh co them 'Thu vien ban ve dung chung'.
+- Dan link thu muc Google Drive chua PDF.
+- Ket noi Google, doc danh sach PDF, chon ban ve va nhap truc tiep vao SiteCam.
+- Link thu muc duoc ghi nho tren thiet bi.
+- PDF sau khi nhap duoc luu vao bo nho SiteCam nhu PDF nhap tu may.
+
+Quyen Drive:
+- Tai khoan Google cua ky su phai co quyen xem thu muc/file.
+- Nguoi quan ly chi can tao 1 thu muc chung va chia se cho cac ky su.
+- Thu muc anh tai len Drive va thu muc thu vien ban ve la hai link doc lap.
+
+========================================================================
+README_V6_3_7.txt
+========================================================================
+SiteCam Web v6.3.7
+
+Moi:
+1. Khi chon ghim, hien 2 nut tam thoi trong 7 giay ngay tren ghim: camera va micro.
+2. Nut camera mo camera va lien ket anh voi ghim dang chon.
+3. Nut micro dung SpeechRecognition/WebKit SpeechRecognition de nhap ghi chu loi bang giong noi; neu trinh duyet khong ho tro thi huong dan dung micro ban phim.
+4. Them Tai khoan & dong bo Google trong Cai dat. Dang nhap Google, dong goi toan bo du an (PDF + ghim + anh truoc/sau) thanh ZIP va cap nhat vao thu muc SiteCam Sync tren Google Drive.
+5. Tren may khac dang nhap cung Gmail, Doc du lieu Drive, chon goi va Nhan du lieu. SiteCam mo hop thoai nhap/ghep du lieu hien co.
+6. Khong tu dong dong bo sau moi thao tac de tranh lam cham camera va ton du lieu mang.
+
+Luu y: dong bo web can OAuth Web Client va Google Drive API nhu ban v6.3.5/6.3.6.
+
+========================================================================
+README_V6_3_8.txt
+========================================================================
+SiteCam Web v6.3.8
+- Sửa Tài khoản & đồng bộ: đăng nhập Google hoạt động độc lập, không phụ thuộc drive_photos.js.
+- Hiển thị email đang đăng nhập, có Đăng xuất.
+- Đồng bộ dự án lên Google Drive/SiteCam Sync và nhận dữ liệu trên thiết bị khác.
+- Giữ nguyên thư viện bản vẽ Drive dùng chung, Drive ảnh, ghim camera/micro.
+
+========================================================================
+README_V6_3_9.txt
+========================================================================
+SiteCam Web v6.3.9 - Desktop Manager
+- Máy tính không có camera vẫn đăng nhập Google, nhận/đồng bộ dự án, mở mặt bằng và cài đặt.
+- Khôi phục thanh tiêu đề + nút Cài đặt trên màn hình >= 900 px.
+- Thêm nút Cài SiteCam dùng PWA install prompt khi trình duyệt hỗ trợ.
+- Camera không phải điều kiện để truy cập dữ liệu/cài đặt trên desktop.
+
+========================================================================
+README_V6_4_0.txt
+========================================================================
+SiteCam Web v6.4.0
+- Quản lý 10 công trình ngay trong Mặt bằng & ghim ảnh.
+- Mỗi công trình có link thư viện bản vẽ Google Drive riêng và danh sách PDF riêng.
+- Ghi chú giọng nói hiển thị trực tiếp phía trên bản vẽ khi đang nói.
+- Khi chọn ghim có ảnh/ghi chú: hiện ảnh thu nhỏ bên trái và ghi chú lỗi bên phải ngay gần ghim.
+- Tối ưu pinch zoom bản vẽ: preview bằng GPU/requestAnimationFrame, chỉ render PDF chất lượng cao sau khi thả tay.
+- Giữ các chức năng Google Drive, đồng bộ, desktop manager và báo cáo hiện tại.
+
+========================================================================
+README_V6_4_1.txt
+========================================================================
+SiteCam Web v6.4.1
+- Đồng bộ danh sách công trình và link Google Drive riêng của từng công trình.
+- Đồng bộ cả folderUrl (thư mục ảnh) và drawingFolderUrl (thư viện bản vẽ dùng chung).
+- Khi bấm "Đồng bộ dự án lên", SiteCam cập nhật SiteCam Sync/sitecam_projects_config.json.
+- Khi bấm "Đọc dữ liệu Drive" trên thiết bị khác, các link công trình được khôi phục tự động.
+- Giữ nguyên các chức năng v6.4.0.
+
+========================================================================
+README_V6_4_2.txt
+========================================================================
+SiteCam Web v6.4.2
+- Them / doi ten / xoa cong trinh truc tiep trong man hinh Mat bang & ghim anh.
+- Giu it nhat 1 cong trinh de tranh mat cau truc du lieu.
+- Khi xoa cong trinh, xoa cac ban ve, ghim va anh cuc bo thuoc cong trinh do; cac cong trinh con lai duoc danh lai chi so.
+- Popup anh + ghi chu + nut camera/micro cua ghim se an ngay khi cham vao vi tri khac tren ban ve; van tu an sau 7 giay neu khong thao tac.
+- Giu nguyen dong bo Google Drive va link Drive theo tung cong trinh.
+
+========================================================================
+README_V6_4_3.txt
+========================================================================
+SiteCam Web v6.4.3 - Dong bo day du du lieu cong trinh
+
+- Dong bo len Google Drive: tu dong dong goi TAT CA cong trinh co ban ve, moi cong trinh mot goi latest.zip.
+- Moi goi gom PDF goc da import, ghim, ghi chu, anh truoc/sau sua.
+- Doc du lieu Drive van tai danh sach va cau hinh link.
+- Nhan cong trinh da chon: khoi phuc day du du lieu cua goi dang chon.
+- Nhan toan bo cong trinh: tai va khoi phuc tat ca goi tren Google Drive / SiteCam Sync.
+- Khoi phuc dung ten cong trinh; neu chua co thi tu tao cong trinh.
+- Khi nhan goi, du lieu cua cong trinh cung ten tren thiet bi nhan duoc dong bo theo ban tren Drive.
+
+========================================================================
+README_V6_4_4.txt
+========================================================================
+SiteCam Web v6.4.4
+
+Bổ sung nhập toàn bộ bản vẽ PDF từ thư viện Google Drive dùng chung.
+
+- Giữ nút Nhập bản vẽ vào SiteCam để nhập từng PDF đang chọn.
+- Thêm nút Nhập toàn bộ bản vẽ để nhập tất cả PDF đã đọc từ thư mục Drive của công trình hiện tại.
+- Nhập tuần tự từng file để giảm tải bộ nhớ trên điện thoại.
+- Hiển thị tiến độ dạng 3/12 và tên PDF đang xử lý.
+- Nếu một file gặp lỗi, tiếp tục xử lý các file còn lại và báo tổng kết.
+- Giữ nguyên quản lý nhiều công trình, đồng bộ Google, ghim, ảnh và báo cáo.
+- Service Worker cache: sitecam-v6.4.4.
+
+========================================================================
+README_V6_4_5.txt
+========================================================================
+SiteCam Web v6.4.5
+
+Thay doi mau ghim:
+- Tat ca ghim mac dinh mau do khi chua co anh cai thien / anh sau sua.
+- Ghim tu dong chuyen sang mau xanh la khi da co anh sau sua (afterName).
+- Xoa anh sau sua se dua ghim tro lai mau do.
+- Quy tac mau ap dung tren mat bang, PNG xuat ra va mat bang trong bao cao PDF.
+- Hinh dang ghim van giu theo tuy chon hien tai / muc do loi.
+- Service Worker cache: sitecam-v6.4.5.
+
+========================================================================
+README_V6_4_6.txt
+========================================================================
+SiteCam Web v6.4.6
+- Nút micro trên ghim không còn dùng Web Speech Recognition/ghi âm. Nút mở ô ghi chú và bàn phím; người dùng có thể dùng micro tích hợp của bàn phím để đọc chính tả.
+- Thêm nút camera thứ ba để chụp ảnh cải thiện/ảnh sau sửa trực tiếp từ ghim.
+- Ảnh thu nhỏ trên mặt bằng giữ đúng tỷ lệ gốc: ảnh dọc hiển thị dọc, ảnh ngang hiển thị ngang, không ép vuông.
+- Giữ quy tắc màu ghim v6.4.5: đỏ khi chưa có ảnh cải thiện, xanh lá khi đã có ảnh cải thiện.
+
+========================================================================
+README_V6_4_7.txt
+========================================================================
+SiteCam Web v6.4.7
+- Lọc ghim trực tiếp trên mặt bằng theo tổ đội/nhà thầu.
+- Thêm chế độ In báo cáo PDF qua hộp thoại in hệ thống. Máy in Wi-Fi dùng chung cần được hệ điều hành nhận (iPhone/iPad: AirPrint; Android/Windows: dịch vụ in của hệ thống/driver tương ứng).
+- Thêm nút Cập nhật bàn giao lên Drive. Gói toàn công trình được lưu/cập nhật bằng tên cố định SiteCam_Ban_giao_<CongTrinh>_LATEST.zip trong thư mục Drive của công trình/thư viện bản vẽ.
+- Người dùng khác có thể lấy gói LATEST từ Drive và dùng Nhập gói bàn giao để cập nhật/ghép dữ liệu.
+
+========================================================================
+README_V6_4_9.txt
+========================================================================
+SiteCam Web v6.4.9
+- Nut Nhap goi ban giao mo 2 che do: Nhap tu may / Nhap tu Google Drive.
+- Drive mode doc thu muc Drive cua cong trinh hien tai, liet ke cac file ZIP va uu tien SiteCam_Ban_giao_<TenCongTrinh>_LATEST.zip.
+- Goi tai tu Drive duoc dua vao cung luong import/merge hien co cua SiteCam.
+- PWA cache: sitecam-v6.4.9.
+
+========================================================================
+README_V6_5_1.txt
+========================================================================
+SiteCam Web v6.5.1 - Merge handover into original
+
+Main changes:
+- "Cập nhật vào bản gốc" works even when the same PDF was imported independently on different devices.
+- Drawing matching order: stable source ID -> exact PDF SHA-256 -> unique normalized drawing name/page count.
+- Duplicate pins are matched by source ID, then unique code/page, then close position on the same page.
+- Matching pins are merged into the original; conflicts can still be reviewed and resolved.
+- Pins that exist only in the incoming handover are added to the original drawing.
+- Pins that exist only in the original are kept; no deletion occurs during merge.
+- No duplicate drawing is created in Update Original mode.
+- Photo storage IDs are respected when comparing conflict photos.
+
+Recommended shared workflow:
+1. Each engineer imports/receives the latest LATEST.zip.
+2. Choose "Cập nhật vào bản gốc".
+3. Review conflicts; keep original or use incoming update as appropriate.
+4. Then upload the consolidated project back to the shared Drive as LATEST.zip.
+
+========================================================================
+README_V6_5_2.txt
+========================================================================
+SiteCam Web v6.5.2 - Tự nhận dạng và chuyển camera
+
+- Quét các videoinput mà trình duyệt/hệ điều hành cho SiteCam truy cập.
+- Hiển thị thanh nút chuyển camera ngay dưới vùng xem camera khi có từ 2 camera trở lên.
+- Cài đặt > Camera: quét lại, xem tên/ID, gán nhãn 0.6x / 1x / Macro / Tele / Trước / Camera.
+- Nút Thử đóng Cài đặt và mở ngay camera được chọn.
+- Ghi nhớ cách gán nhãn theo deviceId trên thiết bị.
+- Không tạo nút giả: máy trả về bao nhiêu camera thì SiteCam sử dụng bấy nhiêu.
+- Nút Đổi camera cũ vẫn hoạt động và trở về cơ chế trước/sau tiêu chuẩn.
+- Giữ nguyên các chức năng v6.5.1 về Drive, gói bàn giao và gộp cập nhật vào bản gốc.
+
+Lưu ý: Web/PWA chỉ có thể sử dụng các camera mà trình duyệt và nhà sản xuất thiết bị công khai qua MediaDevices.
+
+========================================================================
+README_V6_5_3.txt
+========================================================================
+SiteCam Web v6.5.3
+- Reverted to the simple front/back camera flow from v6.5.1 (no multi-lens scanner UI).
+- Restored automatic phone orientation detection for web/PWA.
+- Landscape capture now records the shutter orientation and outputs a 4:3 landscape JPEG.
+- Watermark/logo/text rotate with the captured photo and keep their relative scale.
+- Uses screen.orientation, window.orientation and landscape-size fallback for Android/iOS browsers.
+
+========================================================================
+README_V6_5_4.txt
+========================================================================
+SiteCam Web v6.5.4
+- Khong con phu thuoc vao khoa/mo xoay man hinh de quyet dinh huong anh.
+- Doc DeviceOrientation/DeviceMotion de nhan biet huong cam dien thoai thuc te.
+- Khi khoa xoay man hinh, cam ngang van tao anh 4:3 ngang va xoay dau/logo theo anh.
+- Khi mo khoa xoay man hinh, preview dung ti le 4:3 khi may dang ngang, khong con cot anh doc o giua man hinh.
+- Giu nguyen camera truoc/sau va cac chuc nang SiteCam v6.5.3.
+
+========================================================================
+README_V6_5_5.txt
+========================================================================
+SiteCam Web v6.5.5
+- Camera UI stays portrait/locked.
+- Physical landscape capture saves a true 4:3 landscape JPEG (width > height).
+- Camera scene is rotated once into the final landscape frame.
+- Watermark/logo/text are rendered directly in final landscape coordinates, so they stay readable and do not double-rotate.
+- Default watermark position in saved landscape photos is lower-left.
+
+========================================================================
+README_V6_5_7.txt
+========================================================================
+SiteCam Web v6.5.7
+
+Sua huong chup theo yeu cau:
+- Giao dien va khung preview luon giu nguyen, khong xoay, khong doi ti le khi cam dien thoai ngang.
+- Khi cam may ngang, chi dau anh/logo/chu xoay theo huong cam may tren preview.
+- Khi bam chup o trang thai ngang, file JPEG luu xoay co dinh -90 do de thanh anh ngang that (rong > cao).
+- Dau tren file luu duoc ve lai theo toa do cua anh ngang de chu/logo doc binh thuong.
+- Chup doc van giu anh doc 3:4 nhu cu.
+- Giu nguyen cac chuc nang ghim, Drive, ban giao, bao cao va camera truoc/sau.
+
+========================================================================
+README_V6_6_0.txt
+========================================================================
+SiteCam Web v6.6.0
+- Ghi chú ghim theo mẫu 5 dòng cố định.
+- Nhãn trước dấu : cố định; người dùng chỉ nhập phần sau.
+- Enter chuyển sang trường tiếp theo.
+- Tự cập nhật thầu phụ, số lần lặp lại, thời gian cải thiện và mức độ A/B/C/D vào dữ liệu báo cáo.
+
+========================================================================
+README_V6_6_2.txt
+========================================================================
+SiteCam Web v6.6.2
+- Bỏ biểu tượng micro ở ghim.
+- Chạm trực tiếp ô ghi chú trên bản vẽ để mở/sửa mẫu ghi chú 5 dòng.
+- Giữ nguyên ảnh hiện trạng và ảnh cải thiện.
+
+========================================================================
+README_V6_6_3.txt
+========================================================================
+SiteCam Web v6.6.3
+- Them nut Mo cong cu / Thu gon cong cu trong man Mat bang & ghim anh.
+- Mac dinh thu gon tren dien thoai de day ban ve len tren.
+- Luon hien thi dong chon ban ve + Doi ten + Xoa ngay tren vung ban ve.
+- Khi thu gon se an: Thu vien ban ve dung chung, quan ly cong trinh, loc to doi, xuat bao cao, ban giao, kieu ghim, huong dan/trang thai.
+- Ghi nho trang thai thu gon/mo rong tren thiet bi.
+- Khong thay doi ID/logic cua cac nut cu, chi sap xep lai DOM de giu nguyen chuc nang.
+- PWA cache: sitecam-v6.6.3.
+
+========================================================================
+README_V6_6_5.txt
+========================================================================
+SiteCam Web v6.6.5
+- Drawing viewport now fills all remaining screen height.
+- Removed fixed plan viewport height that left blank space after hiding detail panel.
+- Collapsed tools mode gives maximum area for zoom/pan.
+
+========================================================================
+README_V6_6_7.txt
+========================================================================
+SiteCam Web v6.6.7
+- Tối ưu PDF khi nhập: Nhanh / Tiêu chuẩn / Rõ / Giữ nguyên.
+- PDF gốc luôn được giữ nguyên trong IndexedDB để xuất/bàn giao.
+- Chế độ tối ưu render mỗi trang một lần vào preview cache nhẹ, sau đó zoom/pan bằng ảnh preview thay vì render lại PDF ở độ phân giải cao.
+- Tiêu chuẩn là lựa chọn mặc định, phù hợp điện thoại.
+
+========================================================================
+README_V6_6_8.txt
+========================================================================
+SiteCam Web v6.6.8
+- Them nut 'Xem muot' de nguoi dung bat/tat che do preview PDF toi uu.
+- Bat: dung preview nhe de pan/zoom muot hon.
+- Tat: render PDF goc truc tiep, chuyen ban ve nhanh hon.
+- Co the doi che do ngay khi ban ve dang mo, khong can nhap lai PDF.
+- Nut luon hien thi ben duoi dong chon ban ve, ke ca khi cong cu dang thu gon.
+
+========================================================================
+README_V6_7_0.txt
+========================================================================
+SiteCam Web v6.7.0
+
+- Nút Nhập bản vẽ hỗ trợ PDF + DXF.
+- DXF ASCII viewer cơ bản, hoạt động offline sau khi cache.
+- Hỗ trợ render: LINE, POLYLINE/LWPOLYLINE, CIRCLE, ARC, POINT, TEXT/MTEXT, BLOCK/INSERT cơ bản.
+- DXF dùng chung canvas pan/zoom và hệ thống ghim hiện có.
+- PDF giữ nguyên cơ chế PDF.js + Xem mượt.
+- Với DXF, nút Xem mượt được ẩn vì DXF được dựng trực tiếp lên canvas.
+- DXF nhị phân chưa hỗ trợ; hãy Save As/Export ASCII DXF.
+- Giai đoạn này chưa bổ sung đo khoảng cách/diện tích/tọa độ/layer; đây là nền viewer DXF để phát triển tiếp.
+
+========================================================================
+README_V6_7_1.txt
+========================================================================
+SiteCam Web v6.7.1 - DXF Measure / Coordinate / Layer
+
+New DXF tools:
+- Pan
+- Pin
+- Distance measurement (2 points)
+- Area measurement (tap vertices, press Finish)
+- Coordinate X/Y readout
+- Layer visibility panel; hidden layers are remembered per drawing
+
+Notes:
+- Measurements use DXF $INSUNITS when available (mm, cm, m, etc.). If missing, SiteCam displays CAD units.
+- Measurement graphics are temporary and do not modify the DXF file.
+- Existing PDF, pin, photo, report and Drive workflows are preserved.
+
+========================================================================
+README_V6_7_4.txt
+========================================================================
+SiteCam Web v6.7.4
+
+Fix Google OAuth Drive error 400 caused by previously granted YouTube scopes being merged into Drive authorization.
+- Explicitly sets include_granted_scopes:false in both Drive OAuth token clients.
+- Also sets include_granted_scopes:false on requestAccessToken calls.
+- No YouTube scope is requested by SiteCam.
+- Service worker cache bumped to v6.7.4.
+
+========================================================================
+README_V6_7_5.txt
+========================================================================
+SiteCam v6.7.5 - compact report toolbar and shared PDF pin sync (Web/PWA)
+- Use the same shared Drive folder and same original PDF on each device. Each account needs edit access and active OAuth connection through the Drive screen.
+- Automatic polling every 10 seconds while page is visible; online/foreground triggers, manual sync icon. Actual latency depends on network and package size.
+- Each pin is uploaded separately; each device updates its own stable file per pin. For the same pin the latest Drive server modification wins. Other pins are not overwritten.
+- Handover ZIP is automatically updated per device and PDF (SC_Ban_giao_*_LATEST.zip), not a single shared authoritative snapshot. Live pin files are the source of truth.
+- Incoming updates to a currently selected/edited pin wait until that pin is closed. Existing independent pin IDs are not matched by position or label. Deleting a whole pin is local only; it does not delete shared records. DXF not included in live sync.
+- OAuth expiry requires reconnecting; no background OAuth popup. No live Drive end-to-end test has been performed.
+- Deploy all files in this folder to existing GitHub/Vercel project; do not delete browser storage.
+
+========================================================================
+README_V6_8_0.txt
+========================================================================
+SiteCam v6.8.0 - shared PDF issue management
+Deploy all files to existing GitHub/Vercel project. Keep browser data. Upgrade every collaborating device before using shared deletion or review status.
+Use the same PDF bytes, the same shared Drive folder and an active Google Drive connection with edit permission. Automatic sync checks every 10 seconds while visible; network and authentication affect latency. Open each drawing to sync it.
+Handover tools are nested under Backup and restore (gear). Per-device drawing ZIP backup runs at most once every 24 hours after a successful sync and overwrites its previous copy. Manual import/export is retained for migration and recovery. No automatic import of old ZIPs.
+Single-pin deletion writes a durable local queue and a shared deletion marker. It is sent when the matching PDF and folder are active; whole drawing/project deletion remains local. Old versions do not understand deletion markers.
+If both devices edit the same known pin before synchronization, manual sync offers a choice of local or Drive version; no field-level merge. Simultaneous network writes can still race. New independent pins are not matched by position.
+Four pin statuses: open, progress, review, closed. After photo sets review; user can select closed after inspection. Existing closed pins retain their status. No role enforcement or full actor audit trail.
+DXF live sync, background sync while closed, automatic OAuth refresh, and complete historical backup retention are not included. Account/project backup panel remains available separately. Real two-device Drive testing is required before production rollout.
+
+========================================================================
+README_V6_8_1.txt
+========================================================================
+Sitecam V6.8.1 - persistent Drive OAuth (Vercel)
+1. Google Cloud Console > Google Auth Platform > Clients > existing Web client.
+Add Authorized redirect URI: https://YOUR-DOMAIN/api/drive-auth?action=callback
+Use the same exact domain as the installed PWA (no trailing slash).
+2. Vercel > Project > Settings > Environment Variables (Production):
+GOOGLE_CLIENT_ID = existing Web client ID
+GOOGLE_CLIENT_SECRET = existing Web client secret
+SITECAM_BASE_URL = https://YOUR-DOMAIN
+SITECAM_SESSION_SECRET = random secret at least 32 characters (openssl rand -hex 32)
+Never commit secrets. Keep session secret stable across deployments.
+3. Deploy all files including api/drive-auth.js. Open app and connect once.
+The app uses authorization-code flow with PKCE and encrypted HttpOnly cookie (180 days,
+renewed on refresh); access tokens remain in memory. No token is saved in localStorage.
+Google may revoke/expire grants. External Testing refresh tokens commonly expire after 7 days.
+Use suitable Google OAuth publishing/verification settings; full Drive is restricted scope.
+No Google live test has been performed. Test on staging with real account before rollout.
+
+========================================================================
+README_V6_8_2.txt
+========================================================================
+Sitecam V6.8.2 - compact drawing toolbar
+Based on V6.8.1. OAuth configuration, Drive sync and data storage unchanged.
+Header: drawing import, close and expandable project/tools menu are icon-only.
+Drawing selector: drawing name plus rename/delete icons.
+Quick row: smooth view, PDF, report images, sync, upload handover, import handover, pin style, contractor filter.
+Contractor filter uses the original native select; pin style opens a compact panel.
+PNG, Excel and print report actions are hidden in the drawing tools, not deleted.
+Manual ZIP export remains in the expandable menu under backup/restore.
+Sync status is represented by icon color and tooltip/accessibility status.
+Multi-page PDF navigation remains accessible with collapsed project tools.
+Cache version bumped to v6.8.2. Deploy files without changing Vercel secrets.
+Syntax checked; live browser testing blocked in build environment. Test on Android/iOS after deploying.
+
+========================================================================
+README_V6_8_3.txt
+========================================================================
+Sitecam V6.8.3
+- Hide offline handover export; keep internal ZIP builder for Drive backup/upload.
+- Import handover directly from Google Drive; no local file picker. Close using X or backdrop.
+- Remember PDF preview quality after first confirmation on this device. Change it in Tools > PDF import mode.
+- Batch Drive PDF import stops on cancel and counts failed imports correctly.
+- Preserve OAuth API and live synchronization from V6.8.2.
+- Tests: JavaScript syntax and mocked PDF preference (100 imports, reload, change, cancel). Real device / Google Drive testing still required.
+
+========================================================================
+README_V6_8_4.txt
+========================================================================
+V6.8.4: Fix Drive handover dialog overflow on narrow displays. Full selected filename wraps below selector. No OAuth or sync changes.
+
+========================================================================
+README_V6_8_5.txt
+========================================================================
+SiteCam V6.8.5
+- Six compact drawing toolbar icons; manual Drive package backup and legacy recovery moved to the expanded tools menu.
+- Single automatic/manual sync entry point; sync after persistence (debounced), startup, network return and 10-second foreground polling.
+- For each configured project folder, list files with pagination once per cycle. Import missing PDFs in that folder (not recursively); preserve original PDFs, identify matching content by SHA-256, upload locally missing-on-Drive PDFs under SC_plan_<hash>_<name>.pdf. No permanent deletion of original Drive PDFs; local deletion can be followed by re-download. Duplicate local drawings with identical content and pins are flagged for review.
+- Sync pin records, notes, before/after photos, statuses and deletion markers across all discovered PDF drawings, using the existing live-record protocol. Detect concurrent changes to a pin and defer to manual conflict resolution. Retain old archive recovery as an explicit operation; historical ZIPs are not blindly merged.
+- Project directory: additive discovery for devices signed into the same Google account through private root files SC_projects_<device>.json, approximately every minute. Each distinct Google account still needs shared project folder link and permissions. Existing local project names/links are not overwritten automatically; removal/rename across devices is not implemented. DXF is not live-synced.
+- Browser/PWA foreground only. A complete first sync may take multiple cycles or longer than 10 seconds; no guarantee of atomic conflict protection. Existing OAuth environment variables unchanged. Cached assets bumped to v6.8.5.
+- JavaScript syntax checked, mock Drive two-device test passed for PDF and pin upload/download, delta, deletion, missing local pin recovery and image payloads. No actual Drive/OAuth or phone UI integration test performed.
+
+========================================================================
+README_V6_8_8.txt
+========================================================================
+V6.8.8
+Two sync controls: current PDF and selected project.
+Fast sync skips catalog import and daily archive creation. Automatic selected-project sync remains every 10 seconds while visible.
+No OAuth changes. Browser/Drive integration test still required.
+
+========================================================================
+README_V6_8_9.txt
+========================================================================
+V6.8.9
+Hide routine drawing summary and standalone PDF quality control. Preserve error notices. Choose quality once when importing a full Drive batch; subsequent files reuse choice. Existing single-file import remembers quality. No changes to OAuth or sync logic.
+
+========================================================================
+README_V6_9_0.txt
+========================================================================
+V6.9.0
+Compact shared drawing library: icon-only summary and actions; two input rows; retain status/errors and existing handlers. OAuth and synchronization unchanged.
+
+========================================================================
+README_V6_9_1.txt
+========================================================================
+SiteCam V6.9.1 - Sao luu Drive va phan loai du lieu
+
+- Giu hai nut dong bo hien tai; dong bo ghim, anh, PDF van hoat dong hai chieu.
+- Sao luu ZIP rieng cho tung PDF (nhan dang bang SHA-256), dung chung giua cac thiet bi, chi tao khi trang thai live da thay doi va du 24 gio ke tu ban sao luu xac minh gan nhat. Lan dau sao luu khi du lieu da dong bo, khong co xung dot. Moi luot dong bo toan cong trinh xu ly toi da mot ban sao luu/don dep nang. Dong bo ban ve thu cong khong tao ZIP.
+- Moi ban sao luu moi duoc kiem tra cau truc va SHA-256 cac thanh phan, sau do tai len, doc lai va so sanh SHA-256 cua ZIP. Chi sau khi xac minh moi duoc dung de don dep. Ban tai len dang xac minh duoc thu lai neu trung trang thai.
+- Giu toi da 3 ban sao luu hop le moi PDF. Chi dua vao thung rac cac goi SC_Ban_giao_... dung mau ten va dung pham vi thu muc, khi co 3 ban giu lai va quyen canTrash. Khong xoa vinh vien. Giu goi cu loi, khong xac minh duoc, co ghim chua thay trong live, goi nhieu ban ve, goi khac mau ten va goi chua xac minh. Co the con hon 3 file khi co cac ngoai le, quyen Drive han che hoac dong bo dong thoi.
+- Thu muc 01. Ban ve / 02. Du lieu dong bo / 03. Sao luu / 04. Bao cao (ten co dau tren Drive) duoc tao khi can ghi du lieu moi. Doc song song thu muc goc va thu muc con; khong tu dong di chuyen file cu. Cac file live/PDF cu khong bi xoa. Tat ca thiet bi can cap nhat V6.9.1 de thay du lieu moi trong thu muc con.
+- PDF bao cao va ZIP anh bao cao xuat ve may va thu tai len 04. Bao cao neu co ket noi/link Drive. Bao cao loi/offline van duoc luu tren may, chua co hang doi tai lai rieng cho bao cao.
+- Khong thay doi OAuth, Google Cloud, Vercel env. Cache PWA moi. Khong xoa du lieu trinh duyet khi cap nhat.
+- Kiem thu: node --check JavaScript rieng va 12 script inline; mo phong backup/retention, giu file cu khi xac minh that bai, retry ban dang xac minh, giu goi cu co ghim chua dong bo, tu choi quyen xoa, doc thu muc goc va thu muc con. Chua kiem thu Google Drive/Android/iOS that.
+
+========================================================================
+README_V6_9_2.txt
+========================================================================
+SiteCam V6.9.2 - Initialize Drive folders and safely organize legacy files
+
+- Initialize all four standard project subfolders on the first accessible Drive sync, even when empty; reuse existing exact-name folders and read all matching folders if duplicates already exist.
+- On the first manual full-project sync with legacy files, ask for confirmation that all devices are updated (at least V6.9.1). Once approved on the device, continue automatically, up to 12 files per full-project sync. Active drawing sync does not migrate files.
+- Classify recognized SiteCam live ZIPs, backup ZIPs, reports and project PDFs. Unknown ZIPs, unrelated files, shortcuts and other folders are not moved. Report PDF names are excluded from the drawing catalog and shared library.
+- Move by existing file ID, parent-only Drive API update, with modification timestamp preservation. Check source parent, permissions, name, size/checksum and timestamp before/after; if permission or verification fails, report the issue and retry with backoff. Continue reading both root and child folders. No file copy or permanent deletion is done by migration.
+- Keep existing V6.9.1 verified-backup retention rules (up to 3 eligible backups per drawing; preserve unknown/unverified archives). Existing unrelated content stays in place. No changes to Google OAuth or Vercel environment variables.
+- Limitations: Drive is not a transactional database. Parallel folder creation can still produce duplicate names; all matching folders are read and no duplicate folders are automatically deleted. Permissions can prevent creation/move. A concurrent file update can cause post-move verification warning; no automatic destructive rollback. Real Drive and mobile testing not performed. Mock tests passed for folder creation/reuse, confirmation, classification, retry/fallback, bounded batches, ID/checksum/timestamp checks and permission denial.
+
+========================================================================
+README_V6_10_0.txt
+========================================================================
+SiteCam Web/PWA V6.10.0 - Issue classification and report improvements
+Based on the uploaded V6.9.2 source. No OAuth, Vercel settings, or Flutter bridge protocol changes.
+
+Changes:
+- The regular Web/PWA drawing pin note editor now has Safety, Quality, and Unclassified buttons. Existing pins without an issueType remain Unclassified. Selecting a type and saving updates the local pin and existing Drive sync hook; Cancel does not change the pin.
+- Drawing pin colors: Safety red, Quality green, Unclassified gray. A check symbol identifies closed pins independently of their category. Existing marker shape/severity settings remain available.
+- PDF, printed report and report JPG pages use 112px instead of 56px for issue descriptions, with proportional 136px line spacing and automatic continuation pages. Other typography stays the same. The Excel report keeps its existing font sizes.
+- Report filters: All/Safety/Quality/Unclassified, all/not completed/completed/overdue, combined with existing drawing and contractor filters. PDF, JPG, print and Excel use the same selected scope, including the preview, automatic translation, summary and marked drawing pages. Filtered report titles change accordingly (Vietnamese, English, Chinese; English fallback for new labels in other languages).
+- Web Drive live packages and handover packages now preserve issueType. Legacy snapshots without the field can still be imported. Incoming legacy live records lacking the field preserve an existing local category. Update all Web/PWA clients before using this feature. Old clients may discard issueType or reject new handover snapshots; do not downgrade or restore old backups over new data.
+- New service worker cache version to refresh installed PWA assets. The separate Flutter bridge is not modified; its existing category-preservation and guarded editing behavior remains intact.
+
+Verification:
+- Chromium offline test with mocked localStorage/Drive hook: save/cancel, persisted category, colors, filters, bilingual title, 42-page long-note pagination without missing text, old/new snapshot validation; no page errors.
+- All five existing Node test suites passed. Syntax checks passed for 12 inline JS scripts and four modified standalone JS scripts.
+- Actual Google Drive accounts, Vercel deployment, native Flutter and physical phones not tested.
+
+Deployment: back up your existing repository, then upload/replace the contents of this ZIP at the GitHub repository root (index.html, service-worker.js, etc.). Deploy the existing Vercel project. Refresh each device to obtain V6.10.0. Do not clear site data before backing up or syncing local work. The ZIP includes the existing source files and historical documentation; the new browser test is test_web_issue_types.py.
+
+========================================================================
+README_V6_10_1.txt
+========================================================================
+SiteCam Web/PWA V6.10.1
+Based on V6.10.0. Changes only to Web report rendering, category colors, PWA cache and test.
+- Quality issue pins and category buttons now dark blue (#164a9c); safety remains red, unclassified gray. Severity colors are independent.
+- Report detail value font targets: contractor 86px, severity 112px, repeat 136px, remaining values 112px (double the previous targets). Fit/wrap automatically where required; long names and bilingual severity may need smaller type to preserve the fixed report layout. The severity badge is moved into its label row. Description remains at 112px.
+- Found/completed dates shown as DD/MM in PDF, JPG and print. Full dates remain in storage, editing, Excel, and sync; report month/year header is unchanged. Repair duration remains a number of days.
+- Report filters, Drive synchronization and Flutter bridge protocol unchanged.
+- Chromium offline integration test verifies classification, filter, report date, detail bounds, long description pagination and old/new snapshots. Actual Google Drive, Vercel deployment and physical phones not tested.
+Deploy: replace files at existing GitHub repo root and refresh PWA after Vercel deploy. Back up/sync pending local data before any cache/data reset.
+
+========================================================================
+README_V6_10_2.txt
+========================================================================
+SiteCam Web/PWA V6.10.2 - manual shared project data
+- Quality pin: dark orange #c45b08; safety red; unclassified gray. Report sizes and short dates from V6.10.1 remain.
+- One authoritative SiteCam_Du_lieu_tong_hop.zip in the project's 02. Dữ liệu đồng bộ folder. Contains stable pin IDs, notes, types, before/after images, status and deletion tombstones for all synchronized PDF drawings. Original PDFs, explicit report exports, and the private project directory index are separate. Standalone camera photo auto-upload remains an independent setting; new pin-linked photos are included in the master instead of separate uploads.
+- Both quick sync buttons use the same master: current PDF only, or whole project. Current drawing sync preserves other drawings' data. Existing master content is updated by file ID. No scheduled/foreground/online/auth-triggered project sync or automatic new handover backups. Old manual backup and per-pin files are NOT deleted.
+- First migration: all engineers must upgrade, one designated engineer clicks whole-project sync first. It imports latest legacy SC_live records for each stable pin and merges local data. Old backup-only packages are not automatically imported; review/restore them separately if needed. Check pins and images before manually archiving any legacy files. Other engineers then sync one after another. Same Drive folder link and edit rights required.
+- Changes at different pin IDs merge; conflicting changes to the same pin prompt the user. On failure retain local edits and deletion queue. Master checked before overwrite and downloaded for checksum verification afterwards. If a strong ETag is available, send If-Match. Drive media update's atomic conditional write is not guaranteed by the documented API; simultaneous writes cannot be guaranteed safe. Coordinate serial manual sync; do not use old Web/Flutter sync against this master. If concurrent writes cause missing pins, the next sync with local data can offer recovery. Drive revision history may help recover older binary content.
+- Safety cap 300 MB on ZIP payload, to limit browser memory; large projects may require a different design. No automatic deletion of old files; any independently uploaded raw camera images and old reports/backups remain.
+- Tests: node test_manual_master.cjs (mock Drive, actual ZIP/sha256, migration, two simulated engineers, stable ID, category, image, deletion, conflict cancellation); python test_web_issue_types.py (Chromium offline UI and report). No real OAuth/Drive or physical-device test. Deploy to a test project first.
+
+========================================================================
+README_V6_10_3.txt
+========================================================================
+SiteCam Web V6.10.3 - Sua dong bo thu cong tep chung
+- Both existing manual sync buttons can initialize the same authoritative ZIP. Current drawing bootstrap preserves other legacy archives, and project sync later includes the other drawings.
+- Legacy pin archives without a local PDF are retained in the master unchanged. Unreadable legacy archives and pins with missing local images are deferred with explicit warnings. Original files and unsynced local records are not deleted. Duplicate local PDFs containing pins are flagged rather than guessed.
+- Whole-project catalog continues past an unavailable PDF; it reports deferred drawings and pins. A partial update is NOT marked fully synced. Reopen/repair the affected data and repeat sync. Conflicts on the same valid pin still require an explicit choice.
+- Drive upload uses multipart/media for small files, resumable 4 MiB chunks for larger ZIPs, with progress, resource-key propagation, token refresh on HTTP 401, and detailed Google error reason. A missing Location before any content upload falls back to the original upload method. No blind retry of an uncertain completed write. File is checked after uploading. 300 MiB cap remains.
+- No auto sync of pins. The master is SiteCam_Du_lieu_tong_hop.zip; sequential manual updates keep its existing Drive file ID. Concurrent writes still cannot be guaranteed atomic on Drive. Do not delete existing app data or old archives until verified, and update all engineers to this version.
+- PWA cache bumped to V6.10.3. Existing orange quality pins, report formatting and filters remain.
+- Tests: node test_manual_master.cjs, node test_sync_recovery.cjs, node test_drive_upload.cjs, python test_web_issue_types.py. Mock Drive and offline Chromium; no live Google Drive/OAuth account or physical phone verification.
+
+========================================================================
+README_V6_10_4.txt
+========================================================================
+SiteCam Web V6.10.4
+- Báo cáo tổng hợp số lỗi nhà thầu:
+  + Bỏ bảng thống kê phía dưới.
+  + Đổi biểu đồ cột đứng sang cột ngang.
+  + Sắp xếp từ nhiều lỗi đến ít lỗi.
+  + Tăng mạnh cỡ chữ tên nhà thầu.
+  + Tăng mạnh cỡ chữ hiển thị số lỗi.
+  + Giữ tổng số lỗi và chú giải mức độ.
+
+========================================================================
+README_V6_10_5.txt
+========================================================================
+SiteCam Web V6.10.5
+- Khi camera live dang mo, vuot mot ngon tay tu nua trai khung anh sang phai de mo Mat bang & ghim anh.
+- Cu chi bat dau cach mep trai it nhat 12 CSS px de tranh cu chi Back cua he dieu hanh; khoang vuot khoang 24% chieu rong (64-150 CSS px).
+- Khong kich hoat khi cham nhe, vuot doc, vuot nguoc, cham hai ngon, thao tac nut dieu khien, chinh dau anh hoac xem anh da chup/nhap.
+- Dung lai nut mo ban ve va co che khoi phuc camera hien tai. Dong ban ve bang nut X nhu truoc.
+- Khong doi cau truc du lieu, Drive, bao cao hoac mau ghim.
+- Da kiem tra cu chi bang Chromium voi trang thai camera mo phong; chua thu tren thiet bi that.
+
+========================================================================
+README_V6_10_6.txt
+========================================================================
+SiteCam Web V6.10.6
+- Camera: tách chất lượng ảnh lưu khỏi yêu cầu luồng camera; đổi mức chất lượng không mở lại camera.
+- Ưu tiên camera sau, luồng tỷ lệ 3:4 và chế độ không cắt/thu phóng từ trình duyệt nếu hỗ trợ. Thử đặt zoom phần cứng về 1 nếu camera báo giá trị khác 1 và hỗ trợ 1.
+- Preview và ảnh chụp trực tiếp dùng tỷ lệ thực của luồng camera. Nếu không có 3:4/4:3, giữ tỷ lệ gốc thay vì cắt mất góc nhìn. Zoom số chỉ cắt khi người dùng tăng zoom.
+- Giữ nguyên các mức giới hạn cạnh dài 1280/1920/4000 px và JPEG 72/86/96%; không phóng ảnh vượt kích thước nguồn. Chất lượng cao phụ thuộc độ phân giải thực của luồng do trình duyệt cấp.
+- Giữ nguyên xử lý xoay dấu ảnh, báo cáo, ghim, đồng bộ thủ công, và thao tác vuốt của V6.10.5.
+- Kiểm thử: Chromium với camera mô phỏng, test_camera_quality.py và test_camera_swipe.py; kiểm thử toán học khung hình 3:4, 4:3, 9:16, 16:9. Chưa thử trên camera điện thoại thật.
+- Cập nhật toàn bộ mã nguồn trên GitHub/Vercel. Không xóa dữ liệu ứng dụng. Tải lại trang để nhận service worker mới.
+
+========================================================================
+HUONG_DAN_V82.md
+========================================================================
+# Sitecam Web Bridge V8.2 – Dashboard chất lượng
+
+Bản cập nhật Web dựa trên **Sitecam Web Bridge V7.16**. APK Flutter V8.1 (và các bản dùng định dạng sitecam-flutter-sync-1 phù hợp) không cần build lại. Đây không phải repository Web đầy đủ: các file còn lại của Web V6.9.2 phải giữ nguyên. Không tải gói này vào repository Flutter.
+
+## Cập nhật trên GitHub/Vercel
+1. Sao lưu repository Web đang sử dụng hoặc tạo nhánh thử nghiệm. Không xóa ứng dụng/công trình trên Drive.
+2. Thay thế 4 file: `index.html`, `service-worker.js`, `flutter_bridge.js`, `flutter_bridge.css`; thêm mới `quality_core.js`, `quality_dashboard.js`. `flutter_bridge_core.js` đi kèm giống V7.16, có thể giữ nếu đúng phiên bản. Các file `test_*.cjs`, `test_quality_browser.py`, hướng dẫn chỉ dùng kiểm thử, không bắt buộc tải lên website.
+3. Nếu `index.html` đã được sửa riêng sau V7.16, KHÔNG ghi đè toàn bộ. Cập nhật URL `flutter_bridge.css`, `flutter_bridge_core.js`, `flutter_bridge.js` từ `?v=716` sang `?v=820`, thêm hai script `quality_core.js?v=820` và `quality_dashboard.js?v=820` ngay trước `flutter_bridge.js?v=820` (sau bridge core). Tương tự hợp nhất các URL mới và đổi cache name trong service-worker.js nếu đã tùy chỉnh. Không thay đổi cấu hình OAuth, Vercel hoặc Drive đang dùng.
+4. Deploy Vercel, tải lại trang; nếu PWA còn cache cũ, đóng và mở lại hoặc hard refresh trình duyệt. Không cần xóa dữ liệu website hoặc local storage.
+5. Mở Google Drive > Dữ liệu Flutter > nhập link thư mục công trình > Kết nối & tải > Dashboard chất lượng. Dùng nút Quay lại bản vẽ để trở về màn hình cũ. Chọn lỗi từ bảng để mở đúng ghim/trang rồi bấm Xem ảnh. Sửa ghi chú vẫn dùng chế độ opt-in của V7.16.
+6. Bấm In / Lưu PDF tổng hợp, cửa sổ báo cáo song ngữ mở riêng. Cho phép popup nếu trình duyệt chặn. Bấm nút in trong cửa sổ báo cáo và chọn Save as PDF. Mẫu A4 ngang, bảng nhiều trang, chữ đen, không nền màu. Có cảnh báo nếu snapshot thiếu/cũ.
+
+## Nghiệp vụ thống kê
+- Chỉ thống kê các ghim có ghi chú, có ảnh được tham chiếu trong bản kê hoặc đã xác nhận cải thiện. Ghim trống và ảnh hiện trường không thuộc ghim bị loại. Một ghim chỉ tính một lỗi theo ID bản vẽ và ID ghim.
+- Dữ liệu từ bản kê đã xác minh SHA-256 và chọn head không xung đột. Không tự tải/kiểm tra từng blob ảnh để thống kê; khi mở ảnh, bridge kiểm tra SHA-256 ảnh như cũ. Bản vẽ có xung đột/bản kê hỏng bị loại và ghi rõ cảnh báo. Khi refresh thất bại giữ snapshot gần nhất và cảnh báo có thể đã cũ. Dashboard không ghi Drive.
+- Lọc theo bản vẽ, nhà thầu, mức độ, kỳ phát hiện (ngày/tuần bắt đầu thứ Hai/tháng/tất cả). Bộ lọc trạng thái và tìm kiếm chỉ áp dụng bảng lỗi, 50 dòng/trang. Thống kê và báo cáo tổng hợp dùng 4 bộ lọc chính.
+- Ngày lấy từ phần ngày ISO của bản kê và ngày hiện tại của máy tính (cùng quy ước V8.1 Android). Kỳ phát hiện đánh giá trạng thái hiện tại của nhóm lỗi; không tái dựng quá khứ. Biểu đồ riêng đếm phát sinh và hoàn thành theo ngày trong kỳ, có thể gồm lỗi phát hiện trước kỳ; chế độ Tất cả hiển thị 7 ngày gần nhất. Lỗi thiếu ngày phát hiện không vào kỳ ngày/tuần/tháng.
+- Quá hạn: chưa hoàn thành, hạn trước ngày hiện tại. Sắp đến hạn: chưa hoàn thành, hạn hôm nay đến +3 ngày. Tái phạm: số lần >1. Thiếu ngày hạn hoặc lỗi hoàn thành mà không có ngày hoàn thành hợp lệ: thiếu dữ liệu. Điểm = (50 * đã sửa + 30 * tuân thủ hạn + 20 * không tái phạm) / tổng lỗi; chưa đến hạn tính tuân thủ tại thời điểm thống kê; đã sửa chỉ tính tuân thủ nếu có ngày hoàn thành không muộn hơn hạn và không ở tương lai. Thiếu ngày không được điểm thời hạn. Điểm xử lý lỗi tham khảo, không phải điểm nghiệm thu hay đánh giá theo khối lượng.
+- Báo cáo dùng tên công trình Web nếu link thư mục trùng khớp chính xác; nếu nhập thư mục khác hiển thị “Thư mục đã chọn” để tránh gán nhầm tên. Không đưa URL có resource key vào báo cáo.
+
+## Kiểm thử đã thực hiện
+- Node 22: `node test_quality.cjs`, `node test_bridge.cjs`, `node test_bridge_write.cjs`; tất cả đạt. Dataset mô phỏng 10.000 lỗi / 50 nhà thầu; kiểm thử kỳ, ngày sai, trùng ảnh, lọc, quá hạn, thiếu ngày, điểm và xu hướng.
+- Chromium headless offline: `python test_quality_browser.py` (Python Playwright, Pillow, Chromium). Kiểm thử DOM tích hợp bridge với dữ liệu mô phỏng, cảnh báo thiếu/cũ, bộ lọc, chống HTML injection bằng textContent, popup báo cáo, mở đúng ghim và ảnh, không có request ghi. Môi trường chặn điều hướng localhost nên dùng about:blank, dữ liệu/giá trị digest fixture mô phỏng; kiểm thử Node thực hiện SHA-256 thật. Không kiểm thử kết nối OAuth/Drive/Vercel thật, không kiểm thử in PDF thực tế hoặc toàn bộ Web cũ. Chưa build APK trong đợt này.
+- Giới hạn bridge cũ giữ nguyên: tối đa 100 bản kê/mục, giới hạn file/bản kê, lịch sử không tự dọn; khi chạm ngưỡng cần xử lý lịch sử an toàn ở bản sau. Web chưa có dashboard nhiều công trình cùng lúc, chưa có bản dịch Nhật/Hàn cho Dashboard, chưa có xuất Excel; chỉ xuất PDF qua trình duyệt. Nếu cửa sổ đang đóng hoặc đang sửa ghi chú, tự đồng bộ tạm dừng như V7.16.
+
+========================================================================
+HUONG_DAN_V83.md
+========================================================================
+# SITECAM V8.3 – BỘ MÃ NGUỒN ĐẦY ĐỦ / RELEASE CANDIDATE
+
+## 1. Thành phần và cách cập nhật
+- `Flutter/`: toàn bộ nguồn Flutter V8.1, tài nguyên, Kotlin/Java, scripts bootstrap, các bài test, hướng dẫn, pubspec.yaml, workflow kiểm thử mới. Nền Android/iOS/Web do `scripts/bootstrap.py` tạo bằng Flutter SDK như các bản trước. Không phải file APK đã biên dịch, không chứa SDK, keystore hoặc thông tin đăng nhập. Thư mục .github có thể bị ẩn; kiểm tra khi giải nén và đưa lên GitHub.
+- `Web/`: toàn bộ nguồn Sitecam Web V6.9.2 do người dùng cung cấp + cầu nối V7.16 + Dashboard V8.2 + lịch sử V8.3. Bao gồm index.html, logo, icons, manifest, service worker, JS/CSS, API Drive OAuth và vercel.json. Không đưa index.html.bak và .check_8.js cũ vào triển khai (không phải thành phần chạy). Không có biến môi trường Vercel/secret của người dùng.
+- Hai thư mục tương ứng hai repository riêng biệt. Không chép lẫn. Sao lưu dữ liệu và repository hiện hữu trước. Nếu repository hiện hữu có sửa đổi riêng sau các bản nguồn trên, đối chiếu trước khi ghi đè.
+- Flutter: giải nén, đưa toàn bộ nội dung Flutter/ vào root của Sitecameflutter. Giữ build.yml và cơ chế ký APK đang sử dụng. Gói chứa workflow mới `.github/workflows/sitecam-v83-verify.yml` chạy thủ công từ Actions (Flutter analyze/test, debug APK, Flutter web); không thay thế workflow build.yml hiện hữu. Với repo mới, workflow này có thể build thử. Không cài debug APK lên app sản xuất nếu khác chữ ký. Không gỡ APK chứa dữ liệu. Muốn build local: cài Flutter stable, Python 3, JDK17, Android SDK; chạy `python3 scripts/bootstrap.py`, vào `.build/sitecam_flutter`, chạy `flutter pub get`, `flutter build apk --debug` (chỉ thử nghiệm). Xem setup/build-signed.yml nếu cần ký bằng khóa hiện tại.
+- Web: giải nén, đưa toàn bộ nội dung Web/ vào root repo Vercel cũ; giữ nguyên biến môi trường, domain, OAuth client và cấu hình dự án hiện hữu. Với deployment mới, cấu hình OAuth/redirect URI đúng domain; API cũ cần GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, SITECAM_SESSION_SECRET (ít nhất 32 ký tự), SITECAM_BASE_URL. Không ghi secret vào source. Xem README_DEPLOY.txt, HUONG_DAN_WEB_BRIDGE.md và HUONG_DAN_V82.md. PWA đã tăng cache version; tải lại trang nếu cache cũ còn hoạt động.
+
+## 2. Lịch sử đồng bộ V8.3
+- Web > Google Drive > Dữ liệu Flutter > Kết nối & tải > Lịch sử đồng bộ. Chọn bản vẽ (kể cả bản vẽ đang xung đột, hiển thị ID nếu không có tên hợp lệ), mở từng bản kê. Xem nguồn Flutter/Web, mã hash, thời gian Drive tạo file, thời gian công bố theo đồng hồ thiết bị, người sửa file gần nhất theo metadata Drive khi được cung cấp.
+- So sánh trực tiếp với từng phiên bản cha: thêm/xóa/sửa ghim, trường trước/sau, thêm/thiếu/thay đổi ảnh hoặc bản vẽ. Phiên bản hợp nhất có nhiều cha được so sánh riêng, không coi các thay đổi đó là thao tác riêng của người hợp nhất. Hiển thị số đầu nhánh, cảnh báo cha thiếu và nhánh xung đột. Dữ liệu bản kê được xác minh SHA-256; không tải ảnh để thống kê lịch sử, không phát sinh thao tác ghi từ màn hình này.
+- Bản V8.3 ghi thêm `audit.source` và `audit.publishedAt` vào bản kê ngoài `content`, không thay đổi khóa project, pin, ảnh, SHA của asset, định dạng sync-1 hoặc thư mục SITECAM_FLUTTER_V75. Bản cũ không có trường này vẫn đọc được. Thời gian công bố không phải thời gian thực sự sửa offline. Người sửa file gần nhất của Drive không phải chữ ký xác thực hoặc chứng cứ ai phát hiện lỗi/chụp ảnh; tài khoản dùng chung và bản kê bị sao chép có thể làm sai lệch quy trách nhiệm. Không tự suy diễn tác giả hoặc ngày lịch sử bị thiếu. Metadata người sửa file chỉ được đọc để hiển thị, không ghi email vào bản kê.
+- Giữ tất cả bản kê, không tự xóa lịch sử, không ghi đè và không cung cấp nút phục hồi phiên bản cũ. Giới hạn Web 100 file bản kê mỗi bản vẽ (có thể gồm file trùng), màn hình lịch sử giới hạn 64 MiB tổng file kê; Flutter cảnh báo từ 80. Dữ liệu lâu dài cần giải pháp lưu trữ lịch sử và checkpoint có quy trình riêng. Không xóa tay bản cha để vượt giới hạn. V8.3 chưa có bảng lịch sử trực tiếp trên Android, chỉ bổ sung metadata công bố và đường dẫn hướng dẫn sang Web. Không thay đổi camera, báo cáo, backup/restore hoặc Dashboard Android.
+
+## 3. Kiểm thử trước khi triển khai thật
+1. Dùng công trình thử riêng, sao lưu V8.1. Cập nhật cả Web và Flutter, đăng nhập tài khoản có quyền phù hợp.
+2. Trên Flutter chụp ảnh lỗi và đồng bộ. Mở Web, xem ghi chú, lịch sử. Kiểm tra thời gian/nguồn công bố và trạng thái “Không rõ” của bản cũ.
+3. Web bật chế độ sửa ghi chú, sửa nội dung/hạn/trạng thái; đồng bộ lại điện thoại. Kiểm tra ảnh gốc và tọa độ không đổi. Mở lịch sử: đối chiếu trường trước/sau.
+4. Hai máy sửa các ghim khác nhau; thử cùng một ghim; lịch sử hiện các nhánh; kiểm tra không ghi đè. Kiểm thử với quyền đọc Drive; không dùng dữ liệu thật để tạo xung đột.
+5. Chạy lại sao lưu V8.1, camera, zoom PDF, báo cáo và Dashboard. Chỉ triển khai rộng khi APK được build/test và Drive thật đã kiểm thử.
+
+## 4. Kiểm thử đã thực hiện trong môi trường này
+Node: `node test_bridge.cjs`, `node test_bridge_write.cjs`, `node test_quality.cjs`, `node test_history.cjs` đều đạt. Chromium với dữ liệu mô phỏng: `python test_quality_browser.py` đạt, gồm mở lịch sử, xem bản cũ, từ chối bản kê hỏng và kiểm tra không ghi Drive. Chưa kiểm thử OAuth/Drive/Vercel thật, chưa biên dịch APK Flutter (SDK không có trong môi trường), chưa kiểm tra iOS. Phiên bản Flutter 8.3.0+23 là mã nguồn thử nghiệm, không phải bản chứng nhận sản xuất.
+
+========================================================================
+HUONG_DAN_V832.md
+========================================================================
+# SITECAM V8.3.2 – Phân loại lỗi, sửa đổi tên, giao diện mặt bằng
+
+## Flutter Android
+- Ghi chú ghim: An toàn (đỏ #D9262B), Chất lượng (xanh đậm #174A87), chưa phân loại (xám #64748B). Ghim cũ và ghim mới chưa được chọn loại vẫn là chưa phân loại, không suy đoán loại lỗi. Viền xanh lá thể hiện đã cải thiện, không đổi màu phân loại. Dữ liệu `issueType` đi cùng metadata ghim qua đồng bộ hiện tại, không đổi ID hoặc schema phiên bản.
+- Bộ lọc mặt bằng kết hợp tổ đội và loại lỗi. Báo cáo chi tiết thêm loại lỗi và màu mặt bằng; Dashboard và báo cáo tổng hợp vẫn đếm tất cả loại lỗi, chưa tách điểm an toàn/chất lượng, bộ lọc mặt bằng không tự lọc báo cáo.
+- Khu vực thi công là nội dung nhập thủ công, lưu trên thiết bị và dùng cho mọi ảnh, không bị thay bằng tên PDF/trang/ghim, không bị xóa khi thoát ghim hoặc đổi công trình. Khi nâng cấp, chỉ xóa nội dung khu vực cũ nếu khớp chính xác chuỗi tự sinh từ ghim hiện tại; nếu không khớp, sửa thủ công một lần. Không sửa ảnh đã chụp.
+- Hộp thoại đổi tên/thêm công trình và đổi tên bản vẽ sở hữu controller tới lúc dispose; không giải phóng controller ngay khi pop. Hộp thoại cài đặt dấu chờ hoàn tất reverse transition trước khi dispose. Camera và mặt bằng không co lại khi bàn phím trong dialog mở. Ghi chú có vùng cuộn, nút Hủy/Lưu cố định, không tự bật bàn phím.
+- Bố cục theo ảnh Sitecam cũ: nút thư mục mở/thu gọn, hàng link, đọc/mở thư mục, danh sách PDF/DXF, nhập một hoặc toàn bộ, chọn công trình, chọn bản vẽ, thanh icon, phân trang. Nút `...` mở Dashboard, Google Drive, in. Icon thư mục có đồng bộ riêng. Link đã liên kết không tự đổi sang thư mục khác qua ô nhanh; dùng quản lý Drive. Không tự tạo thư mục Drive từ icon đọc thư mục. Giữ chức năng PDF/DXF, pin capture, ảnh nhanh, báo cáo, backup.
+
+## Web
+- Cầu nối dữ liệu Flutter hiển thị cùng màu ghim và loại lỗi, lịch sử nhận biết thay đổi loại. Web vẫn sửa ghi chú/trạng thái nhưng chưa cho đổi loại lỗi. Web cũ ngoài màn hình dữ liệu Flutter không đổi.
+
+## Cập nhật an toàn
+1. Sao lưu công trình, không xóa dữ liệu ứng dụng. Giải nén gói Flutter vào repository Sitecameflutter, giữ nguyên .git, .github/workflows/build.yml, khóa ký và OAuth hiện có. Gói bao gồm workflow kiểm thử và mẫu build ký tại setup/build-signed.yml. Không tải Web vào Flutter.
+2. Summary: Update Sitecam Flutter V8.3.2. Commit, Push origin. Chạy Verify Sitecam V8.3.2 (manual) và workflow APK đang sử dụng. Không gỡ ứng dụng để cài debug khác khóa ký.
+3. Web: cập nhật gói Web vào repository Sitecam Web riêng nối Vercel, giữ biến môi trường và cấu hình tùy chỉnh. Không cần Web mới nếu chỉ kiểm thử Android.
+
+## Kiểm thử
+- Đã chạy Node: bridge, bridge_write, quality, history, category. Chromium offline với dữ liệu Drive mô phỏng: màu ghim chất lượng, báo cáo, bộ lọc, lịch sử, xem ảnh và không ghi Drive. Java: 18 điều kiện màn trập, patch idempotence. Kotlin/JVM: PhotoIndex, gồm 4000 cập nhật đồng thời và bộ đếm ghim. Python AST, YAML phiên bản.
+- Đã thêm widget test Flutter cho đổi tên lặp lại và lưu phân loại lỗi khi bàn phím mở; chưa chạy do môi trường không có Flutter/Dart SDK. Chưa compile APK hoặc Kotlin report/backup với Android SDK. Lỗi màn hình đỏ được xử lý theo nguyên nhân khả dĩ từ lifecycle, chưa có stack trace đầy đủ và chưa xác nhận trên máy thật.
+- Test trên công trình thử nghiệm: đổi tên 3 lần rồi đóng/mở; chạm dấu nhập Nhà xưởng, chọn hai PDF khác nhau và chụp từ ghim; xác nhận tên khu vực không đổi và số ảnh khớp ghim; chọn an toàn/chất lượng, mở bàn phím và lưu; đánh dấu cải thiện; thử lọc, đồng bộ 2 máy; thử nhập PDF/DXF từ Drive; xuất PDF.
