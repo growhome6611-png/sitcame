@@ -1,4 +1,4 @@
-const CACHE = 'sitecam-v6.10.0-bridge832';
+const CACHE = 'sitecam-v6.10.1-bridge832';
 const APP_SHELL = [
   '/', '/index.html', '/manifest.webmanifest',
   '/flutter_bridge.css?v=832','/flutter_bridge_core.js?v=832','/flutter_bridge.js?v=832','/quality_core.js?v=832','/quality_dashboard.js?v=832','/history_core.js?v=832','/history_panel.js?v=832',
