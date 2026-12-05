@@ -3394,7 +3394,7 @@ window.androidSaveResult=function(ok,message){
   const display=raw.startsWith('Đã tự lưu ảnh')?t('localPhotoSaved'):raw.startsWith('Đã lưu: ')?t('fileSaved',{name:raw.slice(8)}):raw==='Đã hủy lưu tệp.'?t('saveCancelled'):ok?t('localPhotoSaved'):t('saveError');
   box.textContent=display;box.className='status'+(ok?'':' error');box.style.display='block';
 };
-</script><script src="web_drive_config.js"></script><script async src="https://accounts.google.com/gsi/client"></script><script src="drive_photos.js?v=6102"></script><script src="cloud_sync.js"></script><script src="desktop_manager.js"></script><script src="voice_entry.js"></script><script>
+</script><script src="web_drive_config.js"></script><script async src="https://accounts.google.com/gsi/client"></script><script src="drive_photos.js?v=6103"></script><script src="cloud_sync.js"></script><script src="desktop_manager.js"></script><script src="voice_entry.js"></script><script>
 // v56 quick shortcuts; preserve original handlers and multilingual text.
 (function(){
   const plan=document.getElementById('openPlanQuick'),drive=document.getElementById('openDriveQuick'),captureText=document.getElementById('captureText');
@@ -3530,7 +3530,7 @@ window.androidSaveResult=function(ok,message){
   else init();
 })();
 </script>
-<script src="live_sync.js?v=6102"></script><script src="flutter_bridge_core.js?v=832"></script><script src="quality_core.js?v=832"></script><script src="quality_dashboard.js?v=832"></script><script src="history_core.js?v=832"></script>
+<script src="live_sync.js?v=6103"></script><script src="flutter_bridge_core.js?v=832"></script><script src="quality_core.js?v=832"></script><script src="quality_dashboard.js?v=832"></script><script src="history_core.js?v=832"></script>
 <script src="history_panel.js?v=832"></script>
 <script src="flutter_bridge.js?v=832"></script></body></html>
 
@@ -3596,7 +3596,7 @@ window.androidSaveResult=function(ok,message){
 #planDialog .compact-filter{position:relative;overflow:hidden}
 #planDialog .compact-filter label{margin:0!important;padding:0!important;pointer-events:none}
 #planDialog .compact-filter select{position:absolute!important;inset:0;width:100%!important;height:100%!important;opacity:0;cursor:pointer;min-width:0!important;margin:0!important}
-#planDialog #liveSyncState{position:absolute!important;width:1px!important;height:1px!important;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+#planDialog #liveSyncState{display:none;grid-column:1/-1;font-size:12px;color:#235d91;white-space:normal;overflow-wrap:anywhere;padding:3px 4px} #planDialog #liveSyncState[data-state="working"],#planDialog #liveSyncState[data-state="error"]{display:block} #planDialog #liveSyncState[data-state="error"]{color:#a33}
 #planDialog #pinStyleControls{margin:2px 0!important;max-height:30vh;overflow:auto}
 #planDialog .compact-pages:has(#planPager[hidden]){display:none!important}#planDialog .compact-pages{display:flex;justify-content:center}#planDialog #planPager[hidden]{display:none!important}
 #planDialog .plan-advanced-shell{max-height:43dvh;overflow-y:auto;padding:5px 7px!important}

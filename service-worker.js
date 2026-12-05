@@ -1,9 +1,9 @@
-const CACHE = 'sitecam-v6.10.2-bridge832';
+const CACHE = 'sitecam-v6.10.3-bridge832';
 const APP_SHELL = [
   '/', '/index.html', '/manifest.webmanifest',
   '/flutter_bridge.css?v=832','/flutter_bridge_core.js?v=832','/flutter_bridge.js?v=832','/quality_core.js?v=832','/quality_dashboard.js?v=832','/history_core.js?v=832','/history_panel.js?v=832',
-  '/camera_ui.css','/camera_ui.js','/contractor_stats.js','/web_drive_config.js','/drive_photos.js','/drive_photos.js?v=6102',
-  '/live_sync.js','/live_sync.js?v=6102','/handover_source.js','/handover_source.css','/handover.js?v=6100','/handover_merge.js?v=6100','/photo_geometry.js','/dxf_viewer.js','/ui_locales.js','/cloud_sync.js',
+  '/camera_ui.css','/camera_ui.js','/contractor_stats.js','/web_drive_config.js','/drive_photos.js','/drive_photos.js?v=6103',
+  '/live_sync.js','/live_sync.js?v=6103','/handover_source.js','/handover_source.css','/handover.js?v=6100','/handover_merge.js?v=6100','/photo_geometry.js','/dxf_viewer.js','/ui_locales.js','/cloud_sync.js',
   '/voice_controls_locales.js','/voice_entry.js','/voice_locales.js',
   '/voice_translator.html','/voice_translator.js','/dong_hui_logo.png',
   '/icons/sitecam-192.png','/icons/sitecam-512.png','/icons/apple-touch-icon.png'
