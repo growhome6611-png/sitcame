@@ -1,7 +1,7 @@
-const CACHE = 'sitecam-v6.9.2-bridge820';
+const CACHE = 'sitecam-v6.9.2-bridge830';
 const APP_SHELL = [
   '/', '/index.html', '/manifest.webmanifest',
-  '/flutter_bridge.css?v=820','/flutter_bridge_core.js?v=820','/flutter_bridge.js?v=820','/quality_core.js?v=820','/quality_dashboard.js?v=820',
+  '/flutter_bridge.css?v=830','/flutter_bridge_core.js?v=830','/flutter_bridge.js?v=830','/quality_core.js?v=830','/quality_dashboard.js?v=830','/history_core.js?v=830','/history_panel.js?v=830',
   '/camera_ui.css','/camera_ui.js','/contractor_stats.js','/web_drive_config.js','/drive_photos.js','/drive_photos.js?v=692',
   '/live_sync.js','/live_sync.js?v=692','/handover_source.js','/handover_source.css','/handover.js','/handover_merge.js','/photo_geometry.js','/dxf_viewer.js','/ui_locales.js','/cloud_sync.js',
   '/voice_controls_locales.js','/voice_entry.js','/voice_locales.js',
