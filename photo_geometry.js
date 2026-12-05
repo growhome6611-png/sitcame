@@ -3,6 +3,18 @@
  'use strict';
  const normalize=angle=>[-90,0,90,180].includes(Number(angle))?Number(angle):0;
  const isQuarter=angle=>Math.abs(normalize(angle))===90;
+ // Independent of output quality. Request a portrait 4:3 sensor mode without
+ // browser crop/scale where available; all preferences remain optional.
+ function liveCameraConstraints(facing,supported={}){
+  const c={width:{ideal:2880},height:{ideal:3840},aspectRatio:{ideal:3/4},facingMode:{ideal:facing}};
+  if(supported.resizeMode)c.resizeMode={ideal:'none'};
+  return c;
+ }
+ function nativeFrameRatio(w,h){return w>0&&h>0?w/h:3/4;}
+ function sceneCrop(sw,sh,ratio,zoom=1,focus={x:.5,y:.5}){
+  const z=Math.max(1,Number(zoom)||1),w=Math.min(sw,sh*ratio)/z,h=w/ratio;
+  return {x:Math.max(0,Math.min(sw-w,(Number(focus.x)||0)*sw-w/2)),y:Math.max(0,Math.min(sh-h,(Number(focus.y)||0)*sh-h/2)),w,h};
+ }
  function outputSpec(sw,sh,ratio,angle,limit){
   if(!(sw>0&&sh>0&&ratio>0&&Number.isFinite(ratio)))throw new Error('Invalid image dimensions');
   let w=Math.min(sw,sh*ratio),h=w/ratio;
@@ -73,7 +85,7 @@
   ctx.fillStyle='#ffffff';ctx.fillRect(0,bottom,w,h-bottom);
   ctx.restore();
  }
- const api=Object.freeze({version:'6.2.8',normalize,isQuarter,outputSpec,beginOverlay,beginUpright,rotateBounds,rotationDelta,previewFit,cameraFacing,sceneCorrection,beginSceneCorrection,scenePoint,paintPreviewMatte});
+ const api=Object.freeze({version:'6.10.6',liveCameraConstraints,nativeFrameRatio,sceneCrop,normalize,isQuarter,outputSpec,beginOverlay,beginUpright,rotateBounds,rotationDelta,previewFit,cameraFacing,sceneCorrection,beginSceneCorrection,scenePoint,paintPreviewMatte});
  if(typeof module!=='undefined'&&module.exports)module.exports=api;
  root.SiteCamPhotoGeometry=api;
 })(typeof window==='undefined'?globalThis:window);
