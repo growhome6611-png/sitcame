@@ -1,0 +1,24 @@
+# Sitecam Web Bridge V8.2 – Dashboard chất lượng
+
+Bản cập nhật Web dựa trên **Sitecam Web Bridge V7.16**. APK Flutter V8.1 (và các bản dùng định dạng sitecam-flutter-sync-1 phù hợp) không cần build lại. Đây không phải repository Web đầy đủ: các file còn lại của Web V6.9.2 phải giữ nguyên. Không tải gói này vào repository Flutter.
+
+## Cập nhật trên GitHub/Vercel
+1. Sao lưu repository Web đang sử dụng hoặc tạo nhánh thử nghiệm. Không xóa ứng dụng/công trình trên Drive.
+2. Thay thế 4 file: `index.html`, `service-worker.js`, `flutter_bridge.js`, `flutter_bridge.css`; thêm mới `quality_core.js`, `quality_dashboard.js`. `flutter_bridge_core.js` đi kèm giống V7.16, có thể giữ nếu đúng phiên bản. Các file `test_*.cjs`, `test_quality_browser.py`, hướng dẫn chỉ dùng kiểm thử, không bắt buộc tải lên website.
+3. Nếu `index.html` đã được sửa riêng sau V7.16, KHÔNG ghi đè toàn bộ. Cập nhật URL `flutter_bridge.css`, `flutter_bridge_core.js`, `flutter_bridge.js` từ `?v=716` sang `?v=820`, thêm hai script `quality_core.js?v=820` và `quality_dashboard.js?v=820` ngay trước `flutter_bridge.js?v=820` (sau bridge core). Tương tự hợp nhất các URL mới và đổi cache name trong service-worker.js nếu đã tùy chỉnh. Không thay đổi cấu hình OAuth, Vercel hoặc Drive đang dùng.
+4. Deploy Vercel, tải lại trang; nếu PWA còn cache cũ, đóng và mở lại hoặc hard refresh trình duyệt. Không cần xóa dữ liệu website hoặc local storage.
+5. Mở Google Drive > Dữ liệu Flutter > nhập link thư mục công trình > Kết nối & tải > Dashboard chất lượng. Dùng nút Quay lại bản vẽ để trở về màn hình cũ. Chọn lỗi từ bảng để mở đúng ghim/trang rồi bấm Xem ảnh. Sửa ghi chú vẫn dùng chế độ opt-in của V7.16.
+6. Bấm In / Lưu PDF tổng hợp, cửa sổ báo cáo song ngữ mở riêng. Cho phép popup nếu trình duyệt chặn. Bấm nút in trong cửa sổ báo cáo và chọn Save as PDF. Mẫu A4 ngang, bảng nhiều trang, chữ đen, không nền màu. Có cảnh báo nếu snapshot thiếu/cũ.
+
+## Nghiệp vụ thống kê
+- Chỉ thống kê các ghim có ghi chú, có ảnh được tham chiếu trong bản kê hoặc đã xác nhận cải thiện. Ghim trống và ảnh hiện trường không thuộc ghim bị loại. Một ghim chỉ tính một lỗi theo ID bản vẽ và ID ghim.
+- Dữ liệu từ bản kê đã xác minh SHA-256 và chọn head không xung đột. Không tự tải/kiểm tra từng blob ảnh để thống kê; khi mở ảnh, bridge kiểm tra SHA-256 ảnh như cũ. Bản vẽ có xung đột/bản kê hỏng bị loại và ghi rõ cảnh báo. Khi refresh thất bại giữ snapshot gần nhất và cảnh báo có thể đã cũ. Dashboard không ghi Drive.
+- Lọc theo bản vẽ, nhà thầu, mức độ, kỳ phát hiện (ngày/tuần bắt đầu thứ Hai/tháng/tất cả). Bộ lọc trạng thái và tìm kiếm chỉ áp dụng bảng lỗi, 50 dòng/trang. Thống kê và báo cáo tổng hợp dùng 4 bộ lọc chính.
+- Ngày lấy từ phần ngày ISO của bản kê và ngày hiện tại của máy tính (cùng quy ước V8.1 Android). Kỳ phát hiện đánh giá trạng thái hiện tại của nhóm lỗi; không tái dựng quá khứ. Biểu đồ riêng đếm phát sinh và hoàn thành theo ngày trong kỳ, có thể gồm lỗi phát hiện trước kỳ; chế độ Tất cả hiển thị 7 ngày gần nhất. Lỗi thiếu ngày phát hiện không vào kỳ ngày/tuần/tháng.
+- Quá hạn: chưa hoàn thành, hạn trước ngày hiện tại. Sắp đến hạn: chưa hoàn thành, hạn hôm nay đến +3 ngày. Tái phạm: số lần >1. Thiếu ngày hạn hoặc lỗi hoàn thành mà không có ngày hoàn thành hợp lệ: thiếu dữ liệu. Điểm = (50 * đã sửa + 30 * tuân thủ hạn + 20 * không tái phạm) / tổng lỗi; chưa đến hạn tính tuân thủ tại thời điểm thống kê; đã sửa chỉ tính tuân thủ nếu có ngày hoàn thành không muộn hơn hạn và không ở tương lai. Thiếu ngày không được điểm thời hạn. Điểm xử lý lỗi tham khảo, không phải điểm nghiệm thu hay đánh giá theo khối lượng.
+- Báo cáo dùng tên công trình Web nếu link thư mục trùng khớp chính xác; nếu nhập thư mục khác hiển thị “Thư mục đã chọn” để tránh gán nhầm tên. Không đưa URL có resource key vào báo cáo.
+
+## Kiểm thử đã thực hiện
+- Node 22: `node test_quality.cjs`, `node test_bridge.cjs`, `node test_bridge_write.cjs`; tất cả đạt. Dataset mô phỏng 10.000 lỗi / 50 nhà thầu; kiểm thử kỳ, ngày sai, trùng ảnh, lọc, quá hạn, thiếu ngày, điểm và xu hướng.
+- Chromium headless offline: `python test_quality_browser.py` (Python Playwright, Pillow, Chromium). Kiểm thử DOM tích hợp bridge với dữ liệu mô phỏng, cảnh báo thiếu/cũ, bộ lọc, chống HTML injection bằng textContent, popup báo cáo, mở đúng ghim và ảnh, không có request ghi. Môi trường chặn điều hướng localhost nên dùng about:blank, dữ liệu/giá trị digest fixture mô phỏng; kiểm thử Node thực hiện SHA-256 thật. Không kiểm thử kết nối OAuth/Drive/Vercel thật, không kiểm thử in PDF thực tế hoặc toàn bộ Web cũ. Chưa build APK trong đợt này.
+- Giới hạn bridge cũ giữ nguyên: tối đa 100 bản kê/mục, giới hạn file/bản kê, lịch sử không tự dọn; khi chạm ngưỡng cần xử lý lịch sử an toàn ở bản sau. Web chưa có dashboard nhiều công trình cùng lúc, chưa có bản dịch Nhật/Hàn cho Dashboard, chưa có xuất Excel; chỉ xuất PDF qua trình duyệt. Nếu cửa sổ đang đóng hoặc đang sửa ghi chú, tự đồng bộ tạm dừng như V7.16.
