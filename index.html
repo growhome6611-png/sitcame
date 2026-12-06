@@ -2809,17 +2809,60 @@ function drawFolderQR(ctx){const link=app.state.projects[project()]?.folderUrl;i
 const REPORT_PAGE_W=1684,REPORT_PAGE_H=2380;
 const REPORT_PAGE_COLUMNS=[96,708,380,400];
 function reportPair(a,b){return a===b?a:`${a} / ${b}`}
+// Report-only date/status display; no modification of source pin data.
+const reportTimingLocales={
+ vi:['Hạn hoàn thành','Tình trạng xử lý','Chờ nghiệm thu','Quá hạn {n} ngày','Còn {n} ngày','Đến hạn hôm nay','Hoàn thành trễ {n} ngày','Đúng hạn','Chưa rõ hạn','Chưa rõ ngày xong','Chưa xử lý','Đang xử lý','Đã hoàn thành'],
+ zh:['整改截止日期','整改状态','待验收','逾期{n}天','剩余{n}天','今日到期','延期完成{n}天','按期完成','期限未确定','完成日期未确定','未整改','整改中','已完成'],
+ en:['Completion deadline','Rectification status','Awaiting inspection','{n} days overdue','{n} days left','Due today','Completed {n} days late','On time','Deadline unknown','Completion date unknown','Open','In progress','Closed'],
+ ja:['完了期限','是正状況','検査待ち','{n}日超過','残り{n}日','本日期限','{n}日遅れで完了','期限内完了','期限不明','完了日不明','未対応','対応中','完了'],
+ ko:['완료 기한','시정 상태','검수 대기','{n}일 초과','{n}일 남음','오늘 마감','{n}일 지연 완료','기한 내 완료','기한 미정','완료일 미확인','미조치','진행 중','완료'],
+ th:['กำหนดเสร็จ','สถานะการแก้ไข','รอตรวจรับ','เกินกำหนด {n} วัน','เหลือ {n} วัน','ครบกำหนดวันนี้','เสร็จช้า {n} วัน','เสร็จตามกำหนด','ไม่ทราบกำหนด','ไม่ทราบวันเสร็จ','ยังไม่แก้ไข','กำลังแก้ไข','เสร็จแล้ว'],
+ hi:['समाप्ति की समय सीमा','सुधार स्थिति','निरीक्षण लंबित','{n} दिन विलंब','{n} दिन शेष','आज अंतिम दिन','{n} दिन देर से पूरा','समय पर पूरा','समय सीमा अज्ञात','समाप्ति तिथि अज्ञात','लंबित','प्रगति में','पूर्ण'],
+ ar:['موعد الإنجاز','حالة الإصلاح','بانتظار الفحص','متأخر {n} يوم','متبقي {n} يوم','الموعد اليوم','اكتمل متأخراً {n} يوم','اكتمل في الموعد','الموعد غير معروف','تاريخ الإنجاز غير معروف','مفتوح','قيد الإصلاح','مكتمل'],
+ pt:['Prazo de conclusão','Estado da correção','Aguardando inspeção','{n} dias de atraso','{n} dias restantes','Vence hoje','Concluído com {n} dias de atraso','No prazo','Prazo desconhecido','Data de conclusão desconhecida','Pendente','Em andamento','Concluído'],
+ es:['Fecha límite','Estado de corrección','Pendiente de inspección','{n} días de retraso','Quedan {n} días','Vence hoy','Finalizado {n} días tarde','A tiempo','Fecha límite desconocida','Fecha de cierre desconocida','Pendiente','En proceso','Cerrado'],
+ fr:['Date limite','État de correction','En attente de contrôle','{n} j de retard','{n} j restants','Échéance aujourd’hui','Terminé avec {n} j de retard','Dans les délais','Échéance inconnue','Date de clôture inconnue','À corriger','En cours','Terminé'],
+ de:['Fertigstellungsfrist','Nachbesserungsstatus','Abnahme ausstehend','{n} Tage überfällig','Noch {n} Tage','Heute fällig','{n} Tage verspätet erledigt','Fristgerecht','Frist unbekannt','Abschlussdatum unbekannt','Offen','In Bearbeitung','Erledigt'],
+ ru:['Срок завершения','Статус исправления','Ожидает приёмки','Просрочка {n} дн.','Осталось {n} дн.','Срок сегодня','Завершено с опозданием {n} дн.','В срок','Срок неизвестен','Дата завершения неизвестна','Открыто','В работе','Завершено']
+};
+function reportLocalized(table,index,n){const get=lang=>(table[lang]||table.en)[index].replaceAll('{n}',String(n??''));const a=get(reportOptions?.primary||app.state.lang);return reportOptions?reportPair(a,get(reportOptions.secondary)):a}
+function reportTiming(p,today=localDate()){
+ const found=pinFoundDate(p),rawDue=String(p.deadline||'').slice(0,10),validDue=addDaysISO(rawDue,0);
+ // Prefer an explicitly stored deadline; legacy pins use the same repair-days rule as the pin editor.
+ const candidate=rawDue?validDue:expectedCompletionISO(p);
+ const due=candidate&&(!found||candidate>=found)?candidate:'';
+ const status=['open','progress','review','closed'].includes(p.status)?p.status:'open';
+ const rawDone=addDaysISO(String(p.resolvedAt||'').slice(0,10),0);
+ const done=status==='closed'&&rawDone&&rawDone<=today&&(!found||rawDone>=found)?rawDone:'';
+ const delta=(a,b)=>(Date.parse(a+'T00:00:00Z')-Date.parse(b+'T00:00:00Z'))/86400000;
+ let timing=8,n=0,color='#64748b';
+ if(status==='closed'&&!done)timing=9;
+ else if(due){
+  const gap=delta(status==='closed'?done:today,due);
+  if(status==='closed'){timing=gap>0?6:7;n=Math.max(0,gap);color=gap>0?'#b76b00':'#16804d'}
+  else if(gap>0){timing=3;n=gap;color='#bd2432'}
+  else if(gap===0){timing=5;color='#b76b00'}
+  else{timing=4;n=-gap;color=status==='review'?'#2563a5':status==='progress'?'#b76b00':'#64748b'}
+ }
+ return {due,done,status,timing,n,color};
+}
+function reportStatusLabel(status){return reportLocalized(reportTimingLocales,({open:10,progress:11,review:2,closed:12}[status]??10))}
+function reportFullDate(raw){return raw?`${raw.slice(8,10)}/${raw.slice(5,7)}/${raw.slice(0,4)}`:'—'}
 function reportDetailLines(t,p){
-  const sev=t.severity[{low:0,medium:1,high:2,critical:3}[p.severity]??1];
-  return [
+ const sev=t.severity[{low:0,medium:1,high:2,critical:3}[p.severity]??1],timing=reportTiming(p),days=repairDaysFor(p);
+ const dayValue=lang=>String(days)+(issueUX[lang]||issueUX.en)[5];
+ const duration=reportOptions?reportPair(dayValue(reportOptions.primary),dayValue(reportOptions.secondary)):dayValue(app.state.lang);
+ return [
     [t.headers[4],(p.contractor||'—').toLocaleUpperCase(), '#075d9d','contractor'],
     [t.headers[3],sev,{low:'#1b8054',medium:'#c47c00',high:'#d45120',critical:'#bd2432'}[p.severity]||'#c47c00','severity'],
     [t.headers[7],String(p.repeats||1),Number(p.repeats)>1?'#b64b18':'#1775aa','repeat'],
     [t.headers[6],reportDate(pinFoundDate(p)),'#235d91','found'],
-    [t.headers[8],String(repairDaysFor(p))+issueUXText(5),'#b76b00','deadline'],
-    [t.headers[10],reportDate(p.resolvedAt),p.resolvedAt?'#16804d':'#a44439','completed'],
+    [reportLocalized(issueUX,0),duration,'#b76b00','duration'],
+    [reportLocalized(reportTimingLocales,0),reportFullDate(timing.due),'#235d91','deadline'],
+    [reportLocalized(reportTimingLocales,1),reportStatusLabel(timing.status)+'\n'+reportLocalized(reportTimingLocales,timing.timing,timing.n),timing.color,'status'],
+    [t.headers[10],reportDate(timing.done),timing.done?'#16804d':'#a44439','completed'],
     [t.headers[5],p.engineer||'—','#334155','engineer']
-  ];
+ ];
 }
 function reportSortedItems(){
   const byContractor=reportOptions?.sortBy==='contractor';
@@ -2867,12 +2910,12 @@ function drawReportPage(ctx,rows,projectName,pageIndex,pageCount,pictures){
   reportInline(ctx,`${t.pin} ${pin.code}${row.continued?' · '+M('tiếp','continued','续'):''}`,descX,y+20,descW,36,true);
   reportInline(ctx,reportIssueTypeLabel(pin),descX,y+69,descW,30,true,issueTypeColor(pin));
   reportText(ctx,row.description??reportIssueDescription(pin),descX,y+150,descW,reportLayout(pageIndex).descH,{size:REPORT_DESC_SIZE,lineHeight:REPORT_DESC_LINE});
-  reportInline(ctx,pin.status==='review'?M('Chờ nghiệm thu','Awaiting inspection','待验收'):t.status[{open:0,progress:1,closed:2}[pin.status]??0],descX,bottom-95,descW,30,true);
-  const cellH=(bottom-y-26)/7;
-  reportDetailLines(t,pin).forEach(([label,value,color,kind],i)=>{
+  reportInline(ctx,reportStatusLabel(pin.status),descX,bottom-95,descW,30,true);
+  const detailLines=reportDetailLines(t,pin),cellH=(bottom-y-26)/detailLines.length;
+  detailLines.forEach(([label,value,color,kind],i)=>{
    const yy=y+14+i*cellH;ctx.fillStyle=i%2?'#f5f9fc':'#fff';ctx.fillRect(detailX-5,yy-5,detailW+10,cellH-8);
-   const size=kind==='contractor'?86:kind==='repeat'?136:112;
-   const valueY=yy+45,valueH=cellH-65;
+   const size=kind==='status'?48:kind==='deadline'?72:kind==='duration'?68:kind==='contractor'||kind==='engineer'?76:kind==='repeat'?112:92;
+   const valueY=yy+42,valueH=cellH-60;
    reportInline(ctx,label,detailX,yy+5,detailW-(kind==='severity'?44:0),26,true);
    if(kind==='severity'){
     const severityIndex={low:0,medium:1,high:2,critical:3}[pin.severity]??1;
@@ -3013,7 +3056,7 @@ async function exportIssueExcel(){
   let photoCount=0,missing=0;
   for(let i=0;i<items.length;i++){
     const p=items[i],beforeRow=5+i*2,afterRow=beforeRow+1;
-    const description=`${t.pin} ${p.code}\n${reportIssueTypeLabel(p)}\n${reportIssueDescription(p)}\n${t.status[{open:0,progress:1,closed:2}[p.status]??0]}`;
+    const description=`${t.pin} ${p.code}\n${reportIssueTypeLabel(p)}\n${reportIssueDescription(p)}\n${reportStatusLabel(p.status)}`;
     rows+=`<row r="${beforeRow}" ht="310" customHeight="1">${excelCell('A',beforeRow,i+1,4)}${excelCell('B',beforeRow,t.headers[1],5)}${excelCell('C',beforeRow,description,4)}${excelDetailsCell('D',beforeRow,reportDetailLines(t,p))}</row>`;
     rows+=`<row r="${afterRow}" ht="310" customHeight="1">${excelCell('B',afterRow,t.headers[9]+'\n'+(p.afterName?'':t.afterEmpty),5)}</row>`;
     if(i<items.length-1)pageBreaks.push(afterRow);
