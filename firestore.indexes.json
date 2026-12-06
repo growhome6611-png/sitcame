@@ -1,0 +1,87 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "issues",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "contractorId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "updatedAt",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "issues",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "areaId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "updatedAt",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "issues",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "type",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "areaId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "updatedAt",
+          "order": "DESCENDING"
+        }
+      ]
+    }
+  ],
+  "fieldOverrides": [
+    {
+      "collectionGroup": "issues",
+      "fieldPath": "before",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "issues",
+      "fieldPath": "after",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "issues",
+      "fieldPath": "history",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "issues",
+      "fieldPath": "acks",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "issues",
+      "fieldPath": "description",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "issues",
+      "fieldPath": "translation",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "issues",
+      "fieldPath": "location",
+      "indexes": []
+    }
+  ]
+}

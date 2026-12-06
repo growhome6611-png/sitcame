@@ -1,1 +1,1 @@
-{"name":"sitecam-web","version":"7.0.0","private":true,"engines":{"node":"22.x"},"dependencies":{"firebase-admin":"^13.0.0"}}
+{"name":"sitecam-web","version":"7.0.1","private":true,"engines":{"node":"22.x"},"dependencies":{"firebase-admin":"^13.0.0"}}
