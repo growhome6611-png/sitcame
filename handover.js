@@ -29,6 +29,7 @@ function cleanPin(p,plan){
  const out={id:string(p.id,180),planId:string(p.planId,180),page:p.page,x:p.x,y:p.y};
  for(const k of pinText)out[k]=string(p[k]??'',k==='note'?30000:1000);
  if(['safety','quality','unclassified'].includes(p.issueType))out.issueType=p.issueType;
+ if(Array.isArray(p.reviewHistory)){if(p.reviewHistory.length>30)fail(22);out.reviewHistory=p.reviewHistory.map(e=>{if(!e||!['start','submit','approve','reject','reopen','remove'].includes(e.action)||!Number.isFinite(Date.parse(e.at)))fail(22);return {action:e.action,actor:string(e.actor??'',100),note:string(e.note??'',500),at:string(e.at,40)}});}
  out.severity=['low','medium','high','critical'].includes(p.severity)?p.severity:'medium';out.status=['open','progress','closed','review'].includes(p.status)?p.status:'open';
  out.repeats=Number.isInteger(p.repeats)&&p.repeats>=1&&p.repeats<=30?p.repeats:1;out.repairDays=Number.isInteger(p.repairDays)&&p.repairDays>=1&&p.repairDays<=30?p.repairDays:7;
  if(p.reportTranslations&&typeof p.reportTranslations==='object'){out.reportTranslations={};for(const lang of Object.keys(W)){const r=p.reportTranslations[lang];if(r&&typeof r==='object')out.reportTranslations[lang]={source:string(r.source??'',30000),sourceLang:string(r.sourceLang??'',8),text:string(r.text??'',60000),kind:r.kind==='auto'?'auto':'manual'}}}

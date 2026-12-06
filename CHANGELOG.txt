@@ -678,3 +678,39 @@ HUONG_DAN_V832.md
 - Đã chạy Node: bridge, bridge_write, quality, history, category. Chromium offline với dữ liệu Drive mô phỏng: màu ghim chất lượng, báo cáo, bộ lọc, lịch sử, xem ảnh và không ghi Drive. Java: 18 điều kiện màn trập, patch idempotence. Kotlin/JVM: PhotoIndex, gồm 4000 cập nhật đồng thời và bộ đếm ghim. Python AST, YAML phiên bản.
 - Đã thêm widget test Flutter cho đổi tên lặp lại và lưu phân loại lỗi khi bàn phím mở; chưa chạy do môi trường không có Flutter/Dart SDK. Chưa compile APK hoặc Kotlin report/backup với Android SDK. Lỗi màn hình đỏ được xử lý theo nguyên nhân khả dĩ từ lifecycle, chưa có stack trace đầy đủ và chưa xác nhận trên máy thật.
 - Test trên công trình thử nghiệm: đổi tên 3 lần rồi đóng/mở; chạm dấu nhập Nhà xưởng, chọn hai PDF khác nhau và chụp từ ghim; xác nhận tên khu vực không đổi và số ảnh khớp ghim; chọn an toàn/chất lượng, mở bàn phím và lưu; đánh dấu cải thiện; thử lọc, đồng bộ 2 máy; thử nhập PDF/DXF từ Drive; xuất PDF.
+
+======================================================================
+SITECAM WEB V6.10.7
+Phát triển từ V6.10.6 — gói triển khai Vercel/GitHub tinh gọn.
+
+1. Đồng bộ thủ công: bấm một trong hai biểu tượng đồng bộ để mở trung tâm trạng thái.
+   - Số ghim, số ảnh ghi nhận trên máy, số thay đổi chờ cập nhật (ước tính từ lần đồng bộ xác nhận), thời gian đồng bộ gần nhất, trạng thái kết nối và quyền ghi Drive.
+   - Bấm Đọc số lỗi trên Drive để đọc và kiểm tra tệp tổng hợp khi cần. Số trên Drive có thể chưa xác định cho đến khi đọc tệp. Không tự tải toàn bộ tệp khi mở trang.
+   - Kiểm tra quyền ghi, tự thử lại tối đa 2 lần các yêu cầu đọc bị lỗi mạng hoặc lỗi máy chủ tạm thời; không tự lặp yêu cầu ghi để tránh tạo bản trùng.
+   - Giữ tệp tổng hợp duy nhất, cơ chế so sánh phiên bản và cảnh báo xung đột. Không đồng bộ nền.
+2. Sao lưu cục bộ (IndexedDB): trước khi người dùng bấm Đồng bộ ngay, tạo bản sao dữ liệu công trình trên thiết bị. Nếu thất bại hoặc thiếu dữ liệu, yêu cầu xác nhận trước khi tiếp tục. Bản đầy đủ trước đó được giữ nếu bản mới thiếu tệp. Mỗi công trình giữ bản gần nhất, có thể chọn bản sao lưu đã tạo trên máy.
+   - Phục hồi tạo công trình riêng với ID bản vẽ/ghim mới, không ghi đè và không gắn link Drive. Kiểm tra công trình phục hồi trước khi sử dụng tiếp.
+   - Bản sao lưu cục bộ không phải bản sao ngoài thiết bị; xóa dữ liệu website có thể làm mất cả bản gốc và bản sao. Không thay đổi cấu trúc tệp tổng hợp Drive.
+3. Công cụ tuần tra: mở mục Công cụ tuần tra bên dưới thanh bản vẽ. Chọn Tuần tra nhanh, bật ghi nhớ loại lỗi, tên thầu phụ, mức độ và hạn sửa. Thông tin tự điền cho ghim mới và được cập nhật khi lưu ghi chú. Có thể tắt bất kỳ lúc nào.
+4. Thư viện lỗi mẫu Trung–Việt: trong ghi chú, chọn phân loại rồi chọn lỗi mẫu. Lưu mẫu để thêm mô tả tùy chỉnh trên thiết bị. Thư viện tùy chỉnh chưa đồng bộ giữa các tài khoản/thiết bị.
+5. Lọc ghim trực tiếp: loại lỗi, trạng thái (tất cả/chưa sửa/đã sửa/quá hạn) và thầu phụ. Có nút bỏ lọc. Chỉ lọc bản vẽ đang mở, không xóa dữ liệu. Bộ lọc xuất báo cáo giữ nguyên.
+6. Danh sách lỗi chưa sửa/quá hạn của toàn công trình: bấm vào mục để mở đúng bản vẽ, trang và ghim; cần bản vẽ có sẵn trên thiết bị.
+7. Báo cáo tổng hợp: sửa chỉ số phân nhóm Excel 10 nhà thầu/trang; biểu đồ Excel đổi sang cột ngang, giữ bảng dữ liệu để tính toán. PDF giữ bố cục cột ngang không bảng, tăng cỡ chữ mục tiêu tên nhà thầu 50px và tổng số 56px.
+8. Giữ camera V6.10.6, vuốt mở bản vẽ, màu ghim đỏ/cam, bộ lọc báo cáo và cấu hình OAuth. Cập nhật cache PWA.
+9. Gói triển khai: toàn bộ ghi chú phiên bản cũ hợp nhất vào CHANGELOG.txt; không kèm tệp kiểm thử và bản mã nguồn .bak. README_DEPLOY.txt giữ riêng vì là hướng dẫn triển khai chung.
+
+KIỂM THỬ: Node đồng bộ giả lập, khôi phục đồng bộ và tải từng phần; Chromium camera, vuốt, báo cáo, tuần tra, lọc, mẫu lỗi và sao lưu/phục hồi qua IndexedDB mô phỏng. Không kiểm thử trực tiếp Drive thật hay Android/iOS thật; chưa đảm bảo chống ghi đồng thời tuyệt đối. Giữ giới hạn tệp chung 300 MB. Không xóa dữ liệu ứng dụng.
+
+CẬP NHẬT: giải nén ZIP, upload các file và thư mục vào gốc repo đang triển khai trên GitHub, commit. File README_V6_*.txt cũ còn trên repo không tự bị xóa khi ghi đè; có thể xóa chúng (trừ README_V6_10_7.txt) sau khi đã có CHANGELOG.txt. Không xóa file JS, HTML, CSS, API, manifest, service worker hoặc icons.
+SITECAM WEB V6.11.0 — Quy trình khắc phục và nghiệm thu
+Phát triển từ V6.10.7.
+
+1. Chạm ghim, chọn biểu tượng dấu tích xanh để mở bảng Khắc phục & nghiệm thu. Không cần mở bảng chi tiết cũ.
+2. Trạng thái: chưa sửa, đang sửa, chờ nghiệm thu, đã nghiệm thu. Gắn ảnh sau sửa đưa lỗi về chờ nghiệm thu; không tự đóng lỗi. Người xác nhận nhập tên, xác nhận đạt sau kiểm tra thực tế (cần ảnh sau sửa có trên máy), hoặc yêu cầu sửa lại (bắt buộc lý do). Có thể mở lại lỗi đã nghiệm thu, bắt buộc lý do. Ngày hoàn thành được ghi khi xác nhận đạt, xóa khi mở lại/sửa lại.
+3. Lịch sử 30 thao tác gần nhất của từng ghim, gồm thời gian, hành động, tên người tự nhập và nhận xét. Ảnh sau sửa tự đưa về chờ nghiệm thu với người gửi chưa xác định. Không phải chữ ký điện tử hay phân quyền; kỹ sư phải kiểm tra thực tế. Dữ liệu cũ đã hoàn thành giữ nguyên, không tạo lịch sử giả.
+4. Ghim giữ màu đỏ/cam/xám theo loại lỗi; ký hiệu phụ: ! quá hạn (ưu tiên), … chờ nghiệm thu, ✓ hoàn thành, ↻ yêu cầu sửa lại nếu chưa quá hạn.
+5. Lọc ghim và xuất báo cáo: thêm chờ nghiệm thu, đang sửa. Danh sách Theo dõi khắc phục: tổng, chưa hoàn thành, chờ nghiệm thu, quá hạn, đã đóng; lọc trạng thái, loại lỗi và tìm kiếm theo mã, nội dung, nhà thầu hoặc tên bản vẽ.
+6. Lịch sử nghiệm thu được lưu trong gói ghim chung Drive và gói bàn giao, đọc được bản cũ; giữ cơ chế đồng bộ thủ công. Cập nhật tất cả thiết bị trước khi sử dụng để tránh mất trường mới do máy cũ ghi đè. Không sửa cơ chế đồng bộ hoặc giới hạn 300 MB. Chưa phân quyền nghiệm thu, không lưu nhiều thế hệ ảnh sau sửa. Nhận xét lịch sử xem trong bảng nghiệm thu, chưa xuất riêng ra PDF/Excel.
+7. Kiểm thử: Node chuyển trạng thái, schema bàn giao cũ/mới và đồng bộ Drive mô phỏng; Chromium với IndexedDB mô phỏng: yêu cầu sửa lại, gửi nghiệm thu, xác nhận đạt, mở lại và kiểm thử chức năng tuần tra, lọc, sao lưu/phục hồi. Chưa thử tài khoản Drive thật hoặc Android/iPhone thật. Không bảo đảm chống ghi đồng thời tuyệt đối.
+8. Gói triển khai: CHANGELOG.txt chứa lịch sử cũ; README_V6_11_0.txt chứa phiên bản mới; README_DEPLOY.txt hướng dẫn chung. Cache PWA mới. Tải đè file vào GitHub, không xóa dữ liệu ứng dụng. Các README phiên bản cũ còn trên GitHub có thể xóa sau khi xác nhận đã có CHANGELOG.txt.
+
