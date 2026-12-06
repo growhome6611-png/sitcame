@@ -1,0 +1,2615 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phần Mềm Lập Biên Bản Hiện Trường - Dong Hui</title>
+    <!-- Thư viện hỗ trợ xuất Ảnh và Word chuẩn -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+        <style>
+        :root {
+            --primary-color: #003366;
+            --accent-color: #00509e;
+            --text-black: #000000;
+            --text-blue: #0066cc;
+            --bg-light: #f4f7fa;
+        }
+        body {
+            font-family: 'Times New Roman', Times, serif;
+            background-color: var(--bg-light);
+            margin: 0;
+            padding: 20px;
+            color: var(--text-black);
+        }
+        .main-container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        .control-panel {
+            background: #ffffff;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 51, 102, 0.08);
+            margin-bottom: 30px;
+            border-top: 4px solid var(--primary-color);
+            position: relative;
+        }
+        
+        /* Nút chọn ngôn ngữ giao diện ở góc trên bên phải */
+        .ui-lang-container {
+            position: absolute;
+            top: 20px;
+            right: 25px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .ui-lang-container label {
+            font-size: 12px;
+            font-weight: bold;
+            color: #555;
+            margin: 0;
+        }
+        .ui-lang-container select {
+            padding: 5px 8px;
+            font-size: 13px;
+            border: 1px solid #b0c4de;
+            border-radius: 4px;
+            background-color: #fff;
+            font-family: 'Times New Roman', Times, serif;
+        }
+
+        h2 { 
+            text-align: center; 
+            color: var(--primary-color); 
+            text-transform: uppercase; 
+            font-size: 22px; 
+            margin-top: 5px;
+            margin-bottom: 20px;
+            letter-spacing: 0.5px;
+            padding-right: 120px;
+            padding-left: 120px;
+        }
+        
+        .section-title {
+            font-size: 15px;
+            font-weight: bold;
+            color: var(--primary-color);
+            margin: 18px 0 10px 0;
+            padding-bottom: 5px;
+            border-bottom: 1px dashed #d1d9e0;
+            text-transform: uppercase;
+        }
+
+        .form-group {
+            margin-bottom: 14px;
+        }
+        label {
+            font-weight: 600;
+            display: block;
+            margin-bottom: 5px;
+            font-size: 13.5px;
+            color: #333;
+        }
+        select, input[type="text"], input[type="file"], textarea {
+            width: 100%;
+            padding: 9px 12px;
+            border: 1px solid #b0c4de;
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-size: 14px;
+            font-family: 'Times New Roman', Times, serif;
+            background-color: #fafbfc;
+            transition: all 0.3s;
+        }
+        select:focus, input[type="text"]:focus, textarea:focus {
+            border-color: var(--primary-color);
+            background-color: #fff;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(0, 51, 102, 0.1);
+        }
+        textarea {
+            resize: vertical;
+            min-height: 90px;
+        }
+        .row {
+            display: flex;
+            gap: 15px;
+        }
+        .col {
+            flex: 1;
+        }
+        
+        .btn-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 25px;
+        }
+        button {
+            flex: 1;
+            padding: 12px 18px;
+            font-weight: bold;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            color: #fff;
+            font-size: 15px;
+            transition: all 0.2s;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .btn-preview { background-color: #17a2b8; flex: 0 0 140px; }
+        .btn-update-lang { background-color: #007bff; flex: 0 0 240px; }
+        .btn-translate { background-color: #6f42c1; }
+        .btn-png { background-color: #e0a800; color: #000; }
+        .btn-pdf { background-color: #c82333; }
+        .btn-word { background-color: #218838; }
+        button:hover { opacity: 0.92; transform: translateY(-1px); }
+
+        /* Khung biên bản A4 tự động co giãn trang */
+        #invoice-preview-area {
+            width: 210mm;
+            min-height: 297mm;
+            padding: 10mm 10mm 10mm 20mm;
+            margin: 0 auto;
+            background: #ffffff;
+            box-shadow: 0 0 20px rgba(0,0,0,0.15);
+            box-sizing: border-box;
+            font-family: 'Times New Roman', Times, serif;
+            font-size: 12pt;
+            position: relative;
+        }
+
+        .header-top {
+            position: relative;
+            display: flex;
+            align-items: center;
+            border-bottom: 2px solid #003366;
+            padding-bottom: 6px;
+            margin-bottom: 6px;
+            min-height: 50px;
+        }
+        .logo-area {
+            position: absolute;
+            left: 0;
+            width: 120px;
+            height: 45px;
+            display: flex;
+            align-items: center;
+        }
+        .logo-area img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+        
+        .title-center-box {
+            width: 100%;
+            text-align: center;
+            padding: 0 130px;
+            box-sizing: border-box;
+        }
+        .doc-title-main { 
+            font-size: 16pt; 
+            font-weight: bold; 
+            color: #003366; 
+            text-transform: uppercase;
+            margin-bottom: 2px;
+            white-space: nowrap;
+        }
+        .doc-title-sub { 
+            font-size: 14pt; 
+            font-weight: bold; 
+            color: var(--primary-color); 
+            text-transform: uppercase; 
+            white-space: nowrap;
+        }
+
+        table.invoice-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 3px;
+        }
+        table.invoice-table th, table.invoice-table td {
+            border: 1px solid #000;
+            padding: 5px 8px;
+            vertical-align: top;
+            line-height: 1.3;
+            font-size: 12pt;
+        }
+        .text-black { color: var(--text-black); font-weight: bold; }
+        .text-blue { color: var(--text-blue); }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0; top: 0;
+            width: 100%; height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            background: #fff;
+            padding: 25px;
+            border-radius: 10px;
+            max-width: 550px;
+            width: 90%;
+            text-align: center;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+        }
+        .close-btn {
+            background: #dc3545;
+            color: #fff;
+            padding: 8px 25px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            margin-top: 15px;
+            font-weight: bold;
+        }
+        
+        /* Định dạng ảnh đính kèm: Kéo rộng sát viền và CHỐNG CẮT NGANG bằng CSS page-break */
+        .preview-images-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-top: 10px;
+            width: 100%;
+        }
+        .img-card-wrapper {
+            width: 100%;
+            page-break-inside: avoid !important;
+            break-inside: avoid !important;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+        .preview-images-grid img {
+            width: 100% !important;
+            height: auto !important;
+            max-height: 380px;
+            object-fit: contain;
+            border: 1px solid #000;
+            border-radius: 3px;
+            background: #fff;
+            display: block;
+        }
+    
+/* Dong Hui v1.1 - preserve image proportions, export attachments on full A4 pages */
+.preview-images-grid img { width: 100% !important; height: auto !important; max-height: none !important; object-fit: contain !important; }
+@media (max-width: 840px) {
+ body {padding: 8px;} .control-panel {padding: 12px;} .row {flex-wrap:wrap;}
+ .row .col {min-width: 170px;} .ui-lang-container {position:static;justify-content:flex-end;}
+ h2 {padding: 0;font-size:19px;} .main-container {overflow-x:auto;}
+ #invoice-preview-area {margin-left: 0;}
+}
+
+
+        /* v1.6: no absolute positioning in signature table cells. */
+        .invoice-table .dh-signature-cell {
+            vertical-align: top;
+            padding: 5px 7px 6px;
+            position: static !important;
+            height: auto !important;
+            line-height: 1.5;
+        }
+        .invoice-table .dh-signature-inner {
+            min-height: 108px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 9px;
+        }
+        .invoice-table .dh-signature-title {
+            font-weight: bold;
+            color: #000;
+            display: block;
+            line-height: 1.5;
+            overflow-wrap: anywhere;
+        }
+        .invoice-table .dh-signature-foot {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            margin-top: auto;
+            min-width: 0;
+        }
+        .invoice-table .dh-signature-name {
+            position: static !important;
+            text-align: center;
+            color: #0066cc;
+            line-height: 1.45;
+            overflow-wrap: anywhere;
+            white-space: normal;
+        }
+        .invoice-table .dh-signature-date {
+            position: static !important;
+            font-size: 11pt;
+            line-height: 1.5;
+            overflow-wrap: anywhere;
+            white-space: normal;
+        }
+        .dh-banner-slot {
+            width: 100%;
+            height: 105px;
+            margin: 0 auto 18px;
+            border: 1px dashed #b9c6d2;
+            background: #f8fafc;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            border-radius: 9px;
+            color: #82909c;
+            font-family: Arial, sans-serif;
+            font-size: 13px;
+        }
+        @media (max-width: 840px) {
+            .dh-banner-slot { height: 92px; margin-bottom: 14px; }
+        }
+
+/* v1.9 mobile-first document workspace */
+body{padding:0;background:#eef3f8;overflow-x:hidden}
+.main-container{max-width:none;width:100%;padding:0 10px 24px;box-sizing:border-box}
+.dh-appbar{position:sticky;top:0;z-index:1200;height:58px;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-bottom:1px solid #d8e2ef;box-shadow:0 2px 10px rgba(0,0,0,.06);font-family:Arial,sans-serif}
+.dh-brand{display:flex;align-items:center;gap:9px;font-weight:700;color:#12345b;font-size:16px}.dh-logo-badge{display:inline-flex;width:34px;height:34px;border-radius:8px;background:#0f4c91;color:white;align-items:center;justify-content:center;font-weight:800}
+.dh-app-actions{display:flex;gap:8px}.dh-icon-btn,.dh-mini-btn{flex:0 0 auto;width:42px;height:42px;padding:0;border-radius:9px;background:#e9f1fb;color:#12345b;box-shadow:none;font-size:22px}.dh-mini-btn{width:38px;height:34px;font-size:22px}
+.dh-settings-panel,.dh-export-panel{display:none;position:fixed;z-index:1500;left:10px;right:10px;top:68px;bottom:10px;overflow:auto;margin:0!important;border-top:0;border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.25)}
+.dh-settings-panel.is-open,.dh-export-panel.is-open{display:block}
+.dh-settings-head{position:sticky;top:-25px;z-index:2;margin:-25px -25px 18px;padding:16px 20px;background:#fff;border-bottom:1px solid #e5edf6;display:flex;align-items:center;justify-content:space-between;font-family:Arial,sans-serif;color:#12345b;font-size:18px}
+.dh-close-settings{flex:0 0 auto;background:#eef2f7;color:#475569;width:38px;height:38px;padding:0;box-shadow:none;font-size:26px}
+.ui-lang-container{position:static!important;justify-content:flex-end;margin-bottom:8px}
+.report-workspace{background:#fff;border-radius:12px;box-shadow:0 6px 22px rgba(0,0,0,.10);margin:10px 0 0;padding:8px;border:1px solid #dbe5ef}
+.report-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 2px 8px;font-family:Arial,sans-serif}.report-toolbar-actions{display:flex;align-items:center;gap:6px}.scale-badge{display:inline-flex;align-items:center;justify-content:center;min-width:64px;height:34px;background:#eef4fb;border:1px solid #c8d7ea;border-radius:8px;color:#003366;font-weight:700}.preview-compact-note{font-size:12px;color:#526479}
+.report-viewport{position:relative;overflow:auto;background:#f5f7fa;border-radius:8px;padding:6px;min-height:calc(100vh - 132px);height:calc(100vh - 132px);touch-action:none;-webkit-overflow-scrolling:touch}
+#invoice-preview-area{transform-origin:top left;margin:0!important;box-shadow:none;will-change:transform}
+.editable-highlight{cursor:pointer;border-radius:3px;transition:background .15s ease,box-shadow .15s ease}.editable-highlight:active,.editable-highlight:hover{background:rgba(0,102,204,.10);box-shadow:0 0 0 1px rgba(0,102,204,.28) inset}.editable-block{padding:3px 5px}
+.popup-overlay{position:fixed;inset:0;z-index:3000;background:rgba(15,23,42,.42);display:none;align-items:flex-start;justify-content:center;padding:10px;box-sizing:border-box;overflow:hidden}
+.popup-overlay.is-open{display:flex}.popup-card{width:min(720px,100%);background:#fff;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.28);max-height:calc(100dvh - 20px);display:flex;flex-direction:column;overflow:hidden}.popup-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid #e6edf5;flex:0 0 auto}.popup-head h3{margin:0;color:#12345b;font-family:Arial,sans-serif;font-size:22px}.popup-close{flex:0 0 auto;width:38px;height:38px;padding:0;background:#eef2f7;color:#64748b;box-shadow:none;font-size:27px}.popup-body{padding:14px 16px;overflow:auto;min-height:0}.popup-body label{font-family:Arial,sans-serif;font-size:16px}.popup-body input,.popup-body textarea{font-size:18px;background:#fff;padding:11px 12px}.popup-body textarea{min-height:110px;max-height:32dvh}.popup-actions{display:flex;gap:10px;padding:0 16px 14px;flex:0 0 auto}.popup-actions button{flex:1;box-shadow:none}.btn-cancel{background:#94a3b8}.btn-save{background:#0d6efd}
+.google-sync-box{border:1px solid #b0c4de;border-radius:8px;padding:12px;background:#f8fbff;margin-top:14px}.google-user-badge{font-size:13px;color:#0f5132;background:#e8f7ef;border:1px solid #b8e2c7;padding:8px 10px;border-radius:8px;display:none;margin-bottom:6px}.btn-secondary{background:#475569}.btn-drive{background:#2563eb}.btn-drive2{background:#0f766e}.btn-drive3{background:#dc2626}
+@media(max-width:840px){.main-container{padding:0 6px 16px}.report-workspace{border-radius:10px;padding:5px}.report-viewport{padding:3px;height:calc(100dvh - 118px);min-height:calc(100dvh - 118px)}.report-toolbar{padding:4px 2px 6px}.preview-compact-note{font-size:11px}.dh-settings-panel,.dh-export-panel{left:6px;right:6px;top:64px;bottom:6px}.dh-settings-head{top:-12px;margin:-12px -12px 14px}.popup-overlay{padding:6px}.popup-card{border-radius:14px;max-height:calc(100dvh - 12px)}.popup-head{padding:10px 12px}.popup-head h3{font-size:20px}.popup-body{padding:10px 12px}.popup-body textarea{min-height:88px;max-height:26dvh}.popup-actions{padding:0 12px 10px}}
+
+
+/* v2.0 pan + compact settings + inline attachment */
+.report-stage{position:relative;flex:0 0 auto;min-width:1px;min-height:1px}
+.report-viewport{cursor:grab;overscroll-behavior:contain}
+.report-viewport.is-panning{cursor:grabbing}
+.dh-direct-edit-hidden{display:none !important}
+.dh-inline-photo-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.dh-inline-photo-btn{flex:0 0 auto;background:#0b6bd3;color:#fff;border:0;border-radius:6px;padding:5px 10px;font-size:10.5pt;font-family:Arial,sans-serif;box-shadow:none}
+.dh-inline-photo-btn:active{transform:scale(.98)}
+.google-client-help{font-size:12px;color:#526479;line-height:1.35;margin-top:6px}
+.google-client-error{color:#b42318;font-weight:600}
+@media(max-width:840px){.dh-inline-photo-btn{font-size:10pt;padding:5px 9px}}
+
+
+/* v2.1 direct document workflow */
+.dh-quick-actions{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;background:#fff;border:1px solid #dce6f1;border-radius:12px;padding:8px;margin:8px 0;box-shadow:0 4px 14px rgba(15,45,75,.06)}
+.dh-action-tile{appearance:none;border:0;background:#f8fbff;color:#12345b;border-radius:10px;padding:9px 5px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-family:Arial,sans-serif;font-weight:700;font-size:12px;min-height:64px;box-shadow:none}
+.dh-action-tile .ico{font-size:22px;line-height:1}.dh-action-tile:hover{background:#eef5fd}.dh-action-tile:active{transform:scale(.98)}
+.dh-click-zone{cursor:pointer;position:relative;border-radius:6px}.dh-click-zone:hover{outline:2px dashed #1687f8;outline-offset:3px}.dh-click-zone::after{content:'✎';display:none;position:absolute;right:3px;top:3px;background:#0d6efd;color:#fff;border-radius:50%;width:22px;height:22px;align-items:center;justify-content:center;font-family:Arial,sans-serif;font-size:13px}.dh-click-zone:hover::after{display:flex}
+#logoContainer.dh-click-zone::after{content:'📷';font-size:11px}
+.dh-settings-compact{display:flex;flex-direction:column;gap:10px}.dh-setting-card{border:1px solid #d7e3ef;border-radius:12px;padding:12px;background:#f9fcff}.dh-setting-card label{margin-bottom:6px}.dh-setting-title{font-family:Arial,sans-serif;font-size:16px;font-weight:700;color:#12345b;margin-bottom:4px}.dh-setting-sub{font-family:Arial,sans-serif;font-size:12px;color:#64748b;margin-bottom:8px}.dh-setting-row{display:flex;gap:10px;align-items:center}.dh-setting-row>*{flex:1}.dh-google-status{padding:10px 12px;border-radius:9px;background:#eef8f1;color:#166534;margin-top:8px;font-family:Arial,sans-serif;font-size:13px}.dh-google-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.dh-google-actions button{padding:10px 6px;font-size:13px}.dh-hidden-legacy{display:none!important}
+.dh-doc-type-popup{position:fixed;inset:0;background:rgba(15,23,42,.38);display:none;align-items:center;justify-content:center;z-index:2600;padding:14px}.dh-doc-type-popup.is-open{display:flex}.dh-doc-type-card{width:min(460px,96vw);background:#fff;border-radius:16px;box-shadow:0 20px 55px rgba(0,0,0,.28);padding:16px}.dh-doc-type-card h3{margin:0 0 12px;font-family:Arial,sans-serif;color:#12345b}.dh-doc-type-option{width:100%;margin:6px 0;background:#eef5fd;color:#12345b;text-align:left;box-shadow:none}.dh-doc-type-option.active{background:#0d6efd;color:#fff}
+@media(max-width:840px){.dh-quick-actions{gap:5px;padding:6px}.dh-action-tile{font-size:10.5px;min-height:58px;padding:6px 3px}.dh-action-tile .ico{font-size:20px}.dh-google-actions{grid-template-columns:1fr 1fr 1fr}.dh-setting-card{padding:10px}}
+@media print{.dh-quick-actions,.dh-click-zone::after{display:none!important}.dh-click-zone{outline:none!important}}
+
+
+/* v2.2 direct inline tools + fixed logo + shared Drive */
+#invoice-preview-area .header-top{position:relative;min-height:74px;display:grid!important;grid-template-columns:118px minmax(0,1fr) 18px;align-items:center;column-gap:4px;padding-bottom:4px!important}
+#btnExportMenu{display:none!important}
+#invoice-preview-area .logo-area{position:static!important;width:112px!important;height:56px!important;min-width:112px!important;max-width:112px!important;overflow:hidden;display:flex!important;align-items:center!important;justify-content:flex-start!important;margin-left:-8px!important}
+#invoice-preview-area .logo-area img{width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;object-position:left center!important;display:block!important}
+#invoice-preview-area .logo-area span{font-size:15pt!important;white-space:normal!important;text-align:left!important;line-height:1.05!important}
+#invoice-preview-area .title-center-box{position:static!important;width:100%!important;padding:0 4px!important;min-height:56px;display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:center!important;text-align:center!important;box-sizing:border-box!important}
+#invoice-preview-area .doc-title-main,#invoice-preview-area .doc-title-sub{white-space:normal!important;max-width:100%!important;text-align:center!important;line-height:1.15!important;overflow-wrap:anywhere!important;margin-left:auto!important;margin-right:auto!important}
+#invoice-preview-area .doc-title-main{font-size:14pt!important}
+#invoice-preview-area .doc-title-sub{font-size:13pt!important}
+.dh-inline-content-row{display:flex;align-items:flex-start;gap:8px}.dh-inline-content-text{flex:1;min-width:0}.dh-inline-action-btn{flex:0 0 auto;background:#0d6efd!important;color:#fff!important;border:0;border-radius:6px!important;padding:6px 9px!important;font-size:11px!important;box-shadow:none!important;line-height:1.1}
+.dh-inline-photo-actions{display:flex;gap:6px;align-items:center;flex:0 0 auto}.dh-inline-photo-btn.secondary{background:#2563eb}.dh-inline-photo-btn.replace{background:#0f6cbd}
+.dh-google-actions-v22{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:10px}.dh-google-actions-v22 button{padding:9px 4px;font-size:12px}.dh-drive-link-wrap{margin-top:10px}.dh-drive-link-wrap input{font-size:13px;background:#fff}.dh-drive-note{font-family:Arial,sans-serif;font-size:12px;color:#475569;margin-top:6px;line-height:1.35}.dh-drive-status-account{font-weight:700;color:#166534}
+@media(max-width:840px){#invoice-preview-area .header-top{min-height:62px!important;grid-template-columns:78px minmax(0,1fr) 6px!important;column-gap:2px!important}#invoice-preview-area .logo-area{width:74px!important;height:40px!important;min-width:74px!important;max-width:74px!important;margin-left:-5px!important}#invoice-preview-area .logo-area span{font-size:11pt!important;line-height:1.02!important}#invoice-preview-area .title-center-box{padding:0 1px!important;min-height:44px!important}#invoice-preview-area .doc-title-main{font-size:11.5pt!important;line-height:1.1!important}#invoice-preview-area .doc-title-sub{font-size:11pt!important;line-height:1.1!important}.dh-inline-action-btn,.dh-inline-photo-btn{font-size:9px!important;padding:4px 6px!important}.dh-google-actions-v22{grid-template-columns:repeat(4,1fr);gap:5px}.dh-google-actions-v22 button{font-size:10px;padding:8px 2px}}
+
+.dh-history-actions{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0}.dh-history-actions button{flex:1 1 130px;padding:9px 8px;font-size:12px}
+.dh-history-list{display:flex;flex-direction:column;gap:8px;max-height:360px;overflow:auto;margin-top:8px}.dh-history-empty{font-family:Arial,sans-serif;font-size:12px;color:#64748b;padding:8px 0}
+.dh-history-item{border:1px solid #dbe6f0;border-radius:10px;padding:9px;background:#fff}.dh-history-name{font-family:Arial,sans-serif;font-size:13px;font-weight:700;color:#12345b;overflow-wrap:anywhere}.dh-history-meta{font-family:Arial,sans-serif;font-size:11px;color:#64748b;margin-top:3px}.dh-history-buttons{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}.dh-history-buttons button{flex:1 1 110px;padding:7px 6px;font-size:11px;box-shadow:none}.dh-open-local{background:#2563eb}.dh-open-drive{background:#0f766e}.dh-delete-history{background:#64748b}
+
+@media print{.dh-inline-action-btn,.dh-inline-photo-actions{display:none!important}}
+</style>
+
+    <!-- Web/PWA deployment additions -->
+    <meta name="theme-color" content="#003366">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Dong Hui Thông Báo">
+    
+    <link rel="icon" href="/sitewarning/favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/sitewarning/icon-192.png">
+
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body>
+
+<div class="main-container">
+    <div class="dh-appbar">
+        <div class="dh-brand"><span class="dh-logo-badge">DH</span><span>Dong Hui Notification</span></div>
+        <div class="dh-app-actions">
+            <button type="button" class="dh-icon-btn" id="btnFitScreen" aria-label="Vừa màn hình">⛶</button>
+            <button type="button" class="dh-icon-btn" id="btnExportMenu" aria-label="Xuất file">⇩</button>
+            <button type="button" class="dh-icon-btn" id="btnSettings" aria-label="Cài đặt">⚙</button>
+        </div>
+    </div>
+    <div class="dh-quick-actions" id="dhQuickActions">
+        <button type="button" class="dh-action-tile" id="btnToolbarDrive"><span class="ico">☁</span><span>Lưu lên Drive</span></button>
+        <button type="button" class="dh-action-tile" id="btnToolbarPdf"><span class="ico">▣</span><span>Xuất PDF</span></button>
+        <button type="button" class="dh-action-tile" id="btnToolbarImage"><span class="ico">▧</span><span>Xuất ảnh</span></button>
+        <button type="button" class="dh-action-tile" id="btnNewReport"><span class="ico">＋</span><span>Biên bản mới</span></button>
+    </div>
+<div class="control-panel dh-settings-panel" id="dhSettingsPanel">
+        <div class="dh-settings-head"><strong>Cài đặt biên bản</strong><button type="button" class="dh-close-settings" id="btnCloseSettings">×</button></div>
+        <div class="dh-settings-compact" id="dhCompactSettings">
+            <div class="dh-setting-card">
+                <div class="dh-setting-title">Ngôn ngữ biên bản</div>
+                <div class="dh-setting-sub">Chọn ngôn ngữ giao diện và ngôn ngữ hiển thị trên biên bản.</div>
+                <div class="dh-setting-row">
+                    <select id="dhCompactUiLang"></select>
+                    <select id="dhCompactSubLang"></select>
+                </div>
+            </div>
+            <div class="dh-setting-card">
+                <div class="dh-setting-title">Google Dịch / API Key</div>
+                <div class="dh-setting-sub">Nhập Google Translate API key để dùng nút dịch tự động cho phần nội dung thông báo.</div>
+                <label for="dhCompactApiKey" style="margin-bottom:6px;display:block;font-weight:700;color:#12345b">API Key Google Dịch</label>
+                <input type="password" id="dhCompactApiKey" autocomplete="off" placeholder="Dán API Key để dịch tự động...">
+                <label style="margin-top:7px;font-size:12px;font-weight:normal;display:flex;align-items:center;gap:6px"><input type="checkbox" id="dhCompactSaveApiKey" style="width:auto"> Ghi nhớ API Key trên thiết bị này (không mã hóa)</label>
+            </div>
+            <div class="dh-setting-card">
+                <div class="dh-setting-title">Đồng bộ Google Drive</div>
+                <div class="dh-setting-sub">Đăng nhập một lần để đồng bộ dữ liệu và tải biên bản lên thư mục Drive dùng chung.</div>
+                <div class="dh-google-status" id="dhCompactGoogleStatus">Chưa đăng nhập Google.</div>
+                <div class="dh-google-actions-v22">
+                    <button type="button" class="btn-drive" id="dhCompactGoogleSignIn">Đăng nhập</button>
+                    <button type="button" class="btn-secondary" id="dhCompactGoogleSignOut">Thoát</button>
+                    <button type="button" class="btn-drive2" id="dhCompactDriveSave">Lưu Drive</button>
+                    <button type="button" class="btn-secondary" id="dhCompactDriveLoad">Tải Drive</button>
+                </div>
+                <div class="dh-drive-link-wrap">
+                    <label for="dhSharedDriveLink">Link thư mục Drive dùng chung</label>
+                    <input type="text" id="dhSharedDriveLink" placeholder="Dán link thư mục Google Drive dùng chung...">
+                    <div class="dh-drive-note">Khi có link thư mục, nút “Lưu lên Drive” sẽ tải PDF biên bản vào đúng thư mục này.</div>
+                </div>
+            </div>
+            <div class="dh-setting-card">
+                <div class="dh-setting-title">Biên bản đã xuất</div>
+                <div class="dh-setting-sub">Xem lại PDF đã lưu trên thiết bị và các PDF đã tải lên Google Drive.</div>
+                <div class="dh-history-actions">
+                    <button type="button" class="btn-secondary" id="dhRefreshLocalHistory">Làm mới danh sách</button>
+                    <button type="button" class="btn-drive2" id="dhRefreshDriveHistory">Đồng bộ từ Drive</button>
+                </div>
+                <div class="dh-history-list" id="dhPdfHistoryList"><div class="dh-history-empty">Chưa có biên bản nào được xuất.</div></div>
+            </div>
+        </div>
+
+        <div class="dh-hidden-legacy" id="dhLegacySettings">
+        <!-- Nút chọn ngôn ngữ giao diện phần mềm ở góc trên bên phải -->
+        <div class="ui-lang-container">
+            <label id="lbl_ui_lang">Ngôn ngữ:</label>
+            <select id="uiLangSelect" onchange="syncData()">
+                <option value="vi" selected>Tiếng Việt</option>
+                <option value="en">English</option>
+                <option value="zh">中文</option>
+                <option value="ja">日本語</option>
+                <option value="ko">한국어</option>
+                <option value="fr">Français</option>
+                <option value="de">Deutsch</option>
+                <option value="ru">Русский</option>
+                <option value="th">ไทย</option>
+                <option value="in">हिन्दी</option>
+                <option value="ar">العربية</option>
+                <option value="es">Español</option>
+                <option value="pt">Português</option>
+            </select>
+        </div>
+
+        <h2 id="ui_main_title">Phần Mềm Lập Biên Bản Hiện Trường</h2>
+
+        <div class="section-title" id="ui_sec1">1. Cấu Hình & Tùy Chọn Biên Bản</div>
+        <div class="row">
+            <div class="form-group col">
+                <label id="ui_lbl_doctype">Chọn Loại Biên Bản:</label>
+                <select id="docType" onchange="syncData()">
+                    <option value="tiendo" id="opt_tiendo">Thông Báo Chậm Tiến Độ (Tiến độ)</option>
+                    <option value="chatluong" id="opt_chatluong">Thông Báo Vi Phạm Chất Lượng (Chất lượng)</option>
+                    <option value="antoan" id="opt_antoan">Thông Báo Vi Phạm An Toàn (An toàn)</option>
+                </select>
+            </div>
+            <div class="form-group col" style="flex: 0 0 140px; display: flex; align-items: flex-end;">
+                <button type="button" class="btn-preview" id="ui_btn_sample" onclick="openModal()" style="height: 41px;">Xem Mẫu Gốc</button>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="form-group col">
+                <label id="ui_lbl_langmode">Chế độ hiển thị Ngôn Ngữ:</label>
+                <select id="langMode" onchange="syncData()">
+                    <option value="bilingual" id="opt_bil">Song ngữ (Ngôn ngữ chọn + Ngôn ngữ gốc)</option>
+                    <option value="vi_only" id="opt_vio">Chỉ ngôn ngữ gốc</option>
+                    <option value="sub_only" id="opt_subo">Chỉ ngôn ngữ được chọn</option>
+                </select>
+            </div>
+            <div class="form-group col">
+                <label id="ui_lbl_sublang">Chọn Ngôn Ngữ Phụ:</label>
+                <select id="subLang" onchange="syncData()">
+                    <option value="ZH" id="sub_zh" selected>Tiếng Trung (ZH)</option>
+                    <option value="EN" id="sub_en">Tiếng Anh (EN)</option>
+                    <option value="FR" id="sub_fr">Tiếng Pháp (FR)</option>
+                    <option value="RU" id="sub_ru">Tiếng Nga (RU)</option>
+                    <option value="DE" id="sub_de">Tiếng Đức (DE)</option>
+                    <option value="JA" id="sub_ja">Tiếng Nhật (JA)</option>
+                    <option value="KO" id="sub_ko">Tiếng Hàn (KO)</option>
+                    <option value="TH" id="sub_th">Tiếng Thái (TH)</option>
+                    <option value="IN" id="sub_in">Tiếng Ấn Độ (Hindi)</option>
+                    <option value="AR" id="sub_ar">Tiếng Ả Rập (AR)</option>
+                </select>
+            </div>
+        </div>
+
+        <div style="margin-top: 10px; margin-bottom: 15px;">
+            <button type="button" class="btn-update-lang" id="ui_btn_updatelang" onclick="syncData()">Cập Nhật Ngôn Ngữ Phần Mềm</button>
+        </div>
+
+        <div class="row">
+            <div class="form-group col">
+                <label id="ui_lbl_logo">Tải lên Logo công ty:</label>
+                <input type="file" id="logoInput" accept="image/*" onchange="loadLogo(event)">
+            </div>
+            <div class="form-group col">
+                <label id="ui_lbl_apikey">API Key Dịch thuật (Tùy chọn):</label>
+                <input type="password" id="apiKey" autocomplete="off" placeholder="Dán API Key để dịch tự động...">
+                <label style="margin-top:7px;font-size:12px;font-weight:normal"><input type="checkbox" id="saveApiKey" style="width:auto"> Ghi nhớ API Key trên thiết bị này (không mã hóa)</label>
+            </div>
+        </div>
+
+        <div class="section-title" id="ui_sec2">2. Nhập Nội Dung Thông Báo (Chữ màu xanh)</div>
+        <div class="row">
+            <div class="form-group col">
+                <label id="ui_lbl_project">Tên công trình:</label>
+                <input type="text" id="in_congtrinh" value="Winner" oninput="syncData()" list="dh_project_suggestions">
+                <datalist id="dh_project_suggestions"></datalist>
+            </div>
+            <div class="form-group col">
+                <label id="ui_lbl_item">Tên hạng mục:</label>
+                <input type="text" id="in_hangmuc" value="Nhà xưởng E4" oninput="syncData()">
+            </div>
+        </div>
+        <div class="row">
+            <div class="form-group col">
+                <label id="ui_lbl_contractor">Đơn vị thi công:</label>
+                <input type="text" id="in_donvithicong" value="Đức Toàn" oninput="syncData()" list="dh_contractor_suggestions">
+                <datalist id="dh_contractor_suggestions"></datalist>
+            </div>
+            <div class="form-group col">
+                <label id="ui_lbl_contractno">Mã số hợp đồng:</label>
+                <input type="text" id="in_hopdong" value="DH-DT 0321644" oninput="syncData()">
+            </div>
+        </div>
+        <div class="form-group" id="dh_saved_panel" style="border:1px solid #b0c4de;border-radius:8px;padding:12px;background:#f8fbff">
+            <strong style="color:#003366">Dữ liệu đã lưu / Saved profiles</strong>
+            <div class="row" style="margin-top:9px">
+                <div class="col"><label for="dh_saved_project">Chọn công trình đã lưu</label><select id="dh_saved_project"><option value="">-- Chọn công trình --</option></select></div>
+                <div class="col"><label for="dh_saved_contractor">Chọn nhà thầu đã lưu (tự điền mã hợp đồng)</label><select id="dh_saved_contractor"><option value="">-- Chọn nhà thầu --</option></select></div>
+            </div>
+            <div class="btn-group" style="margin-top:8px">
+                <button type="button" id="dh_save_profile" style="background:#218838">Lưu công trình và nhà thầu</button>
+                <button type="button" id="dh_manage_profile" style="background:#64748b">Quản lý / Xóa dữ liệu đã lưu</button>
+            </div>
+            <small id="dh_save_status" style="display:block;margin-top:6px;color:#475569" role="status">Thông tin nhập sẽ tự lưu trên thiết bị này.</small>
+        </div>
+        <div class="form-group">
+            <label id="ui_lbl_noticeno">Mã số thông báo:</label>
+            <input type="text" id="in_mathongbao" value="DH-WN-Tiendo-DucToan/2026.10.07" oninput="syncData()">
+        </div>
+        <div class="form-group">
+            <label id="ui_lbl_content">Nội dung chi tiết (Mỗi dòng một ý):</label>
+            <textarea id="in_noidung" oninput="syncData()">Nhà xưởng E4, Tầng 2, thi công bê tông dầm sàn.
+Tiến độ thi công bị chậm 4 ngày so với cam kết tiến độ.
+Đề nghị nhà thầu tăng cường nhân lực, tăng ca, đưa ra phương án đẩy tiến độ.
+Nếu nhà thầu không có phương án cải thiện, công ty sẽ tiến hành xử phạt theo hợp đồng.</textarea>
+        </div>
+        <div style="text-align: right; margin-bottom: 12px;">
+            <button type="button" class="btn-translate" id="ui_btn_trans" onclick="autoTranslateText()" style="width: auto; padding: 8px 16px; font-size: 14px;">Dịch Nội Dung Tự Động</button>
+        </div>
+
+        <!-- Ô TẢI LÊN ẢNH ĐÍNH KÈM -->
+        <div class="form-group">
+            <label id="ui_lbl_attach_file">Tải lên Ảnh chụp & Tài liệu đính kèm:</label>
+            <input type="file" id="attachInput" accept="image/*" multiple onchange="loadAttachments(event)">
+            <div id="attachmentStatus" role="status" aria-live="polite" style="margin-top:8px;color:#475569;font-size:14px;">Chưa chọn ảnh đính kèm.</div>
+        </div>
+
+        <div class="row">
+            <div class="form-group col">
+                <label id="ui_lbl_mgr">Giám đốc công trình ký:</label>
+                <input type="text" id="in_giamdoc" value="Wei Wei Jie" oninput="syncData()">
+            </div>
+            <div class="form-group col">
+                <label id="ui_lbl_deputy">Phó tổng giám đốc ký:</label>
+                <input type="text" id="in_phogiamdoc" value="Shi Pu Liang" oninput="syncData()">
+            </div>
+        </div>
+        <div class="row">
+            <div class="form-group col">
+                <label id="ui_lbl_lead">Kỹ sư phụ trách chính ký:</label>
+                <input type="text" id="in_kysu" value="Phạm Hồng Tiến" oninput="syncData()">
+            </div>
+            <div class="form-group col">
+                <label id="ui_lbl_ack">Đơn vị thi công kí nhận:</label>
+                <input type="text" id="in_thicongky" value="Lê Đức Toàn" oninput="syncData()">
+            </div>
+        </div>
+        <div class="form-group">
+            <label id="ui_lbl_date">Ngày xuất biên bản:</label>
+            <input type="text" id="in_ngay" value="2026/10/08" oninput="syncData()">
+        </div>
+        <div class="google-sync-box">
+            <div class="section-title" style="margin-top:0">Đồng bộ Google Drive</div>
+            <div class="form-group">
+                <label for="googleClientId">Google OAuth Web Client ID</label>
+                <input type="text" id="googleClientId" placeholder="Ví dụ: 123456789-abc...apps.googleusercontent.com">
+                <div class="google-client-help" id="googleClientHelp">Phải là <b>OAuth 2.0 Client ID loại Web application</b>, kết thúc bằng <code>.apps.googleusercontent.com</code>. Không nhập URL, API key hoặc Client Secret.</div>
+            </div>
+            <div id="googleUserBadge" class="google-user-badge"></div>
+            <div id="googleSyncStatus" class="preview-compact-note">Chưa đăng nhập Google.</div>
+            <div class="btn-group" style="margin-top:8px">
+                <button type="button" class="btn-drive" id="btnGoogleSignIn">Đăng nhập Google</button>
+                <button type="button" class="btn-drive2" id="btnDriveSave">Lưu lên Drive</button>
+                <button type="button" class="btn-secondary" id="btnDriveLoad">Tải từ Drive</button>
+                <button type="button" class="btn-drive3" id="btnGoogleSignOut">Đăng xuất</button>
+            </div>
+        </div>
+
+        </div>
+    </div>
+
+    <!-- KHU VỰC XUẤT FILE CHUẨN A4 -->
+    <div class="report-workspace">
+        <div class="report-toolbar">
+            <span class="preview-compact-note" id="fitLabel">Vừa màn hình</span>
+            <div class="report-toolbar-actions">
+                <button type="button" class="dh-mini-btn" id="zoomOutBtn">−</button>
+                <span class="scale-badge" id="dhScaleBadge">100%</span>
+                <button type="button" class="dh-mini-btn" id="zoomInBtn">+</button>
+            </div>
+        </div>
+        <div class="report-viewport" id="reportViewport">
+    <div id="invoice-preview-area">
+        <div class="header-top">
+            <div class="logo-area dh-click-zone" id="logoContainer" title="Chạm để thay logo">
+                <span style="font-weight: bold; color: #003366; font-size: 15pt;">DH CO.,LTD</span>
+            </div>
+            <div class="title-center-box dh-click-zone" id="docTitleClickZone" title="Chạm để đổi loại biên bản">
+                <div class="doc-title-main" id="lbl_title_main">进度拖慢通知单</div>
+                <div class="doc-title-sub" id="lbl_title_sub">BIÊN BẢN THÔNG BÁO CHẬM TIẾN ĐỘ</div>
+            </div>
+        </div>
+
+        <table class="invoice-table">
+            <tr>
+                <td style="width: 45%;" class="text-black" id="lbl_r1">工程名称 / Tên công trình:</td>
+                <td class="text-blue" id="out_congtrinh">Winner</td>
+            </tr>
+            <tr>
+                <td class="text-black" id="lbl_r2">项目名称 / Tên hạng mục:</td>
+                <td class="text-blue" id="out_hangmuc">Nhà xưởng E4</td>
+            </tr>
+            <tr>
+                <td class="text-black" id="lbl_r3">施工单位 / Đơn vị thi công:</td>
+                <td class="text-blue" id="out_donvithicong">Đức Toàn</td>
+            </tr>
+            <tr>
+                <td class="text-black" id="lbl_r4">合约编号 / Mã số hợp đồng:</td>
+                <td class="text-blue" id="out_hopdong">DH-DT 0321644</td>
+            </tr>
+            <tr>
+                <td class="text-black" id="lbl_r5">通知编号 / Mã số thông báo:</td>
+                <td class="text-blue" id="out_mathongbao">DH-WN-Tiendo-DucToan/2026.10.07</td>
+            </tr>
+            <tr>
+                <td colspan="2">
+                    <span class="text-black" id="lbl_r6">通知编制依据 / Căn cứ thông báo:</span><br>
+                    <span id="out_cancu" style="line-height: 1.3; display: block; margin-top: 2px;"></span>
+                </td>
+            </tr>
+            <tr>
+                <td colspan="2" style="padding-bottom: 6px;">
+                    <span class="text-black" id="lbl_r7">通知内容 / Nội dung thông báo:</span>
+                    <div class="dh-inline-content-row">
+                        <span class="text-blue dh-inline-content-text" id="out_noidung" style="white-space: pre-line; display: block; min-height: 55px; font-size: 12pt; line-height: 1.35; margin: 0; padding: 0;"></span>
+                        <button type="button" class="dh-inline-action-btn" id="btnInlineTranslate" data-html2canvas-ignore="true">文A Dịch</button>
+                    </div>
+                </td>
+            </tr>
+            <tr>
+                <td class="dh-signature-cell"><div class="dh-signature-inner">
+                    <span class="dh-signature-title text-black" id="lbl_r8">项目经理签字 / Giám đốc công trình ký:</span>
+                    <div class="dh-signature-foot"><div class="dh-signature-name text-blue" id="out_giamdoc">Wei Wei Jie</div>
+                    <div class="dh-signature-date">
+                        <span class="text-black" id="lbl_date1">日期 / Ngày:</span> <span class="text-black">............/............/............</span>
+                    </div></div>
+                </div></td>
+                <td class="dh-signature-cell"><div class="dh-signature-inner">
+                    <span class="dh-signature-title text-black" id="lbl_r9">副总经理签字 / Phó tổng giám đốc ký:</span>
+                    <div class="dh-signature-foot"><div class="dh-signature-name text-blue" id="out_phogiamdoc">Shi Pu Liang</div>
+                    <div class="dh-signature-date">
+                        <span class="text-black" id="lbl_date2">日期 / Ngày:</span> <span class="text-black">............/............/............</span>
+                    </div></div>
+                </div></td>
+            </tr>
+            <tr>
+                <td class="dh-signature-cell"><div class="dh-signature-inner">
+                    <span class="dh-signature-title text-black" id="lbl_r10">主办工程师签字 / Kỹ sư phụ trách chính ký:</span>
+                    <div class="dh-signature-foot"><div class="dh-signature-name text-blue" id="out_kysu">Phạm Hồng Tiến</div>
+                    <div class="dh-signature-date">
+                        <span class="text-black" id="lbl_date3">日期 / Ngày:</span> <span id="out_ngay3" class="text-blue editable-highlight" title="Chạm để sửa ngày xuất biên bản">2026/10/08</span>
+                    </div></div>
+                </div></td>
+                <td class="dh-signature-cell"><div class="dh-signature-inner">
+                    <span class="dh-signature-title text-black" id="lbl_r11">施工单位签收 / Đơn vị thi công kí nhận:</span>
+                    <div class="dh-signature-foot"><div class="dh-signature-name text-blue" id="out_thicongky">Lê Đức Toàn</div>
+                    <div class="dh-signature-date">
+                        <span class="text-black" id="lbl_date4">日期 / Ngày:</span> <span class="text-black">............/............/............</span>
+                    </div></div>
+                </div></td>
+            </tr>
+            <tr>
+                <td colspan="2" style="min-height: 80px; vertical-align: top;">
+                    <div class="dh-inline-photo-row">
+                        <span class="text-black" id="lbl_attach">附带照片+文件 / Ảnh chụp + tài liệu đính kèm:</span>
+                        <div class="dh-inline-photo-actions" data-html2canvas-ignore="true">
+                            <button type="button" class="dh-inline-photo-btn replace" id="btnInlineReplace" data-html2canvas-ignore="true">▧ Thay ảnh</button>
+                            <button type="button" class="dh-inline-photo-btn" id="btnInlineAttach" data-html2canvas-ignore="true">＋ Chèn ảnh</button>
+                        </div>
+                    </div>
+                    <div id="previewImagesContainer" class="preview-images-grid"></div>
+                </td>
+            </tr>
+        </table>
+    </div>
+
+        </div>
+    </div>
+
+    <!-- Nút xuất file -->
+    <div class="control-panel dh-export-panel" id="dhExportPanel" style="margin-top: 16px;">
+        <div class="dh-settings-head"><strong>Xuất file & hồ sơ</strong><button type="button" class="dh-close-settings" id="btnCloseExport">×</button></div>
+        <div class="section-title" id="ui_sec3" style="margin-top: 0;">3. Xuất File & Hồ Sơ</div>
+        <div class="btn-group">
+            <button class="btn-png" id="ui_btn_png" onclick="exportMultiPagePNG()">Xuất Ảnh PNG (Nhiều trang)</button>
+            <button class="btn-pdf" id="ui_btn_pdf" onclick="exportMultiPagePDF()">Xuất File PDF (Nhiều trang)</button>
+            <button class="btn-word" id="ui_btn_word" onclick="exportWord()">Xuất File Word (.doc)</button>
+        </div>
+    </div>
+</div>
+
+
+
+<div class="dh-doc-type-popup" id="dhDocTypePopup" aria-hidden="true">
+  <div class="dh-doc-type-card">
+    <h3>Chọn loại biên bản</h3>
+    <button type="button" class="dh-doc-type-option" data-type="tiendo">Thông báo chậm tiến độ</button>
+    <button type="button" class="dh-doc-type-option" data-type="chatluong">Thông báo vi phạm chất lượng</button>
+    <button type="button" class="dh-doc-type-option" data-type="antoan">Thông báo vi phạm an toàn</button>
+    <button type="button" class="btn-secondary" id="dhCloseDocType" style="width:100%;margin-top:10px">Đóng</button>
+  </div>
+</div>
+
+<!-- Popup chỉnh sửa nhanh -->
+<div id="quickEditPopup" class="popup-overlay" aria-hidden="true">
+  <div class="popup-card" id="quickEditCard">
+    <div class="popup-head">
+      <h3>Chỉnh sửa nội dung</h3>
+      <button type="button" class="popup-close" id="quickEditClose">×</button>
+    </div>
+    <div class="popup-body">
+      <label id="quickEditLabel">Nội dung:</label>
+      <input type="text" id="quickEditInput" style="display:none">
+      <textarea id="quickEditTextarea" style="display:none"></textarea>
+    </div>
+    <div class="popup-actions">
+      <button type="button" class="btn-cancel" id="quickEditCancel">Hủy</button>
+      <button type="button" class="btn-save" id="quickEditSave">Lưu</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Xem Mẫu Gốc -->
+<div id="sampleModal" class="modal">
+    <div class="modal-content">
+        <h3 id="modalTitle">Mẫu Chuẩn</h3>
+        <p id="modalDesc" style="line-height: 1.5; text-align: left; background: #f8f9fa; padding: 10px; border-radius: 6px;"></p>
+        <button class="close-btn" id="ui_btn_close" onclick="closeModal()">Đóng</button>
+    </div>
+</div>
+
+<script>
+    const uiTexts = {
+        vi: {
+            title: "Phần Mềm Lập Biên Bản Hiện Trường",
+            langLabel: "Ngôn ngữ:",
+            sec1: "1. Cấu Hình & Tùy Chọn Biên Bản",
+            lblDocType: "Chọn Loại Biên Bản:",
+            btnSample: "Xem Mẫu Gốc",
+            lblLangMode: "Chế độ hiển thị Ngôn Ngữ:",
+            lblSubLang: "Chọn Ngôn Ngữ Phụ:",
+            btnUpdateLang: "Cập Nhật Ngôn Ngữ Phần Mềm",
+            lblLogo: "Tải lên Logo công ty:",
+            lblApiKey: "API Key Dịch thuật (Tùy chọn):",
+            sec2: "2. Nhập Nội Dung Thông Báo (Chữ màu xanh)",
+            lblProject: "Tên công trình:",
+            lblItem: "Tên hạng mục:",
+            lblContractor: "Đơn vị thi công:",
+            lblContractNo: "Mã số hợp đồng:",
+            lblNoticeNo: "Mã số thông báo:",
+            lblContent: "Nội dung chi tiết (Mỗi dòng một ý):",
+            btnTrans: "Dịch Nội Dung Tự Động",
+            lblAttachFile: "Tải lên Ảnh chụp & Tài liệu đính kèm:",
+            lblMgr: "Giám đốc công trình ký:",
+            lblDeputy: "Phó tổng giám đốc ký:",
+            lblLead: "Kỹ sư phụ trách chính ký:",
+            lblAck: "Đơn vị thi công kí nhận:",
+            lblDate: "Ngày xuất biên bản:",
+            sec3: "3. Xuất File & Hồ Sơ",
+            btnPng: "Xuất Ảnh PNG (Nhiều trang)",
+            btnPdf: "Xuất File PDF (Nhiều trang)",
+            btnWord: "Xuất File Word (.doc)",
+            btnClose: "Đóng",
+            modalHead: "Mẫu Chuẩn Dong Hui",
+            optTiendo: "Thông Báo Chậm Tiến Độ (Tiến độ)",
+            optChatluong: "Thông Báo Vi Phạm Chất Lượng (Chất lượng)",
+            optAntoan: "Thông Báo Vi Phạm An Toàn (An toàn)",
+            optBil: "Song ngữ (Ngôn ngữ chọn + Tiếng Việt)",
+            optVio: "Chỉ tiếng Việt",
+            optSubo: "Chỉ ngôn ngữ được chọn",
+            apiPlaceholder: "Dán API Key để dịch tự động...",
+            subZH: "Tiếng Trung (ZH)", subEN: "Tiếng Anh (EN)", subFR: "Tiếng Pháp (FR)", subRU: "Tiếng Nga (RU)", subDE: "Tiếng Đức (DE)", subJA: "Tiếng Nhật (JA)", subKO: "Tiếng Hàn (KO)", subTH: "Tiếng Thái (TH)", subIN: "Tiếng Ấn Độ (Hindi)", subAR: "Tiếng Ả Rập (AR)"
+        },
+        en: {
+            title: "Field Report Software",
+            langLabel: "Language:",
+            sec1: "1. Configuration & Report Options",
+            lblDocType: "Select Report Type:",
+            btnSample: "View Sample",
+            lblLangMode: "Language Display Mode:",
+            lblSubLang: "Select Sub Language:",
+            btnUpdateLang: "Update Software Language",
+            lblLogo: "Upload Company Logo:",
+            lblApiKey: "Translation API Key:",
+            sec2: "2. Enter Notice Content",
+            lblProject: "Project Name:",
+            lblItem: "Item Name:",
+            lblContractor: "Contractor:",
+            lblContractNo: "Contract No.:",
+            lblNoticeNo: "Notice No.:",
+            lblContent: "Detailed Content:",
+            btnTrans: "Auto Translate",
+            lblAttachFile: "Upload Photos & Attached Documents:",
+            lblMgr: "Project Manager Signature:",
+            lblDeputy: "Deputy General Director Signature:",
+            lblLead: "Lead Engineer Signature:",
+            lblAck: "Contractor Acknowledgment:",
+            lblDate: "Report Date:",
+            sec3: "3. Export File & Records",
+            btnPng: "Export PNG (Multi-page)",
+            btnPdf: "Export PDF (Multi-page)",
+            btnWord: "Export Word (.doc)",
+            btnClose: "Close",
+            modalHead: "Dong Hui Standard Sample",
+            optTiendo: "Schedule Delay Notice",
+            optChatluong: "Quality Violation Notice",
+            optAntoan: "Safety Violation Notice",
+            optBil: "Bilingual (Selected + English)",
+            optVio: "English Only",
+            optSubo: "Selected Language Only",
+            apiPlaceholder: "Paste API Key to auto-translate...",
+            subZH: "Chinese (ZH)", subEN: "English (EN)", subFR: "French (FR)", subRU: "Russian (RU)", subDE: "German (DE)", subJA: "Japanese (JA)", subKO: "Korean (KO)", subTH: "Thai (TH)", subIN: "Hindi (IN)", subAR: "Arabic (AR)"
+        },
+        zh: {
+            title: "现场记录软件",
+            langLabel: "语言:",
+            sec1: "1. 配置与报告选项",
+            lblDocType: "选择报告类型:",
+            btnSample: "查看原样",
+            lblLangMode: "语言显示模式:",
+            lblSubLang: "选择副语言:",
+            btnUpdateLang: "更新软件语言",
+            lblLogo: "上传公司标志:",
+            lblApiKey: "翻译 API 密钥:",
+            sec2: "2. 输入通知内容",
+            lblProject: "工程名称:",
+            lblItem: "项目名称:",
+            lblContractor: "施工单位:",
+            lblContractNo: "合约编号:",
+            lblNoticeNo: "通知编号:",
+            lblContent: "详细内容:",
+            btnTrans: "自动翻译",
+            lblAttachFile: "上传照片和附件:",
+            lblMgr: "项目经理签字:",
+            lblDeputy: "副总经理签字:",
+            lblLead: "主办工程师签字:",
+            lblAck: "施工单位签收:",
+            lblDate: "日期:",
+            sec3: "3. 导出文件与档案",
+            btnPng: "导出 PNG (多页)",
+            btnPdf: "导出 PDF (多页)",
+            btnWord: "导出 Word (.doc)",
+            btnClose: "关闭",
+            modalHead: "东辉标准样本",
+            optTiendo: "进度拖慢通知单",
+            optChatluong: "质量违反通知单",
+            optAntoan: "安全违反通知单",
+            optBil: "双语 (所选语言 + 汉语)",
+            optVio: "仅汉语",
+            optSubo: "仅所选语言",
+            apiPlaceholder: "粘贴 API 密钥以自动翻译...",
+            subZH: "中文 (ZH)", subEN: "英语 (EN)", subFR: "法语 (FR)", subRU: "俄语 (RU)", subDE: "德语 (DE)", subJA: "日语 (JA)", subKO: "韩语 (KO)", subTH: "泰语 (TH)", subIN: "印地语 (Hindi)", subAR: "阿拉伯语 (AR)"
+        },
+        ja: {
+            title: "現場記録ソフトウェア",
+            langLabel: "言語:",
+            sec1: "1. 設定とレポートオプション",
+            lblDocType: "レポートタイプの選択:",
+            btnSample: "サンプル表示",
+            lblLangMode: "言語表示モード:",
+            lblSubLang: "サブ言語選択:",
+            btnUpdateLang: "ソフトウェア言語を更新",
+            lblLogo: "会社ロゴのアップロード:",
+            lblApiKey: "翻訳APIキー:",
+            sec2: "2. 通知内容の入力",
+            lblProject: "工事名称:",
+            lblItem: "工区名称:",
+            lblContractor: "施工業者:",
+            lblContractNo: "契約番号:",
+            lblNoticeNo: "通知番号:",
+            lblContent: "詳細内容:",
+            btnTrans: "自動翻訳",
+            lblAttachFile: "写真と添付書類のアップロード:",
+            lblMgr: "プロジェクトマネージャー署名:",
+            lblDeputy: "副総経理署名:",
+            lblLead: "主任技術者署名:",
+            lblAck: "施工業者受領署名:",
+            lblDate: "日付:",
+            sec3: "3. ファイルと記録のエクスポート",
+            btnPng: "PNGエクスポート (複数ページ)",
+            btnPdf: "PDFエクスポート (複数ページ)",
+            btnWord: "Wordエクスポート (.doc)",
+            btnClose: "閉じる",
+            modalHead: "ドンフィ標準サンプル",
+            optTiendo: "工期遅延通知書",
+            optChatluong: "品質違反通知書",
+            optAntoan: "安全違反通知書",
+            optBil: "バイリンガル (選択言語 + 日本語)",
+            optVio: "日本語のみ",
+            optSubo: "選択言語のみ",
+            apiPlaceholder: "APIキーを貼り付けて自動翻訳...",
+            subZH: "中国語 (ZH)", subEN: "英語 (EN)", subFR: "フランス語 (FR)", subRU: "ロシア語 (RU)", subDE: "ドイツ語 (DE)", subJA: "日本語 (JA)", subKO: "韓国語 (KO)", subTH: "タイ語 (TH)", subIN: "ヒンディー語 (IN)", subAR: "アラビア語 (AR)"
+        },
+        ko: {
+            title: "현장 기록 소프트웨어",
+            langLabel: "언어:",
+            sec1: "1. 구성 및 보고서 옵션",
+            lblDocType: "보고서 유형 선택:",
+            btnSample: "샘플 보기",
+            lblLangMode: "언어 표시 모드:",
+            lblSubLang: "보조 언어 선택:",
+            btnUpdateLang: "소프트웨어 언어 업데이트",
+            lblLogo: "회사 로고 업로드:",
+            lblApiKey: "번역 API 키:",
+            sec2: "2. 통지 내용 입력",
+            lblProject: "공사명:",
+            lblItem: "공종명:",
+            lblContractor: "시공사:",
+            lblContractNo: "계약번호:",
+            lblNoticeNo: "통보번호:",
+            lblContent: "상세 내용:",
+            btnTrans: "자동 번역",
+            lblAttachFile: "사진 및 첨부 문서 업로드:",
+            lblMgr: "현장소장 서명:",
+            lblDeputy: "부사장 서명:",
+            lblLead: "책임엔지니어 서명:",
+            lblAck: "시공사 확인:",
+            lblDate: "날짜:",
+            sec3: "3. 파일 및 기록 내보내기",
+            btnPng: "PNG 내보내기 (여러 페이지)",
+            btnPdf: "PDF 내보내기 (여러 페이지)",
+            btnWord: "Word 내보내기 (.doc)",
+            btnClose: "닫기",
+            modalHead: "동휘 표준 샘플",
+            optTiendo: "공기 지연 통지서",
+            optChatluong: "품질 위반 통지서",
+            optAntoan: "안전 위반 통지서",
+            optBil: "이중 언어 (선택 언어 + 한국어)",
+            optVio: "한국어 전용",
+            optSubo: "선택 언어 전용",
+            apiPlaceholder: "API 키를 붙여넣어 자동 번역...",
+            subZH: "중국어 (ZH)", subEN: "영어 (EN)", subFR: "프랑스어 (FR)", subRU: "러시아어 (RU)", subDE: "독일어 (DE)", subJA: "일본어 (JA)", subKO: "한국어 (KO)", subTH: "태국어 (TH)", subIN: "힌디어 (IN)", subAR: "아랍어 (AR)"
+        },
+        fr: {
+            title: "Logiciel de Rapport de Chantier",
+            langLabel: "Langue:",
+            sec1: "1. Configuration & Options",
+            lblDocType: "Sélectionner le type:",
+            btnSample: "Voir l'exemple",
+            lblLangMode: "Mode d'affichage:",
+            lblSubLang: "Sous-langue:",
+            btnUpdateLang: "Mettre à jour la langue",
+            lblLogo: "Logo de l'entreprise:",
+            lblApiKey: "Clé API Traduction:",
+            sec2: "2. Saisir le contenu",
+            lblProject: "Nom du projet:",
+            lblItem: "Nom de l'élément:",
+            lblContractor: "Entrepreneur:",
+            lblContractNo: "N° de contrat:",
+            lblNoticeNo: "N° d'avis:",
+            lblContent: "Contenu détaillé:",
+            btnTrans: "Traduction Auto",
+            lblAttachFile: "Télécharger des photos et des documents:",
+            lblMgr: "Signature Chef de Projet:",
+            lblDeputy: "Signature DGA:",
+            lblLead: "Signature Ingénieur:",
+            lblAck: "Reconnaissance de l'entrepreneur:",
+            lblDate: "Date:",
+            sec3: "3. Exporter",
+            btnPng: "Exporter PNG (Multi-page)",
+            btnPdf: "Exporter PDF (Multi-page)",
+            btnWord: "Exporter Word (.doc)",
+            btnClose: "Fermer",
+            modalHead: "Modèle Standard Dong Hui",
+            optTiendo: "Avis de retard de planning",
+            optChatluong: "Avis de violation de qualité",
+            optAntoan: "Avis de violation de sécurité",
+            optBil: "Bilingue (Sélectionné + Français)",
+            optVio: "Français uniquement",
+            optSubo: "Langue sélectionnée uniquement",
+            apiPlaceholder: "Coller la clé API...",
+            subZH: "Chinois (ZH)", subEN: "Anglais (EN)", subFR: "Français (FR)", subRU: "Russe (RU)", subDE: "Allemand (DE)", subJA: "Japonais (JA)", subKO: "Coréen (KO)", subTH: "Thaï (TH)", subIN: "Hindi (IN)", subAR: "Arabe (AR)"
+        },
+        de: {
+            title: "Baustellenbericht-Software",
+            langLabel: "Sprache:",
+            sec1: "1. Konfiguration & Optionen",
+            lblDocType: "Berichtstyp auswählen:",
+            btnSample: "Muster anzeigen",
+            lblLangMode: "Anzeigemodus:",
+            lblSubLang: "Zweitsprache:",
+            btnUpdateLang: "Software-Sprache aktualisieren",
+            lblLogo: "Firmenlogo hochladen:",
+            lblApiKey: "Übersetzungs-API-Key:",
+            sec2: "2. Inhalt eingeben",
+            lblProject: "Projektname:",
+            lblItem: "Objektname:",
+            lblContractor: "Auftragnehmer:",
+            lblContractNo: "Vertrags-Nr.:",
+            lblNoticeNo: "Mitteilungs-Nr.:",
+            lblContent: "Detaillierter Inhalt:",
+            btnTrans: "Automatisch übersetzen",
+            lblAttachFile: "Fotos & Dokumente hochladen:",
+            lblMgr: "Unterschrift Projektleiter:",
+            lblDeputy: "Unterschrift Stv. GF:",
+            lblLead: "Unterschrift Ingenieur:",
+            lblAck: "Bestätigung Auftragnehmer:",
+            lblDate: "Datum:",
+            sec3: "3. Datei exportieren",
+            btnPng: "PNG exportieren (Mehrseitig)",
+            btnPdf: "PDF exportieren (Mehrseitig)",
+            btnWord: "Word exportieren (.doc)",
+            btnClose: "Schließen",
+            modalHead: "Dong Hui Standardmuster",
+            optTiendo: "Bauzeitverzögerung",
+            optChatluong: "Qualitätsverletzung",
+            optAntoan: "Sicherheitsverletzung",
+            optBil: "Zweisprachig (Auswahl + Deutsch)",
+            optVio: "Nur Deutsch",
+            optSubo: "Nur ausgewählte Sprache",
+            apiPlaceholder: "API-Key einfügen...",
+            subZH: "Chinesisch (ZH)", subEN: "Englisch (EN)", subFR: "Französisch (FR)", subRU: "Russisch (RU)", subDE: "Deutsch (DE)", subJA: "Japanisch (JA)", subKO: "Koreanisch (KO)", subTH: "Thailändisch (TH)", subIN: "Hindi (IN)", subAR: "Arabisch (AR)"
+        },
+        ru: {
+            title: "Программа для отчетов",
+            langLabel: "Язык:",
+            sec1: "1. Конфигурация и опции",
+            lblDocType: "Тип отчета:",
+            btnSample: "Образец",
+            lblLangMode: "Режим языка:",
+            lblSubLang: "Доп. язык:",
+            btnUpdateLang: "Обновить язык интерфейса",
+            lblLogo: "Логотип компании:",
+            lblApiKey: "API ключ перевода:",
+            sec2: "2. Введите текст уведомления",
+            lblProject: "Название проекта:",
+            lblItem: "Объект:",
+            lblContractor: "Подрядчик:",
+            lblContractNo: "Договор №:",
+            lblNoticeNo: "Уведомление №:",
+            lblContent: "Содержание:",
+            btnTrans: "Автоперевод",
+            lblAttachFile: "Загрузить фото и документы:",
+            lblMgr: "Подпись Руководителя:",
+            lblDeputy: "Подпись Зам. ген. дир.:",
+            lblLead: "Подпись Инженера:",
+            lblAck: "Подпись Подрядчика:",
+            lblDate: "Дата:",
+            sec3: "3. Экспорт файла",
+            btnPng: "Экспорт PNG (Многостр.)",
+            btnPdf: "Экспорт PDF (Многостр.)",
+            btnWord: "Экспорт Word (.doc)",
+            btnClose: "Закрыть",
+            modalHead: "Стандартный образец Dong Hui",
+            optTiendo: "Уведомление об отставке от графика",
+            optChatluong: "Уведомление о нарушении качества",
+            optAntoan: "Уведомление о нарушении ТБ",
+            optBil: "Двуязычный (Выбранный + Русский)",
+            optVio: "Только русский",
+            optSubo: "Только выбранный язык",
+            apiPlaceholder: "Вставьте API ключ...",
+            subZH: "Китайский (ZH)", subEN: "Английский (EN)", subFR: "Французский (FR)", subRU: "Русский (RU)", subDE: "Немецкий (DE)", subJA: "Японский (JA)", subKO: "Корейский (KO)", subTH: "Тайский (TH)", subIN: "Хинди (IN)", subAR: "Арабский (AR)"
+        },
+        th: {
+            title: "ซอฟต์แวร์รายงานหน้างาน",
+            langLabel: "ภาษา:",
+            sec1: "1. การกำหนดค่าและตัวเลือก",
+            lblDocType: "เลือกประเภทรายงาน:",
+            btnSample: "ดูตัวอย่าง",
+            lblLangMode: "โหมดการแสดงภาษา:",
+            lblSubLang: "ภาษาสำรอง:",
+            btnUpdateLang: "อัปเดตภาษาของซอฟต์แวร์",
+            lblLogo: "อัปโหลดโลโก้:",
+            lblApiKey: "API Key แปลภาษา:",
+            sec2: "2. กรอกเนื้อหาแจ้ง",
+            lblProject: "ชื่อโครงการ:",
+            lblItem: "ชื่องานย่อย:",
+            lblContractor: "ผู้รับเหมา:",
+            lblContractNo: "เลขที่สัญญา:",
+            lblNoticeNo: "เลขที่หนังสือแจ้ง:",
+            lblContent: "เนื้อหา:",
+            btnTrans: "แปลอัตโนมัติ",
+            lblAttachFile: "อัปโหลดรูปภาพและเอกสาร:",
+            lblMgr: "ลายมือชื่อผู้จัดการโครงการ:",
+            lblDeputy: "ลายมือชื่อรองกรรมการ:",
+            lblLead: "ลายมือชื่อวิศวกร:",
+            lblAck: "ลายมือชื่อผู้รับเหมา:",
+            lblDate: "วันที่:",
+            sec3: "3. ส่งออกไฟล์",
+            btnPng: "ส่งออก PNG (หลายหน้า)",
+            btnPdf: "ส่งออก PDF (หลายหน้า)",
+            btnWord: "ส่งออก Word (.doc)",
+            btnClose: "ปิด",
+            modalHead: "ตัวอย่างมาตรฐาน Dong Hui",
+            optTiendo: "หนังสือแจ้งความล่าช้าของงาน",
+            optChatluong: "หนังสือแจ้งการละเมิดคุณภาพ",
+            optAntoan: "หนังสือแจ้งการละเมิดความปลอดภัย",
+            optBil: "สองภาษา (ภาษาที่เลือก + ไทย)",
+            optVio: "ภาษาไทยเท่านั้น",
+            optSubo: "ภาษาที่เลือกเท่านั้น",
+            apiPlaceholder: "วาง API Key...",
+            subZH: "จีน (ZH)", subEN: "อังกฤษ (EN)", subFR: "ฝรั่งเศส (FR)", subRU: "รัสเซีย (RU)", subDE: "เยอรมัน (DE)", subJA: "ญี่ปุ่น (JA)", subKO: "เกาหลี (TH)", subTH: "ไทย (TH)", subIN: "ฮินดี (IN)", subAR: "อาหรับ (AR)"
+        },
+        in: {
+            title: "फील्ड रिपोर्ट सॉफ्टवेयर",
+            langLabel: "भाषा:",
+            sec1: "1. कॉन्फ़िगरेशन और विकल्प",
+            lblDocType: "रिपोर्ट प्रकार चुनें:",
+            btnSample: "नमूना देखें",
+            lblLangMode: "भाषा प्रदर्शन मोड:",
+            lblSubLang: "उप-भाषा:",
+            btnUpdateLang: "सॉफ्टवेयर भाषा अपडेट करें",
+            lblLogo: "कंपनी लोगो अपलोड करें:",
+            lblApiKey: "अनुवाद API कुंजी:",
+            sec2: "2. सामग्री दर्ज करें",
+            lblProject: "परियोजना का नाम:",
+            lblItem: "खंड का नाम:",
+            lblContractor: "ठेकेदार:",
+            lblContractNo: "अनुबंध संख्या:",
+            lblNoticeNo: "सूचना संख्या:",
+            lblContent: "सामग्री:",
+            btnTrans: "स्वचालित अनुवाद",
+            lblAttachFile: "तस्वीरें और दस्तावेज़ अपलोड करें:",
+            lblMgr: "परियोजना प्रबंधक हस्ताक्षर:",
+            lblDeputy: "उप महाप्रबंधक हस्ताक्षर:",
+            lblLead: "मुख्य अभियंता हस्ताक्षर:",
+            lblAck: "ठेकेदार पावती:",
+            lblDate: "दिनांक:",
+            sec3: "3. फ़ाइल निर्यात करें",
+            btnPng: "PNG निर्यात करें (बहु-पृष्ठ)",
+            btnPdf: "PDF निर्यात करें (बहु-पृष्ठ)",
+            btnWord: "Word निर्यात करें (.doc)",
+            btnClose: "बंद करें",
+            modalHead: "डोंग हुई मानक नमूना",
+            optTiendo: "निर्माण में देरी की सूचना",
+            optChatluong: "गुणवत्ता उल्लंघन की सूचना",
+            optAntoan: "सुरक्षा उल्लंघन की सूचना",
+            optBil: "द्विभाषी (चयनित + हिंदी)",
+            optVio: "केवल हिंदी",
+            optSubo: "केवल चयनित भाषा",
+            apiPlaceholder: "API कुंजी पेस्ट करें...",
+            subZH: "चीनी (ZH)", subEN: "अंग्रेज़ी (EN)", subFR: "फ़्रेंच (FR)", subRU: "रूसी (RU)", subDE: "जर्मन (DE)", subJA: "जापानी (JA)", subKO: "कोरियाई (KO)", subTH: "थाई (TH)", subIN: "हिन्दी (IN)", subAR: "अरबी (AR)"
+        },
+        ar: {
+            title: "برنامج تقارير الموقع",
+            langLabel: "اللغة:",
+            sec1: "1. الإعدادات والخيارات",
+            lblDocType: "اختر نوع التقرير:",
+            btnSample: "عرض النموذج",
+            lblLangMode: "وضع عرض اللغات:",
+            lblSubLang: "اللغة الفرعية:",
+            btnUpdateLang: "تحديث لغة البرنامج",
+            lblLogo: "تحميل شعار الشركة:",
+            lblApiKey: "مفتاح الترجمة API:",
+            sec2: "2. أدخل محتوى الإشعار",
+            lblProject: "اسم المشروع:",
+            lblItem: "اسم البند:",
+            lblContractor: "المقاول:",
+            lblContractNo: "رقم العقد:",
+            lblNoticeNo: "رقم الإشعار:",
+            lblContent: "المحتوى المفصل:",
+            btnTrans: "ترجمة تلقائية",
+            lblAttachFile: "تحميل الصور والمستندات:",
+            lblMgr: "توقيع مدير المشروع:",
+            lblDeputy: "توقيع نائب المدير:",
+            lblLead: "توقيع المهندس:",
+            lblAck: "إقرار المقاول:",
+            lblDate: "التاريخ:",
+            sec3: "3. تصدير الملفات",
+            btnPng: "تصدير PNG (عدة صفحات)",
+            btnPdf: "تصدير PDF (عدة صفحات)",
+            btnWord: "تصدير Word (.doc)",
+            btnClose: "إغلاق",
+            modalHead: "نموذج دونغ هوي القياسي",
+            optTiendo: "إشعار تأخير المشروع",
+            optChatluong: "إشعار مخالفة الجودة",
+            optAntoan: "إشعار مخالفة السلامة",
+            optBil: "ثنائي اللغة (المختار + العربية)",
+            optVio: "العربية فقط",
+            optSubo: "اللغة المختارة فقط",
+            apiPlaceholder: "الصق مفتاح API...",
+            subZH: "الصينية (ZH)", subEN: "الإنجليزية (EN)", subFR: "الفرنسية (FR)", subRU: "الروسية (RU)", subDE: "الألمانية (DE)", subJA: "اليابانية (JA)", subKO: "الكورية (KO)", subTH: "التايلاندية (TH)", subIN: "الهندية (IN)", subAR: "العربية (AR)"
+        },
+        es: {
+            title: "Software de Informes de Campo",
+            langLabel: "Idioma:",
+            sec1: "1. Configuración y Opciones",
+            lblDocType: "Seleccionar tipo:",
+            btnSample: "Ver muestra",
+            lblLangMode: "Modo de visualización:",
+            lblSubLang: "Subidioma:",
+            btnUpdateLang: "Actualizar idioma",
+            lblLogo: "Subir logotipo:",
+            lblApiKey: "Clave API de traducción:",
+            sec2: "2. Ingresar contenido",
+            lblProject: "Nombre del proyecto:",
+            lblItem: "Nombre del ítem:",
+            lblContractor: "Contratista:",
+            lblContractNo: "N° de contrato:",
+            lblNoticeNo: "N° de aviso:",
+            lblContent: "Contenido detallado:",
+            btnTrans: "Traducción automática",
+            lblAttachFile: "Subir fotos y documentos:",
+            lblMgr: "Firma Gerente de Proyecto:",
+            lblDeputy: "Firma Subdirector:",
+            lblLead: "Firma Ingeniero Principal:",
+            lblAck: "Reconocimiento del contratista:",
+            lblDate: "Fecha:",
+            sec3: "3. Exportar archivo",
+            btnPng: "Exportar PNG (Multipage)",
+            btnPdf: "Exportar PDF (Multipage)",
+            btnWord: "Exportar Word (.doc)",
+            btnClose: "Cerrar",
+            modalHead: "Muestra Estándar Dong Hui",
+            optTiendo: "Aviso de retraso de cronograma",
+            optChatluong: "Aviso de violación de calidad",
+            optAntoan: "Aviso de violación de seguridad",
+            optBil: "Bilingüe (Seleccionado + Español)",
+            optVio: "Solo español",
+            optSubo: "Solo idioma seleccionado",
+            apiPlaceholder: "Pegar clave API...",
+            subZH: "Chino (ZH)", subEN: "Inglés (EN)", subFR: "Francés (FR)", subRU: "Ruso (RU)", subDE: "Alemán (DE)", subJA: "Japonés (JA)", subKO: "Coreano (KO)", subTH: "Tailandés (TH)", subIN: "Hindi (IN)", subAR: "Árabe (AR)"
+        },
+        pt: {
+            title: "Software de Relatório de Campo",
+            langLabel: "Idioma:",
+            sec1: "1. Configuração e Opções",
+            lblDocType: "Selecionar tipo:",
+            btnSample: "Ver modelo",
+            lblLangMode: "Modo de exibição:",
+            lblSubLang: "Sub-idioma:",
+            btnUpdateLang: "Atualizar idioma",
+            lblLogo: "Carregar logotipo:",
+            lblApiKey: "Chave API de tradução:",
+            sec2: "2. Inserir conteúdo",
+            lblProject: "Nome do projeto:",
+            lblItem: "Nome do item:",
+            lblContractor: "Empreiteiro:",
+            lblContractNo: "N° do contrato:",
+            lblNoticeNo: "N° do aviso:",
+            lblContent: "Conteúdo detalhado:",
+            btnTrans: "Tradução automática",
+            lblAttachFile: "Carregar fotos e documentos:",
+            lblMgr: "Assinatura Gerente de Projeto:",
+            lblDeputy: "Assinatura Diretor Adjunto:",
+            lblLead: "Assinatura Engenheiro Principal:",
+            lblAck: "Reconhecimento do empreiteiro:",
+            lblDate: "Data:",
+            sec3: "3. Exportar arquivo",
+            btnPng: "Exportar PNG (Multi-página)",
+            btnPdf: "Exportar PDF (Multi-página)",
+            btnWord: "Exportar Word (.doc)",
+            btnClose: "Fechar",
+            modalHead: "Modelo Padrão Dong Hui",
+            optTiendo: "Aviso de atraso de cronograma",
+            optChatluong: "Aviso de violação de qualidade",
+            optAntoan: "Aviso de violação de segurança",
+            optBil: "Bilíngue (Selecionado + Português)",
+            optVio: "Apenas português",
+            optSubo: "Apenas idioma seleccionado",
+            apiPlaceholder: "Colar chave API...",
+            subZH: "Chinês (ZH)", subEN: "Inglês (EN)", subFR: "Francês (FR)", subRU: "Russo (RU)", subDE: "Alemão (DE)", subJA: "Japonés (JA)", subKO: "Coreano (KO)", subTH: "Tailandés (TH)", subIN: "Hindi (IN)", subAR: "Árabe (AR)"
+        }
+    };
+
+    const dict = {
+        ZH: {
+            tiendo: "进度拖慢通知单", chatluong: "质量违反通知单", antoan: "安全违反通知单",
+            r1: "工程名称", r2: "项目名称", r3: "施工单位", r4: "合约编号", r5: "通知编号",
+            r6: "通知编制依据", r7: "通知内容",
+            r8: "项目经理签字", r9: "副总经理签字", r10: "主办工程师签字", r11: "施工单位签收",
+            date: "日期", attach: "附带照片+文件",
+            cancu_tiendo: ["1. 合同中进度有关的条款,", "2. 分包商签署的施工进度承诺,", "3. 实际施工进度."],
+            cancu_chatluong: ["1. 合同中质量有关的条款,", "2. 技术交底文件,", "3. 施工质量问题清单表."],
+            cancu_antoan: ["1. 合同中安全有关的条款,", "2. 安全交底文件,", "3. 施工安全问题清单表."]
+        },
+        EN: {
+            tiendo: "SCHEDULE DELAY NOTICE", chatluong: "QUALITY VIOLATION NOTICE", antoan: "SAFETY VIOLATION NOTICE",
+            r1: "Project Name", r2: "Item Name", r3: "Contractor", r4: "Contract No.", r5: "Notice No.",
+            r6: "Basis of Notice", r7: "Notice Content",
+            r8: "Project Manager Signature", r9: "Deputy General Director Signature", r10: "Lead Engineer Signature", r11: "Contractor Acknowledgment",
+            date: "Date", attach: "Photos + Attached Documents",
+            cancu_tiendo: ["1. Contract clauses regarding schedule,", "2. Contractor's schedule commitment,", "3. Actual construction progress."],
+            cancu_chatluong: ["1. Contract clauses regarding quality,", "2. Technical handover documents,", "3. Quality defect checklist."],
+            cancu_antoan: ["1. Contract clauses regarding safety,", "2. Technical handover documents,", "3. Safety hazard checklist."]
+        },
+        FR: {
+            tiendo: "AVIS DE RETARD DE PLANNING", chatluong: "AVIS DE VIOLATION DE QUALITÉ", antoan: "AVIS DE VIOLATION DE SÉCURITÉ",
+            r1: "Nom du projet", r2: "Nom de l'élément", r3: "Entrepreneur", r4: "N° de contrat", r5: "N° d'avis",
+            r6: "Base de l'avis", r7: "Contenu de l'avis",
+            r8: "Signature du Chef de Projet", r9: "Signature du DGA", r10: "Signature de l'Ingénieur Principal", r11: "Reconnaissance de l'entrepreneur",
+            date: "Date", attach: "Photos + Documents joints",
+            cancu_tiendo: ["1. Clauses contractuelles de planning,", "2. Engagement de planning,", "3. Avancement réel."],
+            cancu_chatluong: ["1. Clauses contractuelles de qualité,", "2. Documents techniques,", "3. Liste des défauts de qualité."],
+            cancu_antoan: ["1. Clauses contractuelles de sécurité,", "2. Documents techniques,", "3. Liste des risques de sécurité."]
+        },
+        RU: {
+            tiendo: "УВЕДОМЛЕНИЕ ОБ ОТСТАВКЕ ОТ ГРАФИКА", chatluong: "УВЕДОМЛЕНИЕ О НАРУШЕНИИ КАЧЕСТВА", antoan: "УВЕДОМЛЕНИЕ О НАРУШЕНИИ ТБ",
+            r1: "Название проекта", r2: "Наименование объекта", r3: "Подрядчик", r4: "Договор №", r5: "Уведомление №",
+            r6: "Основание", r7: "Содержание",
+            r8: "Подпись Руководителя проекта", r9: "Подпись Зам. ген. директора", r10: "Подпись Главного инженера", r11: "Подпись подрядчика",
+            date: "Дата", attach: "Фото + Документы",
+            cancu_tiendo: ["1. Пункты договора о сроках,", "2. График подрядчика,", "3. Фактический прогресс."],
+            cancu_chatluong: ["1. Пункты договора о качестве,", "2. Техническая документация,", "3. Чек-лист дефектов."],
+            cancu_antoan: ["1. Пункты договора о безопасности,", "2. Техническая документация,", "3. Чек-лист нарушений ТБ."]
+        },
+        DE: {
+            tiendo: "BAUZEITVERZÖGERUNG", chatluong: "QUALITÄTSVERLETZUNG", antoan: "SICHERHEITSVERLETZUNG",
+            r1: "Projektname", r2: "Projektteil", r3: "Auftragnehmer", r4: "Vertrags-Nr.", r5: "Mitteilungs-Nr.",
+            r6: "Grundlage", r7: "Inhalt",
+            r8: "Unterschrift Projektleiter", r9: "Unterschrift Stv. Geschäftsführer", r10: "Unterschrift Leitender Ingenieur", r11: "Bestätigung Auftragnehmer",
+            date: "Datum", attach: "Fotos + Dokumente",
+            cancu_tiendo: ["1. Vertragsbestimmungen zum Zeitplan,", "2. Verpflichtung des Auftragnehmers,", "3. Tatsächlicher Baufortschritt."],
+            cancu_chatluong: ["1. Vertragsbestimmungen zur Qualität,", "2. Technische Übergabedokumente,", "3. Mängelliste."],
+            cancu_antoan: ["1. Vertragsbestimmungen zur Sicherheit,", "2. Technische Übergabedokumente,", "3. Sicherheitscheckliste."]
+        },
+        JA: {
+            tiendo: "工期遅延通知書", chatluong: "品質違反通知書", antoan: "安全違反通知書",
+            r1: "工事名称", r2: "工区名称", r3: "施工業者", r4: "契約番号", r5: "通知番号",
+            r6: "通知根拠", r7: "通知内容",
+            r8: "プロジェクトマネージャー署名", r9: "副総経理署名", r10: "主任技術者署名", r11: "施工業者受領署名",
+            date: "日付", attach: "写真＋添付書類",
+            cancu_tiendo: ["1. 契約書の工期条項、", "2. 施工計画書、", "3. 実際の施工進捗。"],
+            cancu_chatluong: ["1. 契約書の品質条項、", "2. 技術引き渡し書類、", "3. 品質不具合チェックリスト。"],
+            cancu_antoan: ["1. 契約書の安全条項、", "2. 技術引き渡し書類、", "3. 安全危険チェックリスト。"]
+        },
+        KO: {
+            tiendo: "공기 지연 통지서", chatluong: "품질 위반 통지서", antoan: "안전 위반 통지서",
+            r1: "공사명", r2: "공종명", r3: "시공사", r4: "계약번호", r5: "통보번호",
+            r6: "통보 근거", r7: "통보 내용",
+            r8: "현장소장 서명", r9: "부사장 서명", r10: "책임엔지니어 서명", r11: "시공사 확인",
+            date: "날짜", attach: "사진 + 첨부서류",
+            cancu_tiendo: ["1. 계약서 공정 조항,", "2. 시공사의 공정 이행 각서,", "3. 실제 시공 진척도."],
+            cancu_chatluong: ["1. 계약서 품질 조항,", "2. 기술 인수도 문서,", "3. 품질 결함 체크리스트."],
+            cancu_antoan: ["1. 계약서 안전 조항,", "2. 기술 인수도 문서,", "3. 안전 위험 체크리스트."]
+        },
+        TH: {
+            tiendo: "หนังสือแจ้งความล่าช้าของงาน", chatluong: "หนังสือแจ้งการละเมิดคุณภาพ", antoan: "หนังสือแจ้งการละเมิดความปลอดภัย",
+            r1: "ชื่อโครงการ", r2: "ชื่องานย่อย", r3: "ผู้รับเหมา", r4: "เลขที่สัญญา", r5: "เลขที่หนังสือแจ้ง",
+            r6: "อ้างอิงตาม", r7: "เนื้อหาแจ้ง",
+            r8: "ลายมือชื่อผู้จัดการโครงการ", r9: "ลายมือชื่อรองกรรมการผู้จัดการ", r10: "ลายมือชื่อวิศวกรควบคุม", r11: "ลายมือชื่อผู้รับเหมา",
+            date: "วันที่", attach: "รูปถ่าย + เอกสารแนบ",
+            cancu_tiendo: ["1. ข้อสัญญาเกี่ยวกับกำหนดเวลา,", "2. แผนงานของผู้รับเหมา,", "3. ความคืบหน้าหน้างานจริง."],
+            cancu_chatluong: ["1. ข้อสัญญาเกี่ยวกับคุณภาพ,", "2. เอกสารส่งมอบงาน,", "3. ตารางตรวจสอบข้อบกพร่อง."],
+            cancu_antoan: ["1. ข้อสัญญาเกี่ยวกับความปลอดภัย,", "2. เอกสารส่งมอบงาน,", "3. ตารางตรวจสอบความปลอดภัย."]
+        },
+        IN: {
+            tiendo: "निर्माण में देरी की सूचना", chatluong: "गुणवत्ता उल्लंघन की सूचना", antoan: "सुरक्षा उल्लंघन की सूचना",
+            r1: "परियोजना का नाम", r2: "खंड का नाम", r3: "ठेकेदार", r4: "अनुबंध संख्या", r5: "सूचना संख्या",
+            r6: "सूचना का आधार", r7: "सूचना सामग्री",
+            r8: "परियोजना प्रबंधक हस्ताक्षर", r9: "उप महाप्रबंधक हस्ताक्षर", r10: "मुख्य अभियंता हस्ताक्षर", r11: "ठेकेदार पावती",
+            date: "दिनांक", attach: "तस्वीरें + संलग्न दस्तावेज",
+            cancu_tiendo: ["1. समय-सारणी संबंधी अनुबंध खंड,", "2. ठेकेदार की प्रतिबद्धता,", "3. वास्तविक निर्माण प्रगति."],
+            cancu_chatluong: ["1. गुणवत्ता संबंधी अनुबंध खंड,", "2. तकनीकी दस्तावेज,", "3. गुणवत्ता दोष चेकलिस्ट."],
+            cancu_antoan: ["1. सुरक्षा संबंधी अनुबंध खंड,", "2. तकनीकी दस्तावेज,", "3. सुरक्षा जोखिम चेकलिस्ट."]
+        },
+        AR: {
+            tiendo: "إشعار تأخير المشروع", chatluong: "إشعار مخالفة الجودة", antoan: "إشعار مخالفة السلامة",
+            r1: "اسم المشروع", r2: "اسم البند", r3: "المقاول", r4: "رقم العقد", r5: "رقم الإشعار",
+            r6: "أساس الإشعار", r7: "محتوى الإشعار",
+            r8: "توقيع مدير المشروع", r9: "توقيع نائب المدير العام", r10: "توقيع المهندس الرئيسي", r11: "إقرار المقاول",
+            date: "التاريخ", attach: "صور + مستندات مرفقة",
+            cancu_tiendo: ["1. بنود العقد المتعلقة بالجدول الزمني,", "2. التزام المقاول بالجدول الزمني,", "3. تقدم العمل الفعلي."],
+            cancu_chatluong: ["1. بنود العقد المتعلقة بالجودة,", "2. مستندات التسليم الفني,", "3. قائمة عيوب الجودة."],
+            cancu_antoan: ["1. بنود العقد المتعلقة بالسلامة,", "2. مستندات التسليم الفني,", "3. قائمة فحص مخاطر السلامة."]
+        },
+        ES: {
+            tiendo: "AVISO DE RETRASO DE CRONOGRAMA", chatluong: "AVISO DE VIOLACIÓN DE CALIDAD", antoan: "AVISO DE VIOLACIÓN DE SEGURIDAD",
+            r1: "Nombre del Proyecto", r2: "Nombre del Ítem", r3: "Contratista", r4: "N° de Contrato", r5: "N° de Aviso",
+            r6: "Base del Aviso", r7: "Contenido del Aviso",
+            r8: "Firma del Gerente de Proyecto", r9: "Firma del Director Adjunto", r10: "Firma del Ingeniero Principal", r11: "Reconocimiento del Contratista",
+            date: "Fecha", attach: "Fotos + Documentos adjuntos",
+            cancu_tiendo: ["1. Cláusulas contractuales sobre cronograma,", "2. Compromiso del contratista,", "3. Progreso real de construcción."],
+            cancu_chatluong: ["1. Cláusulas contractuales sobre calidad,", "2. Documentos de entrega técnica,", "3. Lista de verificación de calidad."],
+            cancu_antoan: ["1. Cláusulas contractuales sobre seguridad,", "2. Documentos de entrega técnica,", "3. Lista de verificación de seguridad."]
+        },
+        PT: {
+            tiendo: "AVISO DE ATRASO DE CRONOGRAMA", chatluong: "AVISO DE VIOLAÇÃO DE QUALIDADE", antoan: "AVISO DE VIOLAÇÃO DE SEGURANÇA",
+            r1: "Nome do Projeto", r2: "Nome do Item", r3: "Empreiteiro", r4: "N° do Contrato", r5: "N° do Aviso",
+            r6: "Base do Aviso", r7: "Conteúdo do Aviso",
+            r8: "Assinatura do Gerente de Projeto", r9: "Assinatura do Diretor Adjunto", r10: "Assinatura do Engenheiro Principal", r11: "Reconhecimento do Empreiteiro",
+            date: "Data", attach: "Fotos + Documentos anexos",
+            cancu_tiendo: ["1. Cláusulas contratuais sobre cronograma,", "2. Compromisso do empreiteiro,", "3. Progreso real da construção."],
+            cancu_chatluong: ["1. Cláusulas contratuais sobre qualidade,", "2. Documents de entrega técnica,", "3. Lista de verificação de qualidade."],
+            cancu_antoan: ["1. Cláusulas contratuais sobre segurança,", "2. Documents de entrega técnica,", "3. Lista de verificação de segurança."]
+        }
+    };
+
+    const baseDict = {
+        vi: {
+            vi_name: "Tiếng Việt",
+            tiendo_vi: "BIÊN BẢN THÔNG BÁO CHẬM TIẾN ĐỘ", chatluong_vi: "BIÊN BẢN THÔNG BÁO VI PHẠM CHẤT LƯỢNG", antoan_vi: "BIÊN BẢN THÔNG BÁO VI PHẠM AN TOÀN",
+            cancu_tiendo: ["1. Điều khoản về tiến độ trong hợp đồng,", "2. Bảng cam kết tiến độ thi công nhà thầu kí,", "3. Tình hình thực tế thi công."],
+            cancu_chatluong: ["1. Điều khoản về chất lượng trong hợp đồng,", "2. Tài liệu bàn giao kĩ thuật,", "3. Bảng check list lỗi chất lượng thi công."],
+            cancu_antoan: ["1. Điều khoản về an toàn trong hợp đồng,", "2. Tài liệu bàn giao quy định an toàn, cam kết an toàn,", "3. Bảng check list lỗi an toàn thi công."],
+            r1: "Tên công trình", r2: "Tên hạng mục", r3: "Đơn vị thi công", r4: "Mã số hợp đồng", r5: "Mã số thông báo",
+            r6: "Căn cứ thông báo", r7: "Nội dung thông báo",
+            r8: "Giám đốc công trình ký", r9: "Phó tổng giám đốc ký", r10: "Kỹ sư phụ trách chính ký", r11: "Đơn vị thi công kí nhận",
+            date: "Ngày", attach: "Ảnh chụp + tài liệu đính kèm"
+        },
+        en: {
+            vi_name: "English",
+            tiendo_vi: "SCHEDULE DELAY NOTICE", chatluong_vi: "QUALITY VIOLATION NOTICE", antoan_vi: "SAFETY VIOLATION NOTICE",
+            cancu_tiendo: ["1. Contract clauses regarding schedule,", "2. Contractor's schedule commitment,", "3. Actual construction progress."],
+            cancu_chatluong: ["1. Contract clauses regarding quality,", "2. Technical handover documents,", "3. Quality defect checklist."],
+            cancu_antoan: ["1. Contract clauses regarding safety,", "2. Technical handover documents,", "3. Safety hazard checklist."],
+            r1: "Project Name", r2: "Item Name", r3: "Contractor", r4: "Contract No.", r5: "Notice No.",
+            r6: "Basis of Notice", r7: "Notice Content",
+            r8: "Project Manager Signature", r9: "Deputy General Director Signature", r10: "Lead Engineer Signature", r11: "Contractor Acknowledgment",
+            date: "Date", attach: "Photos + Attached Documents"
+        },
+        zh: {
+            vi_name: "中文",
+            tiendo_vi: "进度拖慢通知单", chatluong_vi: "质量违反通知单", antoan_vi: "安全违反通知单",
+            cancu_tiendo: ["1. 合同中进度有关的条款,", "2. 分包商签署的施工进度承诺,", "3. 实际施工进度."],
+            cancu_chatluong: ["1. 合同中质量有关的条款,", "2. 技术交底文件,", "3. 施工质量问题清单表."],
+            cancu_antoan: ["1. 合同中安全有关的条款,", "2. 安全交底文件,", "3. 施工安全问题清单表."],
+            r1: "工程名称", r2: "项目名称", r3: "施工单位", r4: "合约编号", r5: "通知编号",
+            r6: "通知编制依据", r7: "通知内容",
+            r8: "项目经理签字", r9: "副总经理签字", r10: "主办工程师签字", r11: "施工单位签收",
+            date: "日期", attach: "附带照片+文件"
+        },
+        ja: {
+            vi_name: "日本語",
+            tiendo_vi: "工期遅延通知書", chatluong_vi: "品質違反通知書", antoan_vi: "安全違反通知書",
+            cancu_tiendo: ["1. 契約書の工期条項、", "2. 施工計画書、", "3. 実際の施工進捗。"],
+            cancu_chatluong: ["1. 契約書の品質条項、", "2. 技術引き渡し書類、", "3. 品質不具合チェックリスト。"],
+            cancu_antoan: ["1. 契約書の安全条項、", "2. 技術引き渡し書類、", "3. 安全危険チェックリスト。"],
+            r1: "工事名称", r2: "工区名称", r3: "施工業者", r4: "契約番号", r5: "通知番号",
+            r6: "通知根拠", r7: "通知内容",
+            r8: "プロジェクトマネージャー署名", r9: "副総経理署名", r10: "主任技術者署名", r11: "施工業者受領署名",
+            date: "日付", attach: "写真＋添付書類"
+        },
+        ko: {
+            vi_name: "한국어",
+            tiendo_vi: "공기 지연 통지서", chatluong_vi: "품질 위반 통지서", antoan_vi: "안전 위반 통지서",
+            cancu_tiendo: ["1. 계약서 공정 조항,", "2. 시공사의 공정 이행 각서,", "3. 실제 시공 진척도."],
+            cancu_chatluong: ["1. 계약서 품질 조항,", "2. 기술 인수도 문서,", "3. 품질 결함 체크리스트."],
+            cancu_antoan: ["1. 계약서 안전 조항,", "2. 기술 인수도 문서,", "3. 안전 위험 체크리스트."],
+            r1: "공사명", r2: "공종명", r3: "시공사", r4: "계약번호", r5: "통보번호",
+            r6: "통보 근거", r7: "통보 내용",
+            r8: "현장소장 서명", r9: "부사장 서명", r10: "책임엔지니어 서명", r11: "시공사 확인",
+            date: "날짜", attach: "사진 + 첨부서류"
+        },
+        fr: {
+            vi_name: "Français",
+            tiendo_vi: "AVIS DE RETARD DE PLANNING", chatluong_vi: "AVIS DE VIOLATION DE QUALITÉ", antoan_vi: "AVIS DE VIOLATION DE SÉCURITÉ",
+            cancu_tiendo: ["1. Clauses contractuelles de planning,", "2. Engagement de planning,", "3. Avancement réel."],
+            cancu_chatluong: ["1. Clauses contractuelles de qualité,", "2. Documents techniques,", "3. Liste des défauts de qualité."],
+            cancu_antoan: ["1. Clauses contractuelles de sécurité,", "2. Documents techniques,", "3. Liste des risques de sécurité."],
+            r1: "Nom du projet", r2: "Nom de l'élément", r3: "Entrepreneur", r4: "N° de contrat", r5: "N° d'avis",
+            r6: "Base de l'avis", r7: "Contenu de l'avis",
+            r8: "Signature du Chef de Projet", r9: "Signature du DGA", r10: "Signature de l'Ingénieur Principal", r11: "Reconnaissance de l'entrepreneur",
+            date: "Date", attach: "Photos + Documents joints"
+        },
+        de: {
+            vi_name: "Deutsch",
+            tiendo_vi: "BAUZEITVERZÖGERUNG", chatluong_vi: "QUALITÄTSVERLETZUNG", antoan_vi: "SICHERHEITSVERLETZUNG",
+            cancu_tiendo: ["1. Vertragsbestimmungen zum Zeitplan,", "2. Verpflichtung des Auftragnehmers,", "3. Tatsächlicher Baufortschritt."],
+            cancu_chatluong: ["1. Vertragsbestimmungen zur Qualität,", "2. Technische Übergabedokumente,", "3. Mängelliste."],
+            cancu_antoan: ["1. Vertragsbestimmungen zur Sicherheit,", "2. Technische Übergabedokumente,", "3. Sicherheitscheckliste."],
+            r1: "Projektname", r2: "Projektteil", r3: "Auftragnehmer", r4: "Vertrags-Nr.", r5: "Mitteilungs-Nr.",
+            r6: "Grundlage", r7: "Inhalt",
+            r8: "Unterschrift Projektleiter", r9: "Unterschrift Stv. Geschäftsführer", r10: "Unterschrift Leitender Ingenieur", r11: "Bestätigung Auftragnehmer",
+            date: "Datum", attach: "Fotos + Dokumente"
+        },
+        ru: {
+            vi_name: "Русский",
+            tiendo_vi: "УВЕДОМЛЕНИЕ ОБ ОТСТАВКЕ ОТ ГРАФИКА", chatluong_vi: "УВЕДОМЛЕНИЕ О НАРУШЕНИИ КАЧЕСТВА", antoan_vi: "УВЕДОМЛЕНИЕ О НАРУШЕНИИ ТБ",
+            cancu_tiendo: ["1. Пункты договора о сроках,", "2. График подрядчика,", "3. Фактический прогресс."],
+            cancu_chatluong: ["1. Пункты договора о качестве,", "2. Техническая документация,", "3. Чек-лист дефектов."],
+            cancu_antoan: ["1. Пункты договора о безопасности,", "2. Техническая документация,", "3. Чек-лист нарушений ТБ."],
+            r1: "Название проекта", r2: "Наименование объекта", r3: "Подрядчик", r4: "Договор №", r5: "Уведомление №",
+            r6: "Основание", r7: "Содержание",
+            r8: "Подпись Руководителя проекта", r9: "Подпись Зам. ген. директора", r10: "Подпись Главного инженера", r11: "Подпись подрядчика",
+            date: "Дата", attach: "Фото + Документы"
+        },
+        th: {
+            vi_name: "ไทย",
+            tiendo_vi: "หนังสือแจ้งความล่าช้าของงาน", chatluong_vi: "หนังสือแจ้งการละเมิดคุณภาพ", antoan_vi: "หนังสือแจ้งการละเมิดความปลอดภัย",
+            cancu_tiendo: ["1. ข้อสัญญาเกี่ยวกับกำหนดเวลา,", "2. แผนงานของผู้รับเหมา,", "3. ความคืบหน้าหน้างานจริง."],
+            cancu_chatluong: ["1. ข้อสัญญาเกี่ยวกับคุณภาพ,", "2. เอกสารส่งมอบงาน,", "3. ตารางตรวจสอบข้อบกพร่อง."],
+            cancu_antoan: ["1. ข้อสัญญาเกี่ยวกับความปลอดภัย,", "2. เอกสารส่งมอบงาน,", "3. ตารางตรวจสอบความปลอดภัย."],
+            r1: "ชื่อโครงการ", r2: "ชื่องานย่อย", r3: "ผู้รับเหมา", r4: "เลขที่สัญญา", r5: "เลขที่หนังสือแจ้ง",
+            r6: "อ้างอิงตาม", r7: "เนื้อหาแจ้ง",
+            r8: "ลายมือชื่อผู้จัดการโครงการ", r9: "ลายมือชื่อรองกรรมการผู้จัดการ", r10: "ลายมือชื่อวิศวกรควบคุม", r11: "ลายมือชื่อผู้รับเหมา",
+            date: "วันที่", attach: "รูปถ่าย + เอกสารแนบ"
+        },
+        in: {
+            vi_name: "हिन्दी",
+            tiendo_vi: "निर्माण में देरी की सूचना", chatluong_vi: "गुणवत्ता उल्लंघन की सूचना", antoan_vi: "सुरक्षा उल्लंघन की सूचना",
+            cancu_tiendo: ["1. समय-सारणी संबंधी अनुबंध खंड,", "2. ठेकेदार की प्रतिबद्धता,", "3. वास्तविक निर्माण प्रगति."],
+            cancu_chatluong: ["1. गुणवत्ता संबंधी अनुबंध खंड,", "2. तकनीकी दस्तावेज,", "3. गुणवत्ता दोष चेकलिस्ट."],
+            cancu_antoan: ["1. सुरक्षा संबंधी अनुबंध खंड,", "2. तकनीकी दस्तावेज,", "3. सुरक्षा जोखिम चेकलिस्ट."],
+            r1: "परियोजना का नाम", r2: "खंड का नाम", r3: "ठेकेदार", r4: "अनुबंध संख्या", r5: "सूचना संख्या",
+            r6: "सूचना का आधार", r7: "सूचना सामग्री",
+            r8: "परियोजना प्रबंधक हस्ताक्षर", r9: "उप महाप्रबंधक हस्ताक्षर", r10: "मुख्य अभियंता हस्ताक्षर", r11: "ठेकेदार पावती",
+            date: "दिनांक", attach: "तस्वीरें + संलग्न दस्तावेज"
+        },
+        ar: {
+            vi_name: "العربية",
+            tiendo_vi: "إشعار تأخير المشروع", chatluong_vi: "إشعار مخالفة الجودة", antoan_vi: "إشعار مخالفة السلامة",
+            cancu_tiendo: ["1. بنود العقد المتعلقة بالجدول الزمني,", "2. التزام المقاول بالجدول الزمني,", "3. تقدم العمل الفعلي."],
+            cancu_chatluong: ["1. بنود العقد المتعلقة بالجودة,", "2. مستندات التسليم الفني,", "3. قائمة عيوب الجودة."],
+            cancu_antoan: ["1. بنود العقد المتعلقة بالسلامة,", "2. مستندات التسليم الفني,", "3. قائمة فحص مخاطر السلامة."],
+            r1: "اسم المشروع", r2: "اسم البند", r3: "المقاول", r4: "رقم العقد", r5: "رقم الإشعار",
+            r6: "أساس الإشعار", r7: "محتوى الإشعار",
+            r8: "توقيع مدير المشروع", r9: "توقيع نائب المدير العام", r10: "توقيع المهندس الرئيسي", r11: "إقرار المقاول",
+            date: "التاريخ", attach: "صور + مستندات مرفقة"
+        },
+        es: {
+            vi_name: "Español",
+            tiendo_vi: "AVISO DE RETRASO DE CRONOGRAMA", chatluong_vi: "AVISO DE VIOLACIÓN DE CALIDAD", antoan_vi: "AVISO DE VIOLACIÓN DE SEGURIDAD",
+            cancu_tiendo: ["1. Cláusulas contractuales sobre cronograma,", "2. Compromiso del contratista,", "3. Progreso real de construcción."],
+            cancu_chatluong: ["1. Cláusulas contractuales sobre calidad,", "2. Documentos de entrega técnica,", "3. Lista de verificación de calidad."],
+            cancu_antoan: ["1. Cláusulas contractuales sobre seguridad,", "2. Documentos de entrega técnica,", "3. Lista de verificación de seguridad."],
+            r1: "Nombre del Proyecto", r2: "Nombre del Ítem", r3: "Contratista", r4: "N° de Contrato", r5: "N° de Aviso",
+            r6: "Base del Aviso", r7: "Contenido del Aviso",
+            r8: "Firma del Gerente de Proyecto", r9: "Firma del Director Adjunto", r10: "Firma del Ingeniero Principal", r11: "Reconocimiento del Contratista",
+            date: "Fecha", attach: "Fotos + Documentos adjuntos"
+        },
+        pt: {
+            vi_name: "Português",
+            tiendo_vi: "AVISO DE ATRASO DE CRONOGRAMA", chatluong_vi: "AVISO DE VIOLAÇÃO DE QUALIDADE", antoan_vi: "AVISO DE VIOLAÇÃO DE SEGURANÇA",
+            cancu_tiendo: ["1. Cláusulas contratuais sobre cronograma,", "2. Compromisso do empreiteiro,", "3. Progreso real da construção."],
+            cancu_chatluong: ["1. Cláusulas contratuais sobre qualidade,", "2. Documents de entrega técnica,", "3. Lista de verificação de qualidade."],
+            cancu_antoan: ["1. Cláusulas contratuais sobre segurança,", "2. Documents de entrega técnica,", "3. Lista de verificação de segurança."],
+            r1: "Nome do Projeto", r2: "Nome do Item", r3: "Empreiteiro", r4: "N° do Contrato", r5: "N° do Aviso",
+            r6: "Base do Aviso", r7: "Conteúdo do Aviso",
+            r8: "Assinatura do Gerente de Projeto", r9: "Assinatura do Diretor Adjunto", r10: "Assinatura do Engenheiro Principal", r11: "Reconhecimento do Empreiteiro",
+            date: "Data", attach: "Fotos + Documents anexos"
+        }
+    };
+
+    function syncData() {
+        const lang = document.getElementById('uiLangSelect').value;
+        const t = uiTexts[lang] || uiTexts['vi'];
+
+        document.getElementById('ui_main_title').innerText = t.title;
+        document.getElementById('lbl_ui_lang').innerText = t.langLabel;
+        document.getElementById('ui_sec1').innerText = t.sec1;
+        document.getElementById('ui_lbl_doctype').innerText = t.lblDocType;
+        document.getElementById('ui_btn_sample').innerText = t.btnSample;
+        document.getElementById('ui_lbl_langmode').innerText = t.lblLangMode;
+        document.getElementById('ui_lbl_sublang').innerText = t.lblSubLang;
+        document.getElementById('ui_btn_updatelang').innerText = t.btnUpdateLang;
+        document.getElementById('ui_lbl_logo').innerText = t.lblLogo;
+        document.getElementById('ui_lbl_apikey').innerText = t.lblApiKey;
+        document.getElementById('ui_sec2').innerText = t.sec2;
+        document.getElementById('ui_lbl_project').innerText = t.lblProject;
+        document.getElementById('ui_lbl_item').innerText = t.lblItem;
+        document.getElementById('ui_lbl_contractor').innerText = t.lblContractor;
+        document.getElementById('ui_lbl_contractno').innerText = t.lblContractNo;
+        document.getElementById('ui_lbl_noticeno').innerText = t.lblNoticeNo;
+        document.getElementById('ui_lbl_content').innerText = t.lblContent;
+        document.getElementById('ui_btn_trans').innerText = t.btnTrans;
+        document.getElementById('ui_lbl_attach_file').innerText = t.lblAttachFile;
+        document.getElementById('ui_lbl_mgr').innerText = t.lblMgr;
+        document.getElementById('ui_lbl_deputy').innerText = t.lblDeputy;
+        document.getElementById('ui_lbl_lead').innerText = t.lblLead;
+        document.getElementById('ui_lbl_ack').innerText = t.lblAck;
+        document.getElementById('ui_lbl_date').innerText = t.lblDate;
+        document.getElementById('ui_sec3').innerText = t.sec3;
+        document.getElementById('ui_btn_png').innerText = t.btnPng;
+        document.getElementById('ui_btn_pdf').innerText = t.btnPdf;
+        document.getElementById('ui_btn_word').innerText = t.btnWord;
+        document.getElementById('ui_btn_close').innerText = t.btnClose;
+
+        document.getElementById('opt_tiendo').innerText = t.optTiendo;
+        document.getElementById('opt_chatluong').innerText = t.optChatluong;
+        document.getElementById('opt_antoan').innerText = t.optAntoan;
+        document.getElementById('opt_bil').innerText = t.optBil;
+        document.getElementById('opt_vio').innerText = t.optVio;
+        document.getElementById('opt_subo').innerText = t.optSubo;
+        document.getElementById('apiKey').placeholder = t.apiPlaceholder;
+
+        document.getElementById('sub_zh').innerText = t.subZH;
+        document.getElementById('sub_en').innerText = t.subEN;
+        document.getElementById('sub_fr').innerText = t.subFR;
+        document.getElementById('sub_ru').innerText = t.subRU;
+        document.getElementById('sub_de').innerText = t.subDE;
+        document.getElementById('sub_ja').innerText = t.subJA;
+        document.getElementById('sub_ko').innerText = t.subKO;
+        document.getElementById('sub_th').innerText = t.subTH;
+        document.getElementById('sub_in').innerText = t.subIN;
+        document.getElementById('sub_ar').innerText = t.subAR;
+
+        const type = document.getElementById('docType').value;
+        const mode = document.getElementById('langMode').value;
+        const subKey = document.getElementById('subLang').value;
+        
+        const subObj = dict[subKey] || dict['ZH'];
+        const baseObj = baseDict[lang] || baseDict['vi'];
+
+        let titleSub = subObj[type];
+        let titleBase = baseObj[type === 'tiendo' ? 'tiendo_vi' : (type === 'chatluong' ? 'chatluong_vi' : 'antoan_vi')];
+
+        if(mode === 'vi_only') {
+            document.getElementById('lbl_title_main').style.display = 'none';
+            document.getElementById('lbl_title_sub').style.display = 'block';
+            document.getElementById('lbl_title_sub').innerText = titleBase;
+        } else if(mode === 'sub_only') {
+            document.getElementById('lbl_title_main').style.display = 'block';
+            document.getElementById('lbl_title_main').innerText = titleSub;
+            document.getElementById('lbl_title_sub').style.display = 'none';
+        } else {
+            document.getElementById('lbl_title_main').style.display = 'block';
+            document.getElementById('lbl_title_sub').style.display = 'block';
+            document.getElementById('lbl_title_main').innerText = titleSub;
+            document.getElementById('lbl_title_sub').innerText = titleBase;
+        }
+
+        for(let i=1; i<=11; i++) {
+            let sLbl = subObj['r'+i];
+            let bLbl = baseObj['r'+i];
+            let txt = "";
+            if(mode === 'bilingual') txt = sLbl + " / " + bLbl;
+            else if(mode === 'vi_only') txt = bLbl;
+            else txt = sLbl;
+            document.getElementById('lbl_r'+i).innerText = txt;
+        }
+
+        let dSub = subObj.date;
+        let dBase = baseObj.date;
+        let dTxt = (mode === 'bilingual') ? (dSub + " / " + dBase) : (mode === 'vi_only' ? dBase : dSub);
+        
+        const currentDateVal = document.getElementById('in_ngay').value;
+        for(let d=1; d<=4; d++) {
+            document.getElementById('lbl_date'+d).innerText = dTxt + ":";
+        }
+        document.getElementById('out_ngay3').innerText = currentDateVal;
+
+        let aSub = subObj.attach;
+        let aBase = baseObj.attach;
+        document.getElementById('lbl_attach').innerText = (mode === 'bilingual') ? (aSub + " / " + aBase) : (mode === 'vi_only' ? aBase : aSub);
+
+        let cancuSub = subObj['cancu_'+type];
+        let cancuBase = baseObj['cancu_'+type];
+        let cancuHTML = "";
+        for(let c=0; c<3; c++) {
+            let cLine = "";
+            if(mode === 'bilingual') cLine = cancuSub[c] + " / " + cancuBase[c];
+            else if(mode === 'vi_only') cLine = cancuBase[c];
+            else cLine = cancuSub[c];
+            cancuHTML += cLine + "<br>";
+        }
+        document.getElementById('out_cancu').innerHTML = cancuHTML;
+
+        document.getElementById('out_congtrinh').innerText = document.getElementById('in_congtrinh').value;
+        document.getElementById('out_hangmuc').innerText = document.getElementById('in_hangmuc').value;
+        document.getElementById('out_donvithicong').innerText = document.getElementById('in_donvithicong').value;
+        document.getElementById('out_hopdong').innerText = document.getElementById('in_hopdong').value;
+        document.getElementById('out_mathongbao').innerText = document.getElementById('in_mathongbao').value;
+        document.getElementById('out_giamdoc').innerText = document.getElementById('in_giamdoc').value;
+        document.getElementById('out_phogiamdoc').innerText = document.getElementById('in_phogiamdoc').value;
+        document.getElementById('out_kysu').innerText = document.getElementById('in_kysu').value;
+        document.getElementById('out_thicongky').innerText = document.getElementById('in_thicongky').value;
+
+        let rawContent = document.getElementById('in_noidung').value;
+        document.getElementById('out_noidung').innerText = rawContent;
+    }
+
+    function loadLogo(event) {
+        const file = event.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                document.getElementById('logoContainer').innerHTML = `<img src="${e.target.result}" alt="Logo">`;
+            }
+            reader.readAsDataURL(file);
+        }
+    }
+
+    async function loadAttachments(event) {
+        const files = Array.from(event.target.files || []);
+        const container = document.getElementById('previewImagesContainer');
+        const status = document.getElementById('attachmentStatus');
+        const appendMode = (window.dhAttachmentMode === 'append');
+        if (!appendMode) container.replaceChildren();
+        if (!files.length) {
+            status.textContent = 'Chưa chọn ảnh đính kèm.';
+            return;
+        }
+        status.textContent = 'Đang đọc ' + files.length + ' ảnh...';
+        const readFile = file => new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result));
+            reader.onerror = () => reject(new Error(file.name + ': không đọc được tệp'));
+            reader.readAsDataURL(file);
+        });
+        let loaded = 0;
+        for (const file of files) {
+            if (!file.type.startsWith('image/')) continue;
+            try {
+                const src = await readFile(file);
+                const wrapper = document.createElement('div');
+                wrapper.className = 'img-card-wrapper';
+                const img = document.createElement('img');
+                img.src = src;
+                img.alt = file.name;
+                img.style.height = 'auto';
+                img.style.maxHeight = 'none';
+                wrapper.appendChild(img);
+                container.appendChild(wrapper);
+                loaded++;
+            } catch(err) { console.error(err); }
+        }
+        const total = container.querySelectorAll('img').length;
+        status.textContent = loaded ? ('Đã có ' + total + ' ảnh đính kèm.') :
+            'Không đọc được ảnh. Hãy thử chọn ảnh từ Thư viện hoặc Tệp trên điện thoại.';
+        window.dhAttachmentMode = 'replace';
+        event.target.value = '';
+    }
+
+    async function autoTranslateText() {
+        const apiKey = document.getElementById('apiKey').value.trim();
+        let textVal = document.getElementById('in_noidung').value;
+        const subLang = document.getElementById('subLang').value;
+        const mode = document.getElementById('langMode').value;
+
+        if(!textVal) { alert('Vui lòng nhập nội dung!'); return; }
+        if(!apiKey) { alert('Vui lòng nhập API Key để dịch tự động.'); return; }
+
+        try {
+            const targetLang = subLang === 'IN' ? 'hi' : subLang.toLowerCase();
+            const url = `https://translation.googleapis.com/language/translate/v2?key=${apiKey}`;
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ q: textVal, target: targetLang, format: 'text' })
+            });
+            const data = await response.json();
+            if(data.data && data.data.translations) {
+                let transText = data.data.translations[0].translatedText;
+                if(mode === 'bilingual') {
+                    document.getElementById('in_noidung').value = transText + "\n" + textVal;
+                } else if(mode === 'sub_only') {
+                    document.getElementById('in_noidung').value = transText;
+                } else {
+                    document.getElementById('in_noidung').value = textVal;
+                }
+                syncData();
+                alert('Dịch thành công!');
+            } else { alert('Lỗi dịch API.'); }
+        } catch(e) { alert('Không thể kết nối dịch vụ dịch thuật.'); }
+    }
+
+    function openModal() {
+        const type = document.getElementById('docType').value;
+        const subObj = dict[document.getElementById('subLang').value] || dict['ZH'];
+        document.getElementById('modalTitle').innerText = subObj[type] + " (Mẫu Chuẩn)";
+        document.getElementById('modalDesc').innerHTML = "<b>Quy chuẩn:</b><br>- Chọn ngôn ngữ giao diện ở góc phải.<br>- Ngày xuất biên bản nằm ở ô Kỹ sư phụ trách chính và có thể chạm để chỉnh sửa.<br>- Ảnh đính kèm tự động phóng to sát mép và chống cắt ngang trang.";
+        document.getElementById('sampleModal').style.display = 'flex';
+    }
+    function closeModal() { document.getElementById('sampleModal').style.display = 'none'; }
+
+
+    // Xuất trang A4 độc lập. Ảnh đính kèm luôn được render theo chế độ "contain" để không bị cắt, không méo.
+    const A4_WIDTH = 210, A4_HEIGHT = 297;
+    const EXPORT_PX_WIDTH = 1240;
+    const EXPORT_PX_HEIGHT = Math.round(EXPORT_PX_WIDTH * A4_HEIGHT / A4_WIDTH);
+    const PDF_PAGE_WIDTH_PT = 595.28;
+    const PDF_PAGE_HEIGHT_PT = 841.89;
+    let exportBusy = false;
+
+    async function ensureHtml2CanvasReady() {
+        if (typeof html2canvas === 'function') return;
+        const candidates = [
+            'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',
+            'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js',
+            'https://unpkg.com/html2canvas@1.4.1/dist/html2canvas.min.js'
+        ];
+        for (const src of candidates) {
+            try {
+                await new Promise((resolve, reject) => {
+                    const script = document.createElement('script');
+                    script.src = src;
+                    script.async = true;
+                    script.onload = resolve;
+                    script.onerror = () => reject(new Error('load failed'));
+                    document.head.appendChild(script);
+                });
+                if (typeof html2canvas === 'function') return;
+            } catch (e) {}
+        }
+        throw new Error('Không tải được thư viện html2canvas. Hãy bật Internet rồi thử lại.');
+    }
+
+    function saveBlob(blob, fileName, mimeType) {
+        if (window.DongHuiAndroid && typeof window.DongHuiAndroid.saveFile === 'function') {
+            const reader = new FileReader();
+            reader.onload = () => {
+                const base64 = String(reader.result).split(',')[1];
+                window.DongHuiAndroid.saveFile(fileName, mimeType || blob.type || 'application/octet-stream', base64);
+            };
+            reader.readAsDataURL(blob);
+        } else {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = fileName;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 3000);
+        }
+    }
+
+    function saveDataUrl(dataUrl, fileName, mime) {
+        if (window.DongHuiAndroid && typeof window.DongHuiAndroid.saveFile === 'function') {
+            window.DongHuiAndroid.saveFile(fileName, mime, dataUrl.split(',')[1]);
+        } else {
+            const a = document.createElement('a');
+            a.href = dataUrl;
+            a.download = fileName;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+        }
+    }
+
+    function waitForImage(img) {
+        return new Promise(resolve => {
+            if (!img) return resolve();
+            if (img.complete && (img.naturalWidth || 0) > 0) return resolve();
+            const done = () => resolve();
+            img.onload = done;
+            img.onerror = done;
+        });
+    }
+
+    function loadImage(src) {
+        return new Promise((resolve, reject) => {
+            const img = new Image();
+            img.decoding = 'async';
+            img.onload = () => resolve(img);
+            img.onerror = () => reject(new Error('Không đọc được ảnh đính kèm.'));
+            img.src = src;
+        });
+    }
+
+    function calcContainRect(srcW, srcH, boxW, boxH) {
+        const safeW = Math.max(1, srcW || 1);
+        const safeH = Math.max(1, srcH || 1);
+        const ratio = Math.min(boxW / safeW, boxH / safeH);
+        const drawW = safeW * ratio;
+        const drawH = safeH * ratio;
+        const drawX = (boxW - drawW) / 2;
+        const drawY = (boxH - drawH) / 2;
+        return { drawX, drawY, drawW, drawH };
+    }
+
+    async function buildReportCanvas() {
+        await ensureHtml2CanvasReady();
+        await document.fonts.ready;
+        const source = document.getElementById('invoice-preview-area');
+        const report = source.cloneNode(true);
+        report.removeAttribute('id');
+        report.classList.add('dh-a4-export');
+        const imgs = report.querySelector('#previewImagesContainer');
+        if (imgs) imgs.remove();
+        report.style.cssText = 'width:210mm;height:297mm;min-height:0;padding:8mm 10mm 10mm 20mm;box-shadow:none;overflow:hidden;background:#fff;';
+
+        const host = document.createElement('div');
+        host.style.cssText = 'position:absolute;left:-20000px;top:0;width:210mm;z-index:-1;background:#fff;';
+        const style = document.createElement('style');
+        style.textContent = `
+            * { box-sizing: border-box; }
+            .dh-a4-export { font-family: 'Times New Roman', serif; color: #000; }
+            .dh-a4-export table { width: 100%; border-collapse: collapse; }
+            .dh-a4-export .invoice-table td, .dh-a4-export .invoice-table th { border: 1px solid #000; padding: 3px 6px; vertical-align: top; line-height: 1.28; font-size: 11pt; }
+            .dh-a4-export .header-top { box-shadow: none; }
+            .dh-a4-export .preview-images-grid { display: none !important; }
+        `;
+        host.appendChild(style);
+        host.appendChild(report);
+        document.body.appendChild(host);
+
+        try {
+            const allImages = Array.from(host.querySelectorAll('img'));
+            await Promise.all(allImages.map(waitForImage));
+            // Reserve 10 mm lower margin; refuse export rather than silently cut content.
+            const table = report.querySelector('table.invoice-table');
+            const availableBottom = report.getBoundingClientRect().bottom - (10 * 96 / 25.4);
+            if (table && table.getBoundingClientRect().bottom > availableBottom + 2) {
+                throw new Error('Noi dung thong bao qua dai, vuot qua trang A4. Hay rut gon noi dung hoac giam so dong truoc khi xuat.');
+            }
+            const scale = EXPORT_PX_WIDTH / Math.max(1, report.offsetWidth);
+            return await html2canvas(report, {
+                scale: scale,
+                useCORS: true,
+                backgroundColor: '#ffffff',
+                width: report.offsetWidth,
+                height: report.offsetHeight,
+                scrollX: 0,
+                scrollY: 0,
+                windowWidth: report.offsetWidth,
+                windowHeight: report.offsetHeight
+            });
+        } finally {
+            host.remove();
+        }
+    }
+
+    async function buildPhotoCanvas(photoSrc, pageIndex, totalPages) {
+        const canvas = document.createElement('canvas');
+        canvas.width = EXPORT_PX_WIDTH;
+        canvas.height = EXPORT_PX_HEIGHT;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        const marginLeft = 90;
+        const marginRight = 60;
+        const marginTop = 55;
+        const marginBottom = 55;
+        const labelSize = 26;
+        const labelGap = 18;
+        const framePadding = 12;
+
+        const label = `${document.getElementById('lbl_attach').innerText} (${pageIndex}/${totalPages})`;
+        ctx.fillStyle = '#000000';
+        ctx.font = 'bold 26px "Times New Roman"';
+        ctx.textBaseline = 'top';
+        ctx.fillText(label, marginLeft, marginTop);
+
+        const boxX = marginLeft;
+        const boxY = marginTop + labelSize + labelGap;
+        const boxW = canvas.width - marginLeft - marginRight;
+        const boxH = canvas.height - boxY - marginBottom;
+
+        const img = await loadImage(photoSrc);
+        const rect = calcContainRect(img.naturalWidth, img.naturalHeight, boxW - framePadding * 2, boxH - framePadding * 2);
+        const drawX = boxX + framePadding + rect.drawX;
+        const drawY = boxY + framePadding + rect.drawY;
+        const drawW = rect.drawW;
+        const drawH = rect.drawH;
+
+        ctx.strokeStyle = '#444444';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(boxX, boxY, boxW, boxH);
+        ctx.drawImage(img, drawX, drawY, drawW, drawH);
+        ctx.strokeStyle = '#888888';
+        ctx.strokeRect(drawX, drawY, drawW, drawH);
+
+        return canvas;
+    }
+
+    async function getExportCanvases() {
+        const pages = [];
+        pages.push(await buildReportCanvas());
+        const images = Array.from(document.querySelectorAll('#previewImagesContainer img'));
+        for (let i = 0; i < images.length; i++) {
+            pages.push(await buildPhotoCanvas(images[i].src, i + 1, images.length));
+        }
+        return pages;
+    }
+
+    function dataUrlToBytes(dataUrl) {
+        const base64 = dataUrl.split(',')[1] || '';
+        const binary = atob(base64);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+        return bytes;
+    }
+
+    function uint8ToString(bytes) {
+        let result = '';
+        const chunk = 0x8000;
+        for (let i = 0; i < bytes.length; i += chunk) {
+            result += String.fromCharCode.apply(null, bytes.subarray(i, Math.min(i + chunk, bytes.length)));
+        }
+        return result;
+    }
+
+    function buildPdfBlobFromJpegData(jpegPages) {
+        const encoder = new TextEncoder();
+        const parts = [];
+        const offsets = [];
+        let position = 0;
+        const pushString = (str) => {
+            const bytes = encoder.encode(str);
+            parts.push(bytes);
+            position += bytes.length;
+        };
+        const pushBytes = (bytes) => {
+            parts.push(bytes);
+            position += bytes.length;
+        };
+        const startObject = (objNum) => {
+            offsets[objNum] = position;
+            pushString(objNum + ' 0 obj\n');
+        };
+        const endObject = () => pushString('\nendobj\n');
+
+        const pageCount = jpegPages.length;
+        const maxObj = 2 + pageCount * 3;
+        pushString('%PDF-1.4\n%\xFF\xFF\xFF\xFF\n');
+
+        startObject(1);
+        pushString('<< /Type /Catalog /Pages 2 0 R >>');
+        endObject();
+
+        const kids = [];
+        for (let i = 0; i < pageCount; i++) kids.push((3 + i * 3) + ' 0 R');
+        startObject(2);
+        pushString(`<< /Type /Pages /Count ${pageCount} /Kids [ ${kids.join(' ')} ] >>`);
+        endObject();
+
+        for (let i = 0; i < pageCount; i++) {
+            const pageObj = 3 + i * 3;
+            const contentObj = pageObj + 1;
+            const imageObj = pageObj + 2;
+            const page = jpegPages[i];
+            const imageBytes = dataUrlToBytes(page.dataUrl);
+            const contentStream = `q\n${PDF_PAGE_WIDTH_PT} 0 0 ${PDF_PAGE_HEIGHT_PT} 0 0 cm\n/Im0 Do\nQ`;
+            const contentLen = encoder.encode(contentStream).length;
+
+            startObject(pageObj);
+            pushString(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PDF_PAGE_WIDTH_PT} ${PDF_PAGE_HEIGHT_PT}] /Resources << /XObject << /Im0 ${imageObj} 0 R >> >> /Contents ${contentObj} 0 R >>`);
+            endObject();
+
+            startObject(contentObj);
+            pushString(`<< /Length ${contentLen} >>\nstream\n${contentStream}\nendstream`);
+            endObject();
+
+            startObject(imageObj);
+            pushString(`<< /Type /XObject /Subtype /Image /Width ${page.width} /Height ${page.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${imageBytes.length} >>\nstream\n`);
+            pushBytes(imageBytes);
+            pushString('\nendstream');
+            endObject();
+        }
+
+        const xrefOffset = position;
+        pushString(`xref\n0 ${maxObj + 1}\n`);
+        pushString('0000000000 65535 f \n');
+        for (let i = 1; i <= maxObj; i++) {
+            const off = String(offsets[i] || 0).padStart(10, '0');
+            pushString(`${off} 00000 n \n`);
+        }
+        pushString(`trailer\n<< /Size ${maxObj + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`);
+        return new Blob(parts, { type: 'application/pdf' });
+    }
+
+    function openPrintDialogWithImages(jpegPages) {
+        const pageCss = '@page { size: A4; margin: 0; } body { margin: 0; } .page { width: 210mm; height: 297mm; page-break-after: always; break-after: page; } img { width: 210mm; height: 297mm; display: block; }';
+        const html = ['<!DOCTYPE html><html><head><meta charset="utf-8"><title>Dong Hui PDF</title><style>', pageCss, '</style></head><body>'];
+        jpegPages.forEach(p => html.push(`<div class="page"><img src="${p.dataUrl}"></div>`));
+        html.push('</body></html>');
+        const win = window.open('', '_blank');
+        if (!win) {
+            alert('Trình duyệt chặn cửa sổ in. Hãy cho phép pop-up rồi thử lại.');
+            return;
+        }
+        win.document.open();
+        win.document.write(html.join(''));
+        win.document.close();
+        setTimeout(() => { win.focus(); win.print(); }, 500);
+    }
+
+    async function exportMultiPagePNG() {
+        if (exportBusy) return;
+        exportBusy = true;
+        try {
+            const pages = await getExportCanvases();
+            for (let i = 0; i < pages.length; i++) {
+                saveDataUrl(pages[i].toDataURL('image/png'), `Bien_Ban_DongHui_Trang_${i + 1}.png`, 'image/png');
+            }
+        } catch (e) {
+            console.error(e);
+            alert('Không xuất được PNG: ' + e.message);
+        } finally {
+            exportBusy = false;
+        }
+    }
+
+    async function exportMultiPagePDF() {
+        if (exportBusy) return;
+        exportBusy = true;
+        try {
+            await dhExportPdfLocalAndDrive({download:true, uploadIfSignedIn:true});
+        } catch (e) {
+            console.error(e);
+            alert('Không xuất được PDF: ' + e.message);
+        } finally {
+            exportBusy = false;
+        }
+    }
+    function exportWord() {
+        // Word uses a page break for each photograph, with exact proportional dimensions.
+        const src=document.getElementById('invoice-preview-area');
+        const clone=src.cloneNode(true);
+        clone.querySelectorAll('.dh-inline-photo-btn').forEach(el=>el.remove());
+        clone.querySelector('#previewImagesContainer')?.remove();
+        const photos=Array.from(src.querySelectorAll('#previewImagesContainer img'));
+        let photosHTML='';
+        for(const p of photos){
+            const w=p.naturalWidth||1,h=p.naturalHeight||1;
+            const ratio=Math.min(170/w,235/h);
+            const dw=Math.round(w*ratio*100)/100,dh=Math.round(h*ratio*100)/100;
+            photosHTML += `<div style="page-break-before:always;break-before:page;"><h3>${document.getElementById('lbl_attach').textContent}</h3><p style="text-align:center;"><img src="${p.src}" width="${Math.round(dw*96/25.4)}" height="${Math.round(dh*96/25.4)}" style="width:${dw}mm;height:${dh}mm;" /></p></div>`;
+        }
+        const content=`<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+         @page{size:A4;margin:10mm 10mm 10mm 20mm}body{font-family:'Times New Roman',serif;font-size:12pt}
+         table{border-collapse:collapse;width:100%}td,th{border:1px solid #000;padding:5px 8px;vertical-align:top}
+         .text-black{color:#000;font-weight:bold}.text-blue{color:#0066cc}
+         .dh-signature-cell{position:static;height:auto;vertical-align:top;line-height:1.5}
+         .dh-signature-inner{min-height:108px}
+         .dh-signature-title{display:block;font-weight:bold;line-height:1.5}
+         .dh-signature-foot{margin-top:8px}
+         .dh-signature-name{position:static;text-align:center;line-height:1.28;margin-bottom:4px}
+         .dh-signature-date{position:static;font-size:10pt;line-height:1.3}
+         .header-top{border-bottom:2px solid #003366;padding-bottom:8px}.doc-title-main,.doc-title-sub{text-align:center;color:#003366;font-weight:bold}
+     
+        /* v1.7 - Trang A4 gon va co le duoi 10mm. */
+        #invoice-preview-area { padding: 8mm 10mm 10mm 20mm; }
+        #invoice-preview-area .header-top { min-height: 38px; padding-bottom: 3px; margin-bottom: 3px; }
+        #invoice-preview-area .logo-area { height: 35px; }
+        #invoice-preview-area .doc-title-main { font-size: 14pt; margin-bottom: 0; }
+        #invoice-preview-area .doc-title-sub { font-size: 12.5pt; }
+        #invoice-preview-area .invoice-table td,
+        #invoice-preview-area .invoice-table th { padding: 3px 6px; line-height: 1.28; font-size: 11pt; }
+        #invoice-preview-area #out_cancu { line-height: 1.28 !important; margin-top: 1px !important; }
+        #invoice-preview-area #out_noidung { min-height: 0 !important; font-size: 11pt !important; line-height: 1.32 !important; }
+        #invoice-preview-area .invoice-table .dh-signature-cell { padding: 5px 7px 6px !important; }
+        #invoice-preview-area .invoice-table .dh-signature-inner { min-height: 108px; gap: 8px; }
+        #invoice-preview-area .invoice-table .dh-signature-title { line-height: 1.27; }
+        #invoice-preview-area .invoice-table .dh-signature-foot { gap: 3px; }
+        #invoice-preview-area .invoice-table .dh-signature-name { line-height: 1.25; }
+        #invoice-preview-area .invoice-table .dh-signature-date { line-height: 1.25; font-size: 10pt; }
+        #invoice-preview-area #lbl_attach { line-height: 1.2; }
+    </style></head><body>${clone.innerHTML}${photosHTML}</body></html>`;
+        const blob=new Blob(['\ufeff',content],{type:'application/msword'});
+        const reader=new FileReader();
+        reader.onload=()=>saveDataUrl(reader.result,'Bien_Ban_DongHui.doc','application/msword');
+        reader.readAsDataURL(blob);
+    }
+    // Dong Hui v1.4 - persistent drafts and contractor-contract directory.
+    const DH_STORAGE_KEY = 'donghui_notice_data_v14';
+    const DH_EDITABLE_FIELDS = ['uiLangSelect','docType','langMode','subLang','in_congtrinh','in_hangmuc',
+        'in_donvithicong','in_hopdong','in_mathongbao','in_noidung','in_giamdoc',
+        'in_phogiamdoc','in_kysu','in_thicongky','in_ngay'];
+    let dhRecord = { draft:{}, projects:[], contractors:[], rememberApi:false, apiKey:'' };
+    let dhSaveTimer = null;
+    function dhGet(id) { return document.getElementById(id); }
+    function dhReadStore() {
+        try {
+            const raw=localStorage.getItem(DH_STORAGE_KEY);
+            if(raw) {
+                const stored=JSON.parse(raw);
+                if(stored && typeof stored==='object') {
+                    dhRecord={...dhRecord,...stored};
+                    if(!Array.isArray(dhRecord.projects))dhRecord.projects=[];
+                    if(!Array.isArray(dhRecord.contractors))dhRecord.contractors=[];
+                    if(!dhRecord.draft || typeof dhRecord.draft!=='object')dhRecord.draft={};
+                }
+            }
+        } catch(e) { console.warn('Không đọc được dữ liệu đã lưu:',e); }
+    }
+    function dhWriteStore() {
+        try {
+            localStorage.setItem(DH_STORAGE_KEY,JSON.stringify(dhRecord));
+            dhGet('dh_save_status').textContent='Đã tự lưu các mục nhập trên thiết bị này.';
+        } catch(e) {
+            dhGet('dh_save_status').textContent='Không thể lưu dữ liệu trên thiết bị. Kiểm tra dung lượng/quyền lưu trữ.';
+            console.warn(e);
+        }
+    }
+    function dhSaveDraft() {
+        for(const id of DH_EDITABLE_FIELDS) {
+            const el=dhGet(id);
+            if(el) dhRecord.draft[id]=el.value;
+        }
+        dhRecord.rememberApi=dhGet('saveApiKey').checked;
+        dhRecord.apiKey=dhRecord.rememberApi ? dhGet('apiKey').value : '';
+        dhWriteStore();
+    }
+    function dhQueueSave() { clearTimeout(dhSaveTimer);dhSaveTimer=setTimeout(dhSaveDraft,450); }
+    function dhUniquePush(array, value) {
+        if(!value)return;
+        if(!array.some(x=>String(x).trim().toLowerCase()===value.toLowerCase()))array.push(value);
+        array.sort((a,b)=>a.localeCompare(b,'vi'));
+    }
+    function dhStoreProfile() {
+        const project=dhGet('in_congtrinh').value.trim();
+        const name=dhGet('in_donvithicong').value.trim();
+        const contract=dhGet('in_hopdong').value.trim();
+        if(project)dhUniquePush(dhRecord.projects,project);
+        if(name) {
+            let entry=dhRecord.contractors.find(x=>x.name.toLowerCase()===name.toLowerCase());
+            if(entry) {
+                if(contract)entry.contract=contract;
+            } else dhRecord.contractors.push({name,contract});
+            dhRecord.contractors.sort((a,b)=>a.name.localeCompare(b.name,'vi'));
+        }
+        dhSaveDraft();
+        dhRenderProfiles();
+        dhGet('dh_save_status').textContent='Đã lưu công trình, nhà thầu và mã hợp đồng tương ứng.';
+    }
+    function dhRenderProfiles() {
+        const projectSelect=dhGet('dh_saved_project');
+        const contractorSelect=dhGet('dh_saved_contractor');
+        const projectList=dhGet('dh_project_suggestions');
+        const contractorList=dhGet('dh_contractor_suggestions');
+        const projectValue=projectSelect.value, contractorValue=contractorSelect.value;
+        projectSelect.replaceChildren(new Option('-- Chọn công trình --',''));
+        contractorSelect.replaceChildren(new Option('-- Chọn nhà thầu --',''));
+        projectList.replaceChildren();contractorList.replaceChildren();
+        dhRecord.projects.forEach(name=>{
+            projectSelect.add(new Option(name,name));projectList.append(new Option(name,name));
+        });
+        dhRecord.contractors.forEach(row=>{
+            contractorSelect.add(new Option(row.name+(row.contract?' — '+row.contract:''),row.name));
+            contractorList.append(new Option(row.name,row.name));
+        });
+        projectSelect.value=projectValue;
+        contractorSelect.value=contractorValue;
+    }
+    function dhFillContract(name) {
+        const row=dhRecord.contractors.find(x=>x.name.toLowerCase()===name.trim().toLowerCase());
+        if(row) {dhGet('in_hopdong').value=row.contract||'';syncData();dhQueueSave();}
+    }
+    function dhManageProfiles() {
+        const choice=prompt('QUẢN LÝ DỮ LIỆU ĐÃ LƯU:\n1: Xóa một nhà thầu\n2: Xóa một công trình\n3: Xóa toàn bộ thông tin đã lưu (bao gồm API Key)\nHủy: không thay đổi');
+        if(choice==='1') {
+            const names=dhRecord.contractors.map(x=>x.name);
+            const name=prompt('Nhập chính xác tên nhà thầu muốn xóa:\n'+names.join('\n'));
+            if(!name)return;
+            const idx=dhRecord.contractors.findIndex(x=>x.name.toLowerCase()===name.trim().toLowerCase());
+            if(idx>=0 && confirm('Xóa nhà thầu '+dhRecord.contractors[idx].name+'?'))dhRecord.contractors.splice(idx,1);
+        } else if(choice==='2') {
+            const name=prompt('Nhập chính xác tên công trình muốn xóa:\n'+dhRecord.projects.join('\n'));
+            if(!name)return;
+            const idx=dhRecord.projects.findIndex(x=>x.toLowerCase()===name.trim().toLowerCase());
+            if(idx>=0 && confirm('Xóa công trình '+dhRecord.projects[idx]+'?'))dhRecord.projects.splice(idx,1);
+        } else if(choice==='3') {
+            if(!confirm('Xóa TẤT CẢ dữ liệu đã lưu, gồm các mục nhập và API Key?'))return;
+            localStorage.removeItem(DH_STORAGE_KEY);
+            dhRecord={draft:{},projects:[],contractors:[],rememberApi:false,apiKey:''};
+            dhGet('saveApiKey').checked=false;dhGet('apiKey').value='';dhSyncLegacyApiToCompact();
+        } else return;
+        dhWriteStore();dhRenderProfiles();
+    }
+    function dhRestoreData() {
+        dhReadStore();
+        for(const id of DH_EDITABLE_FIELDS) {
+            if(Object.prototype.hasOwnProperty.call(dhRecord.draft,id) && dhGet(id)) {
+                dhGet(id).value=dhRecord.draft[id];
+            }
+        }
+        dhGet('saveApiKey').checked=Boolean(dhRecord.rememberApi);
+        dhGet('apiKey').value=dhRecord.rememberApi ? (dhRecord.apiKey||'') : '';
+        dhSyncLegacyApiToCompact();
+        dhRenderProfiles();
+        dhGet('dh_saved_project').addEventListener('change',event=>{
+            if(event.target.value){dhGet('in_congtrinh').value=event.target.value;syncData();dhQueueSave();}
+        });
+        dhGet('dh_saved_contractor').addEventListener('change',event=>{
+            if(event.target.value){dhGet('in_donvithicong').value=event.target.value;dhFillContract(event.target.value);syncData();dhQueueSave();}
+        });
+        dhGet('in_donvithicong').addEventListener('change',event=>dhFillContract(event.target.value));
+        dhGet('in_congtrinh').addEventListener('change',()=>{
+            dhUniquePush(dhRecord.projects,dhGet('in_congtrinh').value.trim());dhRenderProfiles();dhSaveDraft();
+        });
+        dhGet('in_hopdong').addEventListener('change',()=>{
+            const name=dhGet('in_donvithicong').value.trim();
+            const contract=dhGet('in_hopdong').value.trim();
+            if(name && contract){
+                const entry=dhRecord.contractors.find(x=>x.name.toLowerCase()===name.toLowerCase());
+                if(entry)entry.contract=contract;
+                else dhRecord.contractors.push({name,contract});
+                dhRecord.contractors.sort((a,b)=>a.name.localeCompare(b.name,'vi'));
+                dhRenderProfiles();dhSaveDraft();
+            }
+        });
+        dhGet('dh_save_profile').addEventListener('click',dhStoreProfile);
+        dhGet('dh_manage_profile').addEventListener('click',dhManageProfiles);
+        for(const id of DH_EDITABLE_FIELDS) {
+            const el=dhGet(id);
+            if(el){el.addEventListener('input',dhQueueSave);el.addEventListener('change',dhQueueSave);}
+        }
+        dhGet('apiKey').addEventListener('input',dhQueueSave);
+        dhGet('saveApiKey').addEventListener('change',dhQueueSave);
+        window.addEventListener('pagehide',dhSaveDraft);
+    }
+    window.onload = function() {
+        dhRestoreData();
+        syncData();
+    };
+</script>
+
+
+
+<script>
+// v1.9 interaction layer
+let dhQuickEditState={targetId:'',multiline:false};
+let dhPreviewScale=1;
+let dhPinchStart=null;
+let dhPanStart=null;
+let dhDidPan=false;
+let dhNaturalSize={w:0,h:0};
+let dhGoogleToken='';
+const DH_GOOGLE_STORAGE_KEY='donghui_google_sync_v20';
+const DH_DRIVE_FILE_NAME='donghui_notice_sync_v22.json';
+const DH_PRECONFIGURED_GOOGLE_CLIENT_ID='14365016820-s3vdmb8i81gbdfcbr4ogpuv6ho3mb81f.apps.googleusercontent.com';
+const DH_SHARED_DRIVE_LINK_KEY='donghui_shared_drive_folder_v22';
+window.dhAttachmentMode='replace';
+
+function dhGetEl(id){return document.getElementById(id)}
+function dhOpenPanel(id){dhGetEl(id)?.classList.add('is-open')}
+function dhClosePanel(id){dhGetEl(id)?.classList.remove('is-open')}
+function dhEnsureStage(){
+ const vp=dhGetEl('reportViewport'),p=dhGetEl('invoice-preview-area');if(!vp||!p)return null;
+ let stage=dhGetEl('reportStage');
+ if(!stage){stage=document.createElement('div');stage.id='reportStage';stage.className='report-stage';p.parentNode.insertBefore(stage,p);stage.appendChild(p)}
+ p.style.position='absolute';p.style.left='0';p.style.top='0';p.style.transformOrigin='top left';
+ if(!dhNaturalSize.w){p.style.transform='none';dhNaturalSize={w:p.offsetWidth||793,h:p.offsetHeight||1122}}
+ return stage;
+}
+function dhSetScale(v){
+ dhPreviewScale=Math.max(.35,Math.min(2.6,v));const p=dhGetEl('invoice-preview-area'),stage=dhEnsureStage();if(!p||!stage)return;
+ p.style.transform=`scale(${dhPreviewScale})`;
+ stage.style.width=Math.ceil(dhNaturalSize.w*dhPreviewScale)+'px';stage.style.height=Math.ceil(dhNaturalSize.h*dhPreviewScale)+'px';
+ const b=dhGetEl('dhScaleBadge');if(b)b.textContent=Math.round(dhPreviewScale*100)+'%';
+}
+function dhFitToScreen(){
+ const vp=dhGetEl('reportViewport'),p=dhGetEl('invoice-preview-area');if(!vp||!p)return;dhEnsureStage();
+ const available=Math.max(100,vp.clientWidth-8);dhSetScale(Math.min(1,available/dhNaturalSize.w));vp.scrollLeft=0;vp.scrollTop=0;
+ const l=dhGetEl('fitLabel');if(l)l.textContent='Vừa màn hình';
+}
+function dhBindPanZoom(){
+ const vp=dhGetEl('reportViewport');if(!vp)return;const pts=new Map();
+ const isInteractiveTarget=el=>!!el?.closest?.('.editable-highlight,button,input,textarea,select,label,a,.logo-area,.title-center-box');
+ vp.addEventListener('pointerdown',e=>{
+   // Every new gesture starts clean. This prevents an old pan from swallowing a later click on desktop.
+   dhDidPan=false;
+   const interactive=isInteractiveTarget(e.target);
+   // Mouse/pen clicks on editable controls must never be captured by the pan layer.
+   if(interactive && e.pointerType!=='touch')return;
+   pts.set(e.pointerId,{x:e.clientX,y:e.clientY,interactive});
+   // Do not capture a single touch that starts on an editable field; allow its normal click/tap.
+   if(!(interactive && pts.size===1)){try{vp.setPointerCapture(e.pointerId)}catch(_){ }}
+   if(pts.size===1){
+     dhPanStart=interactive?null:{x:e.clientX,y:e.clientY,left:vp.scrollLeft,top:vp.scrollTop,moved:false};
+     if(dhPanStart)vp.classList.add('is-panning');
+   }
+   if(pts.size===2){
+     const a=[...pts.values()];
+     dhPinchStart={d:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y),scale:dhPreviewScale};
+     dhPanStart=null;vp.classList.remove('is-panning');
+   }
+ });
+ vp.addEventListener('pointermove',e=>{
+   if(!pts.has(e.pointerId))return;
+   const prev=pts.get(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY,interactive:prev?.interactive});
+   if(pts.size===2){e.preventDefault();const a=[...pts.values()],d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);if(dhPinchStart)dhSetScale(dhPinchStart.scale*(d/dhPinchStart.d));return}
+   if(pts.size===1&&dhPanStart){
+     const dx=e.clientX-dhPanStart.x,dy=e.clientY-dhPanStart.y;
+     if(Math.abs(dx)>5||Math.abs(dy)>5){dhPanStart.moved=true;dhDidPan=true;}
+     if(dhPanStart.moved&&(vp.scrollWidth>vp.clientWidth||vp.scrollHeight>vp.clientHeight)){
+       e.preventDefault();vp.scrollLeft=dhPanStart.left-dx;vp.scrollTop=dhPanStart.top-dy;
+     }
+   }
+ },{passive:false});
+ const end=e=>{pts.delete(e.pointerId);if(pts.size<2)dhPinchStart=null;if(pts.size===0){dhPanStart=null;vp.classList.remove('is-panning')}};
+ ['pointerup','pointercancel','lostpointercapture'].forEach(t=>vp.addEventListener(t,end));
+ // Only suppress the synthetic click immediately following a real drag, never normal field clicks.
+ vp.addEventListener('click',e=>{
+   if(dhDidPan&&!isInteractiveTarget(e.target)){e.preventDefault();e.stopPropagation();}
+   dhDidPan=false;
+ },true);
+}
+function dhMakeEditable(){[
+ ['out_congtrinh','in_congtrinh','Tên công trình',false],['out_hangmuc','in_hangmuc','Tên hạng mục',false],['out_donvithicong','in_donvithicong','Đơn vị thi công',false],['out_hopdong','in_hopdong','Mã số hợp đồng',false],['out_mathongbao','in_mathongbao','Mã số thông báo',false],['out_noidung','in_noidung','Nội dung thông báo',true],['out_giamdoc','in_giamdoc','Giám đốc công trình ký',false],['out_phogiamdoc','in_phogiamdoc','Phó tổng giám đốc ký',false],['out_kysu','in_kysu','Kỹ sư phụ trách chính ký',false],['out_thicongky','in_thicongky','Đơn vị thi công kí nhận',false],['out_ngay3','in_ngay','Ngày xuất biên bản',false]
+].forEach(([o,i,l,m])=>{const el=dhGetEl(o);if(!el)return;el.classList.add('editable-highlight');if(m)el.classList.add('editable-block');el.onclick=()=>dhOpenQuickEdit(i,l,m)})}
+function dhOpenQuickEdit(targetId,label,multiline){const t=dhGetEl(targetId);if(!t)return;dhQuickEditState={targetId,multiline};dhGetEl('quickEditLabel').textContent=label+':';const inp=dhGetEl('quickEditInput'),ta=dhGetEl('quickEditTextarea');if(multiline){inp.style.display='none';ta.style.display='block';ta.value=t.value}else{ta.style.display='none';inp.style.display='block';inp.value=t.value}const pop=dhGetEl('quickEditPopup');pop.classList.add('is-open');pop.setAttribute('aria-hidden','false');setTimeout(()=>{(multiline?ta:inp).focus({preventScroll:true});dhPlacePopupForKeyboard()},80)}
+function dhCloseQuickEdit(){const pop=dhGetEl('quickEditPopup');pop.classList.remove('is-open');pop.setAttribute('aria-hidden','true')}
+function dhSaveQuickEdit(){const s=dhQuickEditState,t=dhGetEl(s.targetId);if(!t)return dhCloseQuickEdit();t.value=s.multiline?dhGetEl('quickEditTextarea').value:dhGetEl('quickEditInput').value;if(typeof syncData==='function')syncData();if(typeof dhQueueSave==='function')dhQueueSave();dhCloseQuickEdit()}
+function dhPlacePopupForKeyboard(){const card=dhGetEl('quickEditCard');if(!card)return;const vv=window.visualViewport;const h=vv?vv.height:window.innerHeight;const top=vv?vv.offsetTop:0;card.style.maxHeight=Math.max(220,h-12)+'px';card.style.marginTop=Math.max(0,top)+'px'}
+if(window.visualViewport){window.visualViewport.addEventListener('resize',dhPlacePopupForKeyboard);window.visualViewport.addEventListener('scroll',dhPlacePopupForKeyboard)}
+
+function dhInitGoogle(){
+ const hidden=dhGetEl('googleClientId');if(hidden)hidden.value=DH_PRECONFIGURED_GOOGLE_CLIENT_ID;
+ dhGetEl('btnGoogleSignIn')?.addEventListener('click',dhGoogleSignIn);dhGetEl('btnGoogleSignOut')?.addEventListener('click',dhGoogleSignOut);dhGetEl('btnDriveSave')?.addEventListener('click',dhSaveToDrive);dhGetEl('btnDriveLoad')?.addEventListener('click',dhLoadFromDrive);dhInitTokenClient()
+}
+function dhStatus(msg,ok=false){const e=dhGetEl('googleSyncStatus');if(e)e.textContent=msg;const c=dhGetEl('dhCompactGoogleStatus');if(c)c.textContent=msg;const b=dhGetEl('googleUserBadge');if(b&&!ok&&!b.textContent)b.style.display='none'}
+function dhValidGoogleClientId(id){return /^[0-9]+-[A-Za-z0-9_-]+\.apps\.googleusercontent\.com$/.test(id||'')}
+function dhInitTokenClient(){
+ const id=DH_PRECONFIGURED_GOOGLE_CLIENT_ID;
+ if(!dhValidGoogleClientId(id)){dhStatus('Google OAuth chưa được cấu hình đúng trong ứng dụng.');return false}
+ if(!window.google?.accounts?.oauth2){dhStatus('Google Identity Services chưa tải xong. Hãy thử lại sau vài giây.');return false}
+ window.dhTokenClient=google.accounts.oauth2.initTokenClient({client_id:id,scope:'https://www.googleapis.com/auth/drive https://www.googleapis.com/auth/userinfo.email openid profile',callback:r=>{if(r?.error){dhStatus('Google OAuth: '+r.error);return}if(r?.access_token){dhGoogleToken=r.access_token;dhFetchProfile();dhStatus('Đăng nhập Google thành công.',true)}},error_callback:e=>{dhStatus('Không mở được đăng nhập Google. Kiểm tra Authorized JavaScript origins trên Google Cloud.')}});return true
+}
+function dhGoogleSignIn(){if(!dhInitTokenClient())return;if(window.dhTokenClient)window.dhTokenClient.requestAccessToken({prompt:dhGoogleToken?'':'consent'})}
+function dhGoogleSignOut(){if(window.google?.accounts?.oauth2&&dhGoogleToken)google.accounts.oauth2.revoke(dhGoogleToken,()=>{});dhGoogleToken='';const b=dhGetEl('googleUserBadge');if(b){b.textContent='';b.style.display='none'}dhStatus('Đã đăng xuất Google.')}
+async function dhFetchProfile(){try{const r=await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+dhGoogleToken}});const m=await r.json();const b=dhGetEl('googleUserBadge');if(b){b.textContent='Đang đăng nhập: '+(m.email||m.name||'Google user');b.style.display='inline-block'}const c=dhGetEl('dhCompactGoogleStatus');if(c)c.textContent='Đã đăng nhập: '+(m.email||m.name||'Google user')}catch(_){}}
+function dhPayload(){if(typeof dhSaveDraft==='function')dhSaveDraft();const ids=typeof DH_EDITABLE_FIELDS!=='undefined'?DH_EDITABLE_FIELDS:[];return{savedAt:new Date().toISOString(),app:'DongHui_ThongBao_Web_Vercel_v2.3.0',record:typeof dhRecord!=='undefined'?dhRecord:null,editable:Object.fromEntries(ids.map(id=>[id,dhGetEl(id)?.value||'']))}}
+function dhApplyPayload(p){if(p.record&&typeof dhRecord!=='undefined')dhRecord=p.record;if(p.editable)for(const [id,v]of Object.entries(p.editable)){const e=dhGetEl(id);if(e)e.value=v}try{if(typeof dhRenderProfiles==='function')dhRenderProfiles()}catch(_){}if(typeof syncData==='function')syncData();if(typeof dhSaveDraft==='function')dhSaveDraft()}
+async function dhFindDriveFile(){const q=encodeURIComponent(`name='${DH_DRIVE_FILE_NAME}' and 'appDataFolder' in parents and trashed=false`);const r=await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&spaces=appDataFolder&fields=files(id,name,modifiedTime)`,{headers:{Authorization:'Bearer '+dhGoogleToken}});const d=await r.json();return d.files?.[0]||null}
+async function dhSaveToDrive(){if(!dhGoogleToken)return dhStatus('Bạn cần đăng nhập Google trước.');const payload=dhPayload(),file=await dhFindDriveFile(),meta={name:DH_DRIVE_FILE_NAME,parents:['appDataFolder'],mimeType:'application/json'},boundary='-------314159265358979323846',delimiter='\r\n--'+boundary+'\r\n',close='\r\n--'+boundary+'--',body=delimiter+'Content-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(meta)+delimiter+'Content-Type: application/json\r\n\r\n'+JSON.stringify(payload)+close,url=file?`https://www.googleapis.com/upload/drive/v3/files/${file.id}?uploadType=multipart`:'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart';const r=await fetch(url,{method:file?'PATCH':'POST',headers:{Authorization:'Bearer '+dhGoogleToken,'Content-Type':'multipart/related; boundary='+boundary},body});dhStatus(r.ok?'Đã lưu dữ liệu lên Google Drive.':'Lưu Google Drive chưa thành công.',r.ok)}
+async function dhLoadFromDrive(){if(!dhGoogleToken)return dhStatus('Bạn cần đăng nhập Google trước.');const f=await dhFindDriveFile();if(!f)return dhStatus('Chưa có dữ liệu đồng bộ trên Drive.');const r=await fetch(`https://www.googleapis.com/drive/v3/files/${f.id}?alt=media`,{headers:{Authorization:'Bearer '+dhGoogleToken}});if(!r.ok)return dhStatus('Không tải được dữ liệu từ Drive.');dhApplyPayload(await r.json());dhStatus('Đã tải dữ liệu từ Google Drive.',true)}
+
+
+function dhExtractDriveFolderId(value){
+ const v=(value||'').trim();if(!v)return '';
+ let m=v.match(/\/folders\/([A-Za-z0-9_-]+)/);if(m)return m[1];
+ m=v.match(/[?&]id=([A-Za-z0-9_-]+)/);if(m)return m[1];
+ return /^[A-Za-z0-9_-]{10,}$/.test(v)?v:'';
+}
+function dhGetSharedFolderId(){return dhExtractDriveFolderId(dhGetEl('dhSharedDriveLink')?.value||localStorage.getItem(DH_SHARED_DRIVE_LINK_KEY)||'')}
+function dhInitSharedDriveLink(){
+ const el=dhGetEl('dhSharedDriveLink');if(!el)return;el.value=localStorage.getItem(DH_SHARED_DRIVE_LINK_KEY)||'';
+ el.addEventListener('input',()=>localStorage.setItem(DH_SHARED_DRIVE_LINK_KEY,el.value.trim()));
+}
+async function dhBuildPdfBlob(){
+ const pages=await getExportCanvases();
+ const jpegPages=pages.map(canvas=>({width:canvas.width,height:canvas.height,dataUrl:canvas.toDataURL('image/jpeg',0.92)}));
+ return buildPdfBlobFromJpegData(jpegPages);
+}
+const DH_PDF_HISTORY_KEY='donghui_pdf_history_v23';
+const DH_PDF_DB_NAME='donghui_pdf_archive_v23';
+const DH_PDF_DB_STORE='pdfs';
+function dhPdfDb(){return new Promise((resolve,reject)=>{const req=indexedDB.open(DH_PDF_DB_NAME,1);req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains(DH_PDF_DB_STORE))db.createObjectStore(DH_PDF_DB_STORE,{keyPath:'id'})};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
+async function dhStorePdfBlob(id,name,blob){const db=await dhPdfDb();return new Promise((resolve,reject)=>{const tx=db.transaction(DH_PDF_DB_STORE,'readwrite');tx.objectStore(DH_PDF_DB_STORE).put({id,name,blob,updatedAt:new Date().toISOString()});tx.oncomplete=()=>{db.close();resolve()};tx.onerror=()=>{db.close();reject(tx.error)}})}
+async function dhGetPdfBlob(id){const db=await dhPdfDb();return new Promise((resolve,reject)=>{const tx=db.transaction(DH_PDF_DB_STORE,'readonly');const req=tx.objectStore(DH_PDF_DB_STORE).get(id);req.onsuccess=()=>{db.close();resolve(req.result?.blob||null)};req.onerror=()=>{db.close();reject(req.error)}})}
+async function dhDeletePdfBlob(id){const db=await dhPdfDb();return new Promise((resolve,reject)=>{const tx=db.transaction(DH_PDF_DB_STORE,'readwrite');tx.objectStore(DH_PDF_DB_STORE).delete(id);tx.oncomplete=()=>{db.close();resolve()};tx.onerror=()=>{db.close();reject(tx.error)}})}
+function dhReadPdfHistory(){try{const a=JSON.parse(localStorage.getItem(DH_PDF_HISTORY_KEY)||'[]');return Array.isArray(a)?a:[]}catch(_){return[]}}
+function dhWritePdfHistory(a){localStorage.setItem(DH_PDF_HISTORY_KEY,JSON.stringify(a.slice(0,200)))}
+function dhSafeFilePart(v){return String(v||'').trim().replace(/[\\/:*?"<>|]+/g,'-').replace(/\s+/g,'_').slice(0,60)}
+function dhPdfFileName(){const project=dhSafeFilePart(dhGetEl('in_congtrinh')?.value||'Cong_trinh');const type=dhSafeFilePart(dhGetEl('lbl_title_sub')?.textContent||'Bien_ban');const d=new Date(),stamp=`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}_${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}`;return `${type}_${project}_${stamp}.pdf`}
+function dhUpsertPdfHistory(rec){let a=dhReadPdfHistory();const idx=a.findIndex(x=>(rec.driveId&&x.driveId===rec.driveId)||x.id===rec.id);if(idx>=0)a[idx]={...a[idx],...rec};else a.unshift(rec);a.sort((x,y)=>String(y.createdAt||'').localeCompare(String(x.createdAt||'')));dhWritePdfHistory(a);dhRenderPdfHistory()}
+function dhFormatHistoryTime(v){try{return new Date(v).toLocaleString('vi-VN')}catch(_){return v||''}}
+function dhEsc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function dhRenderPdfHistory(){const box=dhGetEl('dhPdfHistoryList');if(!box)return;const a=dhReadPdfHistory();if(!a.length){box.innerHTML='<div class="dh-history-empty">Chưa có biên bản nào được xuất.</div>';return}box.innerHTML=a.map(r=>`<div class="dh-history-item"><div class="dh-history-name">${dhEsc(r.name)}</div><div class="dh-history-meta">${dhEsc(dhFormatHistoryTime(r.createdAt))}${r.driveId?' · Đã lưu Drive':' · Chỉ lưu thiết bị'}</div><div class="dh-history-buttons">${r.localId?`<button type="button" class="dh-open-local" onclick="dhOpenLocalPdf('${dhEsc(r.id)}')">Mở bản lưu</button>`:''}${r.webViewLink?`<button type="button" class="dh-open-drive" onclick="window.open('${dhEsc(r.webViewLink)}','_blank')">Mở trên Drive</button>`:''}<button type="button" class="dh-delete-history" onclick="dhRemoveHistory('${dhEsc(r.id)}')">Xóa lịch sử</button></div></div>`).join('')}
+async function dhOpenLocalPdf(id){try{const rec=dhReadPdfHistory().find(x=>x.id===id),blob=await dhGetPdfBlob(id);if(!blob)return alert('Bản PDF lưu trên thiết bị không còn tồn tại. Bạn có thể mở bản trên Drive nếu có.');const url=URL.createObjectURL(blob);const w=window.open(url,'_blank');if(!w){const a=document.createElement('a');a.href=url;a.download=rec?.name||'Bien_Ban_DongHui.pdf';a.click()}setTimeout(()=>URL.revokeObjectURL(url),60000)}catch(e){alert('Không mở được bản PDF đã lưu: '+e.message)}}
+async function dhRemoveHistory(id){let a=dhReadPdfHistory();const rec=a.find(x=>x.id===id);a=a.filter(x=>x.id!==id);dhWritePdfHistory(a);if(rec?.localId)try{await dhDeletePdfBlob(id)}catch(_){}dhRenderPdfHistory()}
+async function dhUploadPdfBlobToDrive(blob,name){if(!dhGoogleToken)throw new Error('Chưa đăng nhập Google');const folderId=dhGetSharedFolderId();const meta={name,mimeType:'application/pdf'};if(folderId)meta.parents=[folderId];const boundary='-------donghui-pdf-'+Date.now(),delimiter='\r\n--'+boundary+'\r\n',close='\r\n--'+boundary+'--';const bin=await blob.arrayBuffer();const header=delimiter+'Content-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(meta)+delimiter+'Content-Type: application/pdf\r\n\r\n';const body=new Blob([header,bin,close],{type:'multipart/related; boundary='+boundary});const r=await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,webViewLink,createdTime',{method:'POST',headers:{Authorization:'Bearer '+dhGoogleToken},body});if(!r.ok){let detail='';try{detail=(await r.json())?.error?.message||''}catch(_){}throw new Error('Google Drive '+r.status+(detail?': '+detail:''))}return await r.json()}
+async function dhExportPdfLocalAndDrive({download=true,uploadIfSignedIn=true,requireDrive=false}={}){const blob=await dhBuildPdfBlob();const name=dhPdfFileName(),id='local-'+Date.now()+'-'+Math.random().toString(36).slice(2,8),createdAt=new Date().toISOString();await dhStorePdfBlob(id,name,blob);let rec={id,localId:id,name,createdAt};dhUpsertPdfHistory(rec);if(download)saveBlob(blob,name,'application/pdf');if(uploadIfSignedIn&&dhGoogleToken){try{dhStatus('Đang lưu PDF lên Google Drive...');const drive=await dhUploadPdfBlobToDrive(blob,name);rec={...rec,driveId:drive.id,webViewLink:drive.webViewLink||`https://drive.google.com/file/d/${drive.id}/view`,driveCreatedTime:drive.createdTime};dhUpsertPdfHistory(rec);dhStatus('Đã lưu PDF vào máy và Google Drive.',true)}catch(e){dhStatus('Đã lưu PDF vào máy, nhưng chưa lưu được Drive: '+e.message);if(requireDrive)throw e}}else if(requireDrive){dhOpenPanel('dhSettingsPanel');dhStatus('PDF đã lưu vào máy. Hãy đăng nhập Google để lưu thêm lên Drive.')}else{dhStatus('Đã lưu PDF vào máy. Đăng nhập Google để tự động lưu thêm lên Drive.',true)}return rec}
+async function dhUploadCurrentPdfToDrive(){try{await dhExportPdfLocalAndDrive({download:true,uploadIfSignedIn:true,requireDrive:true})}catch(e){console.error(e)}}
+async function dhRefreshDriveHistory(){if(!dhGoogleToken){dhStatus('Bạn cần đăng nhập Google trước.');dhOpenPanel('dhSettingsPanel');return}try{dhStatus('Đang đọc danh sách PDF từ Drive...');const folderId=dhGetSharedFolderId();let q="mimeType='application/pdf' and trashed=false";if(folderId)q=`'${folderId.replace(/'/g,"\\'")}' in parents and mimeType='application/pdf' and trashed=false`;else q+=" and name contains 'BIÊN_BẢN'";const url='https://www.googleapis.com/drive/v3/files?orderBy=createdTime desc&pageSize=100&fields=files(id,name,createdTime,webViewLink)&q='+encodeURIComponent(q);const r=await fetch(url,{headers:{Authorization:'Bearer '+dhGoogleToken}});if(!r.ok)throw new Error('Google Drive '+r.status);const data=await r.json();for(const f of(data.files||[])){const existing=dhReadPdfHistory().find(x=>x.driveId===f.id);dhUpsertPdfHistory({id:existing?.id||('drive-'+f.id),localId:existing?.localId||'',name:f.name,createdAt:f.createdTime,driveId:f.id,webViewLink:f.webViewLink||`https://drive.google.com/file/d/${f.id}/view`})}dhRenderPdfHistory();dhStatus(`Đã đồng bộ ${data.files?.length||0} PDF từ Drive.`,true)}catch(e){dhStatus('Không đọc được danh sách Drive: '+e.message)}}
+function dhOpenDocTypePopup(){
+ const pop=dhGetEl('dhDocTypePopup');if(!pop)return;const cur=dhGetEl('docType')?.value;
+ pop.querySelectorAll('.dh-doc-type-option').forEach(b=>b.classList.toggle('active',b.dataset.type===cur));pop.classList.add('is-open');pop.setAttribute('aria-hidden','false');
+}
+function dhCloseDocTypePopup(){const p=dhGetEl('dhDocTypePopup');p?.classList.remove('is-open');p?.setAttribute('aria-hidden','true')}
+function dhSelectDocType(type){const s=dhGetEl('docType');if(s){s.value=type;syncData();if(typeof dhQueueSave==='function')dhQueueSave();}dhCloseDocTypePopup()}
+function dhTodayYMD(){
+ const d=new Date();
+ const y=d.getFullYear();
+ const m=String(d.getMonth()+1).padStart(2,'0');
+ const day=String(d.getDate()).padStart(2,'0');
+ return `${y}/${m}/${day}`;
+}
+function dhEnsureReportDate(){
+ const el=dhGetEl('in_ngay');
+ if(el && !String(el.value||'').trim()){ el.value=dhTodayYMD(); }
+}
+function dhNewReport(){
+ if(!confirm('Tạo biên bản mới? Nội dung biên bản hiện tại trên thiết bị sẽ được làm trống.'))return;
+ const ids=['in_congtrinh','in_hangmuc','in_donvithicong','in_hopdong','in_mathongbao','in_noidung'];
+ ids.forEach(id=>{const e=dhGetEl(id);if(e)e.value=''});
+ const dateEl=dhGetEl('in_ngay');if(dateEl)dateEl.value=dhTodayYMD();
+ dhGetEl('previewImagesContainer')?.replaceChildren();const st=dhGetEl('attachmentStatus');if(st)st.textContent='Chưa chọn ảnh đính kèm.';
+ const ai=dhGetEl('attachInput');if(ai)ai.value='';syncData();if(typeof dhSaveDraft==='function')dhSaveDraft();dhFitToScreen();
+}
+function dhBindCompactSettings(){
+ const ui=dhGetEl('uiLangSelect'),sub=dhGetEl('subLang'),cui=dhGetEl('dhCompactUiLang'),csub=dhGetEl('dhCompactSubLang');
+ if(ui&&cui){cui.innerHTML=ui.innerHTML;cui.value=ui.value;cui.addEventListener('change',()=>{ui.value=cui.value;syncData();dhQueueSave?.()})}
+ if(sub&&csub){csub.innerHTML=sub.innerHTML;csub.value=sub.value;csub.addEventListener('change',()=>{sub.value=csub.value;syncData();dhQueueSave?.()})}
+ dhGetEl('dhCompactGoogleSignIn')?.addEventListener('click',dhGoogleSignIn);
+ dhGetEl('dhCompactGoogleSignOut')?.addEventListener('click',dhGoogleSignOut);
+ dhGetEl('dhCompactDriveSave')?.addEventListener('click',dhUploadCurrentPdfToDrive);
+ dhGetEl('dhCompactDriveLoad')?.addEventListener('click',dhLoadFromDrive);
+ dhInitSharedDriveLink();dhRenderPdfHistory();dhGetEl('dhRefreshLocalHistory')?.addEventListener('click',dhRenderPdfHistory);dhGetEl('dhRefreshDriveHistory')?.addEventListener('click',dhRefreshDriveHistory);
+}
+
+
+function dhHideDirectEditSettings(){
+ const hideIds=['in_congtrinh','in_hangmuc','in_donvithicong','in_hopdong','in_giamdoc','in_phogiamdoc','in_kysu','in_thicongky','in_ngay'];
+ hideIds.forEach(id=>{const el=dhGetEl(id);if(!el)return;const group=el.closest('.form-group');if(group)group.classList.add('dh-direct-edit-hidden')});
+ // hide a row only if every form-group in it is hidden
+ dhGetEl('dhSettingsPanel')?.querySelectorAll('.row').forEach(row=>{const groups=[...row.querySelectorAll(':scope > .form-group')];if(groups.length&&groups.every(g=>g.classList.contains('dh-direct-edit-hidden')))row.classList.add('dh-direct-edit-hidden')});
+}
+function dhOpenAttachmentPicker(){window.dhAttachmentMode='append';dhGetEl('attachInput')?.click()}
+function dhReplaceAttachments(){window.dhAttachmentMode='replace';dhGetEl('attachInput')?.click()}
+
+
+function dhSyncCompactApiToLegacy(){
+    const compactKey=dhGetEl('dhCompactApiKey');
+    const legacyKey=dhGetEl('apiKey');
+    const compactSave=dhGetEl('dhCompactSaveApiKey');
+    const legacySave=dhGetEl('saveApiKey');
+    if(compactKey&&legacyKey&&legacyKey.value!==compactKey.value){ legacyKey.value=compactKey.value; }
+    if(compactSave&&legacySave&&legacySave.checked!==compactSave.checked){ legacySave.checked=compactSave.checked; }
+}
+function dhSyncLegacyApiToCompact(){
+    const compactKey=dhGetEl('dhCompactApiKey');
+    const legacyKey=dhGetEl('apiKey');
+    const compactSave=dhGetEl('dhCompactSaveApiKey');
+    const legacySave=dhGetEl('saveApiKey');
+    if(compactKey&&legacyKey&&compactKey.value!==legacyKey.value){ compactKey.value=legacyKey.value||''; }
+    if(compactSave&&legacySave){ compactSave.checked=!!legacySave.checked; }
+}
+(function(){const old=window.onload;window.onload=function(){if(typeof old==='function')old();dhEnsureReportDate();syncData();dhHideDirectEditSettings();dhMakeEditable();dhBindPanZoom();dhFitToScreen();setTimeout(dhFitToScreen,150);window.addEventListener('resize',()=>setTimeout(dhFitToScreen,80));dhGetEl('btnFitScreen')?.addEventListener('click',dhFitToScreen);dhGetEl('zoomOutBtn')?.addEventListener('click',()=>dhSetScale(dhPreviewScale-.1));dhGetEl('zoomInBtn')?.addEventListener('click',()=>dhSetScale(dhPreviewScale+.1));dhGetEl('btnSettings')?.addEventListener('click',()=>dhOpenPanel('dhSettingsPanel'));dhGetEl('btnCloseSettings')?.addEventListener('click',()=>dhClosePanel('dhSettingsPanel'));dhGetEl('btnExportMenu')?.addEventListener('click',()=>dhOpenPanel('dhExportPanel'));dhGetEl('btnCloseExport')?.addEventListener('click',()=>dhClosePanel('dhExportPanel'));dhGetEl('quickEditClose')?.addEventListener('click',dhCloseQuickEdit);dhGetEl('quickEditCancel')?.addEventListener('click',dhCloseQuickEdit);dhGetEl('quickEditSave')?.addEventListener('click',dhSaveQuickEdit);dhGetEl('btnInlineAttach')?.addEventListener('click',dhOpenAttachmentPicker);dhGetEl('btnInlineReplace')?.addEventListener('click',dhReplaceAttachments);dhGetEl('btnInlineTranslate')?.addEventListener('click',()=>autoTranslateText());dhSyncLegacyApiToCompact();dhGetEl('dhCompactApiKey')?.addEventListener('input',()=>{dhSyncCompactApiToLegacy();dhQueueSave();});dhGetEl('dhCompactSaveApiKey')?.addEventListener('change',()=>{dhSyncCompactApiToLegacy();dhQueueSave();});dhGetEl('apiKey')?.addEventListener('input',dhSyncLegacyApiToCompact);dhGetEl('saveApiKey')?.addEventListener('change',dhSyncLegacyApiToCompact);
+ dhGetEl('logoContainer')?.addEventListener('click',()=>dhGetEl('logoInput')?.click());
+ dhGetEl('docTitleClickZone')?.addEventListener('click',dhOpenDocTypePopup);
+ dhGetEl('dhCloseDocType')?.addEventListener('click',dhCloseDocTypePopup);
+ dhGetEl('dhDocTypePopup')?.querySelectorAll('.dh-doc-type-option').forEach(b=>b.addEventListener('click',()=>dhSelectDocType(b.dataset.type)));
+ dhGetEl('btnToolbarDrive')?.addEventListener('click',dhUploadCurrentPdfToDrive);
+ dhGetEl('btnToolbarPdf')?.addEventListener('click',exportMultiPagePDF);
+ dhGetEl('btnToolbarImage')?.addEventListener('click',exportMultiPagePNG);
+ dhGetEl('btnNewReport')?.addEventListener('click',dhNewReport);
+ dhBindCompactSettings();dhInitGoogle()}}
+)();
+</script>
+
+<script>
+// SiteCam service worker owns this origin; do not register the standalone worker.
+</script>
+
+</body>
+</html>
