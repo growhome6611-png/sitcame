@@ -1049,3 +1049,19 @@ Tích hợp 204 mẫu lỗi gốc và 4 biến thể yêu cầu xử lý/mẫu (
 5. Cập nhật GitHub đầy đủ; hai file mới translation_seed.js, translation_memory.js ở thư mục gốc. Các file sửa index.html, service-worker.js, workspace.js, warning_links.js. Đóng/mở lại PWA khi Vercel triển khai xong. Không xóa dữ liệu trình duyệt. Sao lưu JSON kho dịch riêng; kho chưa nằm trong ZIP sao lưu toàn công trình. Không có gửi định kỳ tự động hoặc AI dịch hàng loạt tự động: người quản lý dùng Excel và dịch bên ngoài, duyệt rồi nhập.
 
 KIỂM THỬ: Node: 1020 mẫu, trùng khớp, số liệu, câu phủ định, dịch ngược mơ hồ, danh sách chờ, lưu bản dịch ghim, nhập đã duyệt, xung đột và Drive hai thiết bị mô phỏng. Chromium: nhập ghi chú, tra cứu, lưu câu chờ, xuất/đọc XLSX bằng JSZip thật, nhập bản dịch và hiển thị mô tả báo cáo. Cú pháp JS/HTML inline đã kiểm tra. Chưa kiểm thử trực tiếp Vercel, Drive thật, API thật và điện thoại; chưa đo hiệu suất camera mới. Không tích hợp mô hình AI chạy trực tiếp trên thiết bị.
+
+
+========================================================================
+README_V6_23_6.txt
+========================================================================
+SITECAM WEB V6.23.6 — GIAO DIỆN KHO BẢN DỊCH
+
+Cập nhật từ V6.23.5. Không đổi camera, báo cáo, định dạng kho dịch V1, dữ liệu ghim hoặc cấu trúc Drive. Cập nhật 3 tệp chạy: index.html, translation_memory.js, service-worker.js. Cập nhật toàn bộ gói nếu bản cũ hơn V6.23.5. Không xóa dữ liệu trình duyệt.
+
+1. Công cụ tuần tra > Hiện trường > Kho bản dịch. Nếu có câu chờ, mở ngay danh sách Chờ dịch. Có thể tìm, phân trang, thu thập lỗi cũ, nhập bản dịch và duyệt từng câu. Bản dịch nháp chưa duyệt không được đưa vào kho và mất khi đóng sau xác nhận.
+2. Tra cứu / sửa: tìm mẫu bằng tiếng Việt hoặc Trung, sửa bản dịch và xác nhận để lưu vào kho bổ sung. Bản sửa ưu tiên cho đúng hướng ngôn ngữ đã chọn. Không tự sửa các bản dịch riêng đã lưu trong ghim; dịch ngược có thể cần sửa riêng nếu đã có bản dịch trực tiếp cho hướng ngược.
+3. Dịch hàng loạt: chọn tối đa 20 câu chờ, mở mục Google API, nhập key, xác nhận gửi câu lỗi tới Google Translation. API có thể tính phí; chỉ gửi khi được phép. Key chỉ giữ trong cửa sổ đang mở, không lưu hoặc đồng bộ. API trả bản nháp, phải kiểm tra rồi Duyệt & lưu từng câu; nếu đóng thì bản nháp không được lưu. Không cần API nếu nhập tay hoặc dùng Excel.
+4. Đồng bộ & tệp: dán link Drive dùng chung và bấm đồng bộ thủ công; Xuất Excel cần dịch, Nhập Excel đã dịch (giữ 4 cột lang/source/translation/approved, YES sau khi duyệt); Sao lưu JSON, Phục hồi JSON (gộp, không xóa kho hiện có). Tệp Drive vẫn SiteCam_Translation.json. Nếu gặp hai bản dịch khác nhau, hiển thị hai lựa chọn và yêu cầu chọn 1/2 hoặc hủy; không tự ghi đè. Cần cập nhật các thiết bị để xử lý xung đột bằng giao diện mới; phiên bản cũ vẫn đọc định dạng nhưng có thể từ chối đồng bộ khi bản dịch xung đột. Chưa có khóa giao dịch liên thiết bị hoặc phân quyền duyệt phía máy chủ; chỉ đồng bộ lần lượt.
+5. Không tự gửi nội dung hoặc tự dịch hàng loạt khi mở camera. Không đưa mô hình AI vào ứng dụng.
+
+KIỂM THỬ: Node (1020 mẫu, câu số liệu/phủ định, tạo bản nháp, duyệt, sửa, hủy/chọn xung đột, cùng ID Drive mô phỏng, không ghi lại khi không đổi, API trả thiếu). Chromium với module riêng và localStorage mô phỏng: danh sách chờ, chọn dịch API mô phỏng, duyệt, sửa mẫu, nhãn nhập tệp rõ ràng. Kiểm tra cú pháp JS và inline. Không kiểm thử API Google thật, Drive thật, Vercel hoặc thiết bị thật; môi trường chặn mở trang thử nghiệm đầy đủ. Không có file 20 câu thực tế của người dùng, không dịch thay các câu đó trong bản phát hành.
