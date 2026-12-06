@@ -5,8 +5,10 @@
  const isQuarter=angle=>Math.abs(normalize(angle))===90;
  // Independent of output quality. Request a portrait 4:3 sensor mode without
  // browser crop/scale where available; all preferences remain optional.
- function liveCameraConstraints(facing,supported={}){
-  const c={width:{ideal:2880},height:{ideal:3840},aspectRatio:{ideal:3/4},facingMode:{ideal:facing}};
+ function liveCameraConstraints(facing,supported={},mode='smooth'){
+  const [width,height]=({smooth:[720,960],balanced:[1080,1440],detail:[2880,3840]})[mode]||[720,960];
+  const c={width:{ideal:width},height:{ideal:height},aspectRatio:{ideal:3/4},facingMode:{ideal:facing}};
+  if(supported.frameRate!==false)c.frameRate={ideal:30};
   if(supported.resizeMode)c.resizeMode={ideal:'none'};
   return c;
  }

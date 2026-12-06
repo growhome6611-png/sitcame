@@ -1,11 +1,12 @@
-const CACHE = 'sitecam-v6.23.0-bridge832';
+const CACHE = 'sitecam-v6.23.1-bridge832';
 const APP_SHELL = [
-  '/', '/index.html', '/manifest.webmanifest',
+  '/', '/index.html', '/manifest.webmanifest', '/photo_geometry.js?v=6231', '/ui_locales.js',
   '/flutter_bridge.css?v=832','/flutter_bridge_core.js?v=832','/flutter_bridge.js?v=832','/quality_core.js?v=832','/quality_dashboard.js?v=832','/history_core.js?v=832','/history_panel.js?v=832',
   '/camera_ui.css','/camera_ui.js','/contractor_stats.js?v=6107','/web_drive_config.js','/drive_photos.js','/drive_photos.js?v=6107',
-  '/review_workflow.js?v=6110','/live_sync.js','/live_sync.js?v=6160','/sync_media.js?v=6160','/sitecam_ops.js?v=6210','/sitewarning_bridge.js?v=6190','/engineer_tasks.js?v=6180','/sitewarning/index.html','/sitewarning/warning_import.js?v=6190','/warning_links.js?v=6200','/construction_daily.js?v=6230','/operations_center.js?v=6230','/workspace.js?v=6230','/desktop_manager.js','/warning_register.js?v=6210','/sitewarning/favicon.svg','/sitewarning/icon-192.png','/sitewarning/icon-512.png','/sync_company.js?v=6160','/team_management.js?v=6170','/company_core.js?v=6150','/company_dashboard.js?v=6160','/patrol_productivity.js?v=6140','/management_core.js?v=6130','/management_dashboard.js?v=6130','/management_extras.js?v=6150','/handover_source.js','/handover_source.css','/handover.js?v=6190','/handover_merge.js?v=6190','/photo_geometry.js','/photo_geometry.js?v=6106','/dxf_viewer.js','/ui_locales.js','/cloud_sync.js',
+  '/review_workflow.js?v=6110','/live_sync.js','/live_sync.js?v=6160','/sync_media.js?v=6160','/sitecam_ops.js?v=6210','/sitewarning_bridge.js?v=6190','/engineer_tasks.js?v=6180','/sitewarning/index.html','/sitewarning/warning_import.js?v=6190','/warning_links.js?v=6200','/construction_daily.js?v=6230','/operations_center.js?v=6231','/workspace.js?v=6230','/desktop_manager.js','/warning_register.js?v=6210','/sitewarning/favicon.svg','/sitewarning/icon-192.png','/sitewarning/icon-512.png','/sync_company.js?v=6160','/team_management.js?v=6170','/company_core.js?v=6150','/company_dashboard.js?v=6160','/patrol_productivity.js?v=6140','/management_core.js?v=6130','/management_dashboard.js?v=6130','/management_extras.js?v=6231','/handover_source.js','/handover_source.css','/handover.js?v=6190','/handover_merge.js?v=6190','/photo_geometry.js','/photo_geometry.js?v=6231','/dxf_viewer.js','/ui_locales.js','/cloud_sync.js',
   '/voice_controls_locales.js','/voice_entry.js','/voice_locales.js',
   '/voice_translator.html','/voice_translator.js','/dong_hui_logo.png',
+  '/sitecam-pdf.mjs?v=6231','/sitecam-pdf-worker.mjs?v=6231','/sitecam-pdf-lib.js?v=6231',
   '/icons/sitecam-192.png','/icons/sitecam-512.png','/icons/apple-touch-icon.png'
 ];
 self.addEventListener('install', event => {
