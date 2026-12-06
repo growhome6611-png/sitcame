@@ -29,5 +29,5 @@ let installPrompt=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;$('desktopInstall').disabled=false;status('SiteCam đã sẵn sàng để cài trên máy tính.')});
 window.addEventListener('appinstalled',()=>{installPrompt=null;$('desktopInstall').textContent='✓ Đã cài SiteCam';$('desktopInstall').disabled=true;status('SiteCam đã được cài trên máy tính.')});
 $('desktopInstall').onclick=async()=>{if(matchMedia('(display-mode: standalone)').matches){status('Bạn đang mở SiteCam ở chế độ ứng dụng.');return}if(installPrompt){installPrompt.prompt();const r=await installPrompt.userChoice;status(r?.outcome==='accepted'?'Đang cài SiteCam…':'Bạn đã đóng hộp thoại cài đặt.');if(r?.outcome==='accepted')installPrompt=null;return}status('Nếu nút cài chưa xuất hiện: Chrome/Edge → biểu tượng Cài ứng dụng ở thanh địa chỉ, hoặc menu ⋮ → Cài đặt SiteCam.');};
-setInterval(syncAccountLabel,1200);syncAccountLabel();
+setInterval(()=>{if(!document.hidden)syncAccountLabel()},5000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncAccountLabel()});syncAccountLabel();
 })();

@@ -1,22 +1,22 @@
-const CACHE = 'sitecam-v6.18.0-bridge832';
+const CACHE = 'sitecam-v6.23.0-bridge832';
 const APP_SHELL = [
   '/', '/index.html', '/manifest.webmanifest',
   '/flutter_bridge.css?v=832','/flutter_bridge_core.js?v=832','/flutter_bridge.js?v=832','/quality_core.js?v=832','/quality_dashboard.js?v=832','/history_core.js?v=832','/history_panel.js?v=832',
   '/camera_ui.css','/camera_ui.js','/contractor_stats.js?v=6107','/web_drive_config.js','/drive_photos.js','/drive_photos.js?v=6107',
-  '/review_workflow.js?v=6110','/live_sync.js','/live_sync.js?v=6160','/sync_media.js?v=6160','/sitecam_ops.js?v=6180','/sitewarning_bridge.js?v=6180','/engineer_tasks.js?v=6180','/sitewarning/index.html','/sitewarning/favicon.svg','/sitewarning/icon-192.png','/sitewarning/icon-512.png','/sync_company.js?v=6160','/team_management.js?v=6170','/company_core.js?v=6150','/company_dashboard.js?v=6160','/patrol_productivity.js?v=6140','/management_core.js?v=6130','/management_dashboard.js?v=6130','/management_extras.js?v=6150','/handover_source.js','/handover_source.css','/handover.js?v=6170','/handover_merge.js?v=6170','/photo_geometry.js','/photo_geometry.js?v=6106','/dxf_viewer.js','/ui_locales.js','/cloud_sync.js',
+  '/review_workflow.js?v=6110','/live_sync.js','/live_sync.js?v=6160','/sync_media.js?v=6160','/sitecam_ops.js?v=6210','/sitewarning_bridge.js?v=6190','/engineer_tasks.js?v=6180','/sitewarning/index.html','/sitewarning/warning_import.js?v=6190','/warning_links.js?v=6200','/construction_daily.js?v=6230','/operations_center.js?v=6230','/workspace.js?v=6230','/desktop_manager.js','/warning_register.js?v=6210','/sitewarning/favicon.svg','/sitewarning/icon-192.png','/sitewarning/icon-512.png','/sync_company.js?v=6160','/team_management.js?v=6170','/company_core.js?v=6150','/company_dashboard.js?v=6160','/patrol_productivity.js?v=6140','/management_core.js?v=6130','/management_dashboard.js?v=6130','/management_extras.js?v=6150','/handover_source.js','/handover_source.css','/handover.js?v=6190','/handover_merge.js?v=6190','/photo_geometry.js','/photo_geometry.js?v=6106','/dxf_viewer.js','/ui_locales.js','/cloud_sync.js',
   '/voice_controls_locales.js','/voice_entry.js','/voice_locales.js',
   '/voice_translator.html','/voice_translator.js','/dong_hui_logo.png',
   '/icons/sitecam-192.png','/icons/sitecam-512.png','/icons/apple-touch-icon.png'
 ];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(async cache => {
-    for (const url of APP_SHELL) {
-      try { await cache.add(url); } catch (_) {}
+    for (let i=0;i<APP_SHELL.length;i+=4) {
+      await Promise.allSettled(APP_SHELL.slice(i,i+4).map(url=>cache.add(url)));
     }
   }).then(()=>self.skipWaiting()));
 });
 self.addEventListener('activate', event => {
-  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));
+  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k=>k!==CACHE&&k.startsWith('sitecam-')).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));
 });
 self.addEventListener('fetch', event => {
   const req = event.request;
