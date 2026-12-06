@@ -2911,10 +2911,14 @@ function drawReportPage(ctx,rows,projectName,pageIndex,pageCount,pictures){
   reportInline(ctx,reportIssueTypeLabel(pin),descX,y+69,descW,30,true,issueTypeColor(pin));
   reportText(ctx,row.description??reportIssueDescription(pin),descX,y+150,descW,reportLayout(pageIndex).descH,{size:REPORT_DESC_SIZE,lineHeight:REPORT_DESC_LINE});
   reportInline(ctx,reportStatusLabel(pin.status),descX,bottom-95,descW,30,true);
-  const detailLines=reportDetailLines(t,pin),cellH=(bottom-y-26)/detailLines.length;
+  // Allocate a larger, independent two-band status cell; preserve the page and photo layout.
+  const detailLines=reportDetailLines(t,pin),weights={contractor:.86,severity:1.04,repeat:.82,found:.9,duration:.9,deadline:.9,status:2.6,completed:.9,engineer:.92};
+  const unit=(bottom-y-26)/detailLines.reduce((sum,line)=>sum+(weights[line[3]]||1),0);
+  let detailY=y+14;
   detailLines.forEach(([label,value,color,kind],i)=>{
-   const yy=y+14+i*cellH;ctx.fillStyle=i%2?'#f5f9fc':'#fff';ctx.fillRect(detailX-5,yy-5,detailW+10,cellH-8);
-   const size=kind==='status'?48:kind==='deadline'?72:kind==='duration'?68:kind==='contractor'||kind==='engineer'?76:kind==='repeat'?112:92;
+   const cellH=unit*(weights[kind]||1),yy=detailY;detailY+=cellH;
+   ctx.fillStyle=i%2?'#f5f9fc':'#fff';ctx.fillRect(detailX-5,yy-5,detailW+10,cellH-8);
+   const size=kind==='duration'?68:kind==='contractor'||kind==='engineer'?76:kind==='repeat'?112:92;
    const valueY=yy+42,valueH=cellH-60;
    reportInline(ctx,label,detailX,yy+5,detailW-(kind==='severity'?44:0),26,true);
    if(kind==='severity'){
@@ -2925,6 +2929,30 @@ function drawReportPage(ctx,rows,projectName,pageIndex,pageCount,pictures){
     reportDetailValue(ctx,severityText,detailX,valueY,detailW,valueH,size,color);
     const badge={shape:severityIndex===3?'triangle':severityIndex===2?'square':'circle',color:severityIndex===3?'#dc2626':severityIndex===2?'#f28c18':'#168b52',opacity:100};
     paintPin(ctx,pin,detailX+detailW-18,yy+40,36,badge);
+   }else if(kind==='status'){
+    const [stateText,timingText]=String(value).split('\n');
+    // Each semantic line has its own fitting region. Bilingual text may wrap
+    // within that region, never into the other line or outside the cell.
+    const gap=16,firstH=Math.floor((valueH-gap)*.48),secondY=valueY+firstH+gap,secondH=valueH-firstH-gap;
+    const stateColor=({open:'#64748b',progress:'#b76b00',review:'#2563a5',closed:'#16804d'})[pin.status]||'#64748b';
+    const drawBand=(text,bandY,bandH,maxSize,ink)=>{
+     const parts=String(text||'—').split(' / '),partGap=parts.length>1?6:0,partH=(bandH-partGap*(parts.length-1))/parts.length;
+     parts.forEach((part,j)=>{
+      // Prefer a single line per language at a readable size. Long translations
+      // may wrap rather than being reduced to an unreadable line.
+      let fit=maxSize;ctx.save();
+      for(;fit>=40;fit--){ctx.font=`700 ${fit}px 'Noto Sans', 'DejaVu Sans', 'Noto Sans CJK SC', sans-serif`;if(ctx.measureText(part).width<=detailW&&Math.ceil(fit*1.18)<=partH)break}
+      ctx.restore();
+      reportDetailValue(ctx,part,detailX,bandY+j*(partH+partGap),detailW,partH,fit>=40?fit:maxSize,ink);
+     });
+    };
+    drawBand(stateText,valueY,firstH,72,stateColor);
+    ctx.fillStyle='#cbd5e1';ctx.fillRect(detailX,valueY+firstH+6,detailW,2);
+    drawBand(timingText,secondY,secondH,82,color);
+   }else if(kind==='deadline'){
+    // Only the printed/display date is shortened; Excel and source retain the year.
+    const shortDate=String(value).replace(/^(\d{2}\/\d{2})\/\d{4}$/,'$1');
+    reportDetailValue(ctx,shortDate,detailX,valueY,detailW,valueH,size,color);
    }else reportDetailValue(ctx,String(value),detailX,valueY,detailW,valueH,size,color);
    ctx.fillStyle=color;ctx.fillRect(detailX,yy+cellH-12,detailW,5);
   });
