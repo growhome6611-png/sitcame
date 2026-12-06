@@ -43,6 +43,15 @@
           "value": "text/javascript; charset=utf-8"
         }
       ]
+    },
+    {
+      "source": "/company.html",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
     }
   ]
 }
