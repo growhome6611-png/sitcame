@@ -110,6 +110,21 @@
       "collectionGroup": "issues",
       "fieldPath": "location",
       "indexes": []
+    },
+    {
+      "collectionGroup": "sitecamV7PushDevices",
+      "fieldPath": "token",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "sitecamV7PushDevices",
+      "fieldPath": "expiresAt",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "sitecamV7PushDevices",
+      "fieldPath": "updatedAt",
+      "indexes": []
     }
   ]
 }

@@ -1,1 +1,1 @@
-{"name":"sitecam-web","version":"7.1.0","private":true,"engines":{"node":"22.x"},"dependencies":{"firebase-admin":"^13.0.0","google-auth-library":"^9.15.1"}}
+{"name":"sitecam-web","version":"7.2.0","private":true,"engines":{"node":"22.x"},"dependencies":{"firebase-admin":"^13.0.0","google-auth-library":"^9.15.1"}}

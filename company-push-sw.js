@@ -1,0 +1,7 @@
+// Dedicated push worker; no camera scripts, no caching, no Firebase SDK at boot.
+const valid=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{1,100}$/.test(x);
+const labels={new:'Có nhiệm vụ mới / 新整改任务',review:'Có yêu cầu nghiệm thu / 待验收',approved:'Có cập nhật nghiệm thu / 验收更新',closed:'Có cập nhật hoàn thành / 整改完成',reject:'Có yêu cầu xử lý lại / 重新整改',reopen:'Có nhiệm vụ mở lại / 重新打开'};
+self.addEventListener('install',e=>e.waitUntil(self.skipWaiting()));
+self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
+self.addEventListener('push',e=>{let d;try{d=e.data.json().data;}catch{return;}if(!d||d.sitecam!=='v7'||!valid(d.projectId)||!valid(d.issueId)||!valid(d.eventId)||!Object.prototype.hasOwnProperty.call(labels,d.event))return;const url='/company.html?project='+encodeURIComponent(d.projectId)+'&issue='+encodeURIComponent(d.issueId);e.waitUntil((async()=>{await self.registration.showNotification('SiteCam', {body:labels[d.event]+' — Mở ứng dụng để xem chi tiết.',icon:'/icons/sitecam-192.png',tag:'sitecam-'+d.eventId,data:{url}});const cs=await self.clients.matchAll({type:'window',includeUncontrolled:true});for(const c of cs){if(new URL(c.url).pathname==='/company.html')c.postMessage({type:'SITECAM_V7_PUSH',eventId:d.eventId});}})());});
+self.addEventListener('notificationclick',e=>{e.notification.close();const url=new URL(e.notification.data?.url||'/company.html',self.location.origin);if(url.origin!==self.location.origin||url.pathname!=='/company.html')return;e.waitUntil(self.clients.openWindow(url.href));});

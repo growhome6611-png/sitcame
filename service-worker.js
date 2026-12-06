@@ -1,4 +1,4 @@
-const CACHE = 'sitecam-v7.1.0-bridge832';
+const CACHE = 'sitecam-v7.2.0-bridge832';
 const APP_SHELL = [
   '/', '/index.html', '/manifest.webmanifest', '/photo_geometry.js?v=6231', '/ui_locales.js',
   '/flutter_bridge.css?v=832','/flutter_bridge_core.js?v=832','/flutter_bridge.js?v=832','/quality_core.js?v=832','/quality_dashboard.js?v=832','/history_core.js?v=832','/history_panel.js?v=832',
@@ -23,7 +23,7 @@ self.addEventListener('fetch', event => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.origin !== location.origin || url.pathname.startsWith('/api/') || /^\/company(?:\.html|_portal\.(?:js|css)|_bridge\.js|_drawing\.js)$/.test(url.pathname)) return;
+  if (url.origin !== location.origin || url.pathname.startsWith('/api/') || /^\/company(?:\.html|_portal\.(?:js|css)|_bridge\.js|_drawing\.js|_push_client\.js|-push-sw\.js)$/.test(url.pathname)) return;
   if (req.mode === 'navigate') {
     event.respondWith(fetch(req).then(res => {
       if(res.ok){const copy=res.clone(); const key=url.pathname==='/'?'/index.html':url.pathname; caches.open(CACHE).then(c=>c.put(key,copy)).catch(()=>{});} return res;
