@@ -2808,7 +2808,7 @@ function renderReviewPanel(pin,draft={}){
  const modeHint=style(line('small','Đang kiểm tra chế độ / 检查中'),'font-size:12px;color:#64748b');info.append(modeHint);
  const auth=window.SiteCamTeam?.setupReview(authArea,pin,who,rerender,{assignment:false,onState:(text,attention)=>{modeHint.textContent=text;advancedTitle.textContent='Cài đặt nâng cao / 高级设置 · '+text;if(attention)advanced.open=true;}});
  if(window.SiteCamTeam)info.append(actionButton('Phân công / 分配',()=>window.SiteCamTeam.assignment(pin,rerender),'#fff','#176384'));
- if(state!=='closed')info.append(actionButton('Gửi lỗi lên cổng V7 / 发布到管理平台',async()=>{if(root.dataset.busy==='1'||!confirm('Chuyển bản nháp lỗi sang cổng quản lý V7? Dữ liệu ghim gốc không thay đổi.'))return;root.dataset.busy='1';try{const bridge=await import('/company_bridge.js?v=7010');await bridge.publish(pin,timing.due)}catch(e){say(e.message,true)}finally{root.dataset.busy='0'}},'#fff','#176384'));
+ if(state!=='closed')info.append(actionButton('Gửi lỗi lên cổng V7 / 发布到管理平台',async()=>{if(root.dataset.busy==='1'||!confirm('Chuyển bản nháp lỗi sang cổng quản lý V7? Dữ liệu ghim gốc không thay đổi.'))return;root.dataset.busy='1';try{const bridge=await import('/company_bridge.js?v=7100');await bridge.publish(pin,timing.due)}catch(e){say(e.message,true)}finally{root.dataset.busy='0'}},'#fff','#176384'));
  if(!auth){modeHint.textContent='Thiếu mô-đun xác thực / 未加载验证模块';advanced.open=true;authArea.append(line('small','Hãy kiểm tra tệp team_management.js và mở lại ứng dụng.'));}
  const buttons=style(document.createElement('div'),'display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px');let busy=false;
  const add=(label,action,background='#176384',color='#fff')=>{const b=actionButton(label,async()=>{
