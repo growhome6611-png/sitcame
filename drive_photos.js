@@ -480,7 +480,20 @@ window.SiteCamSharedDrive={
       <p id="sharedPlanStatus" class="shared-plan-status" role="status" aria-live="polite"></p>
     </div>`;
   const top=document.querySelector('#planDialog .plan-top');
-  top?.after(host);
+  if(!top)return;
+  const trigger=document.createElement('button');
+  trigger.id='sharedPlanTrigger';trigger.type='button';
+  trigger.title=libraryLabel;trigger.setAttribute('aria-label',libraryLabel);
+  trigger.setAttribute('aria-controls',host.id);trigger.setAttribute('aria-expanded','false');
+  trigger.innerHTML=libSvg('library')+'<span aria-hidden="true" style="font-size:10px">▾</span>';
+  top.insertBefore(trigger,top.querySelector('.plan-import-label'));
+  top.after(host);
+  function syncTrigger(){trigger.setAttribute('aria-expanded',String(host.open));}
+  trigger.addEventListener('click',()=>{host.open=!host.open;syncTrigger()});
+  host.addEventListener('toggle',syncTrigger);
+  const plan=top.closest('#planDialog');
+  new MutationObserver(()=>{if(plan.classList.contains('hidden')){host.open=false;syncTrigger()}}).observe(plan,{attributes:true,attributeFilter:['class']});
+  host.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();host.open=false;syncTrigger();trigger.focus({preventScroll:true})}});
 
   const css=document.createElement('style');
   css.textContent=`

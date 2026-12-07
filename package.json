@@ -1,1 +1,16 @@
-{"name":"sitecam-web","version":"7.2.1","private":true,"engines":{"node":"22.x"},"dependencies":{"firebase-admin":"^13.0.0","google-auth-library":"^9.15.1"}}
+{
+  "name": "sitecam-web",
+  "version": "7.2.3",
+  "private": true,
+  "engines": {
+    "node": "22.x"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.0.0",
+    "google-auth-library": "^9.15.1",
+    "jsqr": "1.4.0"
+  },
+  "scripts": {
+    "postinstall": "node -e \"require('fs').copyFileSync(require.resolve('jsqr'),'sitecam-qr-decoder.js')\""
+  }
+}

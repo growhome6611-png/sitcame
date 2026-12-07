@@ -65,6 +65,15 @@
           "value": "/"
         }
       ]
+    },
+    {
+      "source": "/qr_setup.html",
+      "headers": [
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        }
+      ]
     }
   ]
 }

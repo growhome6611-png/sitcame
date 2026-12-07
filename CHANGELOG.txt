@@ -1429,3 +1429,26 @@ CAP NHAT V7.2.1
 - Cap nhat nhanh tu V7.2.0: index.html, workspace.js, service-worker.js. Cap nhat package.json neu muon dong bo so phien ban metadata. README nay giu huong dan V7.2.0 ben duoi.
 - Kiem thu Chromium rieng voi DOM va CSS mat bang, context mo phong, tai workspace.js va sitecam_ops.js that: 320/360/393/768 px, menu doc lap, quay lai, che do, tuy chinh, goi handler dung mot lan, Escape va dong mat bang. Chua kiem thu toan bo app tren Vercel/dien thoai that.
 
+
+
+===== V7.2.1 =====
+CAP NHAT V7.2.1
+- Dua nut bieu tuong luoi 4 o Cong cu tuan tra len thanh tieu de Mat bang & ghim anh, ngay truoc Nhap ban ve.
+- Bo menu mo rong trong vung dieu khien mat bang. Menu mo man hinh rieng, cuon doc doc lap, nut quay lai o dau. Chon cong cu se dong menu truoc khi mo chuc nang; tuy chinh loi tat mo hop thoai rieng.
+- Giu nguyen cac nhom, che do don gian/nang cao, loi tat, handler cu va khoa localStorage. Khong thay doi du lieu, Firebase, FCM, camera hay dong bo Drive.
+- Cap nhat nhanh tu V7.2.0: index.html, workspace.js, service-worker.js. Cap nhat package.json neu muon dong bo so phien ban metadata. README nay giu huong dan V7.2.0 ben duoi.
+- Kiem thu Chromium rieng voi DOM va CSS mat bang, context mo phong, tai workspace.js va sitecam_ops.js that: 320/360/393/768 px, menu doc lap, quay lai, che do, tuy chinh, goi handler dung mot lan, Escape va dong mat bang. Chua kiem thu toan bo app tren Vercel/dien thoai that.
+
+
+==== V7.2.2 ====
+SITECAM WEB V7.2.2 - THANH CONG CU MAT BANG GON
+
+CAP NHAT V7.2.2
+- Thay tieu de Mat bang & ghim anh bang bieu tuong ban do co ghim; van giu ten cho trinh doc man hinh.
+- Dua nut thu vien ban ve Drive len thanh tieu de, truoc Cong cu tuan tra. Bam nut de mo/dong vung nhap link, ket noi, doc thu muc va nhap PDF ben duoi. Vung nay doc lap voi thu gon quan ly cong trinh.
+- Doi cho nut thu gon/mo rong va nut X; X nam ngoai cung ben phai.
+- Khong thay doi quy trinh Drive, camera, Firebase, du lieu hay bao cao.
+- Cap nhat nhanh tu V7.2.1: index.html, drive_photos.js, service-worker.js. package.json chi doi so phien ban.
+- Kiem thu Chromium rieng DOM/CSS va cac script lien quan, 320/360/393/768 px, thu vien Drive gia lap va thao tac menu; chua kiem thu toan bo app, Drive that hay dien thoai.
+
+
