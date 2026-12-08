@@ -1,3 +1,13 @@
+V8.4.0 - Internal Pilot
+- Native SiteWarning notice composer using existing V8 report selection, up to 15 pins, explicit contractor/type confirmation, deadline, basis, instruction, manual signature spaces. Bilingual notice cover plus full evidence appendix, generated on device; notice reference on each appendix footer; Feishu copy draft only.
+- No new Firebase writes, schema, authentication, polling or server changes. Legacy SiteWarning untouched. No shared notice registry, no linked notice records on pins, no auto send or signature. Manual contractor/type selection because V8 pins lack these fields.
+- Chromium fixture tested notice export, confirmation, validation, stale version, output invalidation and no save. Actual Vercel/Firebase/mobile retest required.
+
+V8.3.0 - Internal Pilot
+- On-demand bilingual A4 PDF and PNG/ZIP report for selected authorized pins on current page or drawing, with location crosshair, before/after JPEG, metadata and optional local translation. Long notes continue on additional pages.
+- Server-only pin query, existing authenticated detail API, version check and project-access checks; no extra writes, schema, polling or environment changes. 200 pins per scope / 30 selected per export; local generated download.
+- Chromium fixture tested PDF, PNG, ZIP CRC, pagination, filters, selection, version conflict and cancellation. Real Vercel/Firebase/mobile retest required.
+
 V8.2.0 - Internal Pilot
 - Lazy dedicated live camera inside V8 pin editor; stamped JPEG with project/drawing/page/display name/pin reference/device time and Dong Hui logo, preview/retake/use/download; native camera fallback and unstamped gallery.
 - Same pin data, image thumbnail cap, queue, API and rules as V8.1.0. No new service settings. Camera stream released on exit.
