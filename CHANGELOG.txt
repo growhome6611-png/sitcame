@@ -1,3 +1,7 @@
+V8.6.1 - Internal Pilot
+- Optional FCM web push after committed notification, generic lock-screen text, guarded deep link, per-device opt-in/disable, membership recheck, 30-day expiry, 3 devices per UID. Existing V8.6 Firestore Rules unchanged. New VAPID public key Preview env only.
+- Dedicated worker and V8 manifest; no camera startup changes. Best effort, no retry queue, no live device test. Mock API and worker tests plus V8.6 regression passed.
+
 V8.6.0 - Internal Pilot
 - Project-scoped live notification feed, bell/unread count, compact banner, read filter, enable/disable, reconnect, open current pin by project/drawing/page/id; no Gmail for members. Self events excluded from unread, local UID-specific read state. No polling or media downloads for feed.
 - Atomic minimal metadata event on meaningful save; no duplicate retry, no stale writes. Same project access rules, list limit 20, direct writes denied. Publish updated Firestore Rules manually. 20 recent events per project, up to 20 projects. No backfill, retention cleanup or background FCM yet.
