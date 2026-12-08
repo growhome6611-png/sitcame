@@ -1,3 +1,9 @@
+V8.1.0 - Internal Pilot
+- Compact mobile plan viewer, separate admin panel, fullscreen, collapsible pin list/queue, fit/pinch/pan and long-press capture request, native camera/gallery actions.
+- Admin folder PDF discovery and selected import, existing/revision detection, version validation and immutable IDs. No new environment settings or rules.
+- Remember drawing per UID/project, opportunistic PDF cache; original V8 auth, sync and queue retained.
+- Preview only; UI/API mocked tests, actual devices and services need retest.
+
 SITECAM WEB - LỊCH SỬ CẬP NHẬT CŨ
 Tổng hợp nguyên văn các tệp lịch sử đến V6.10.6; phiên bản mới được trình bày riêng trong README_V6_10_7.txt.
 
