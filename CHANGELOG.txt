@@ -1,3 +1,8 @@
+V8.5.0 - Internal Pilot
+- Lazy read-only dashboard: selected project/current drawing/all authorized projects, status totals, resolution rate, pending age buckets, project/drawing breakdown, date and search filters, list status and ordering, navigation to current pin, manual Feishu summary copy.
+- Reads only on demand; bounded queries reject incomplete scopes, checks existing project access and Firestore Rules, no media reads for dashboard, no writes, no schema/API/Rules changes. Snapshot assembled over multiple reads, not atomic. Age is not deadline overdue. No contractor/type stats until structured fields exist.
+- Node and mocked Chromium UI tests passed. Live Firebase/Vercel/mobile not tested.
+
 V8.4.0 - Internal Pilot
 - Native SiteWarning notice composer using existing V8 report selection, up to 15 pins, explicit contractor/type confirmation, deadline, basis, instruction, manual signature spaces. Bilingual notice cover plus full evidence appendix, generated on device; notice reference on each appendix footer; Feishu copy draft only.
 - No new Firebase writes, schema, authentication, polling or server changes. Legacy SiteWarning untouched. No shared notice registry, no linked notice records on pins, no auto send or signature. Manual contractor/type selection because V8 pins lack these fields.
