@@ -1,7 +1,33 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // All pilot data is accessed through authenticated Vercel API only.
+    function admin() {
+      return request.auth != null && request.auth.token.email_verified == true
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && get(/databases/$(database)/documents/sitecamV8Control/root).data.uid == request.auth.uid
+        && get(/databases/$(database)/documents/sitecamV8Control/root).data.email == request.auth.token.email;
+    }
+    function anonymous() {
+      return request.auth != null && request.auth.token.firebase.sign_in_provider == 'anonymous';
+    }
+    function joined(project) {
+      let p = get(/databases/$(database)/documents/sitecamV8Projects/$(project)).data;
+      let m = get(/databases/$(database)/documents/sitecamV8Projects/$(project)/members/$(request.auth.uid)).data;
+      return m.active == true && m.blocked == false && p.get('locked',false) == false && m.generation == p.get('generation',0);
+    }
+    function allowed(project) { return admin() || (anonymous() && joined(project)); }
+    match /sitecamV8Devices/{uid}/projects/{project} {
+      allow read: if anonymous() && request.auth.uid == uid;
+    }
+    match /sitecamV8Projects/{project} {
+      allow list: if admin();
+      allow get: if allowed(project);
+      match /drawings/{drawing} {
+        allow read: if allowed(project);
+        match /pins/{pin} { allow read: if allowed(project); }
+      }
+    }
+    // No direct writes, no public access to code hashes, member records, media, events or V7.
     match /{document=**} { allow read, write: if false; }
   }
 }
