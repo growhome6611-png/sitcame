@@ -1,3 +1,8 @@
+V8.2.0 - Internal Pilot
+- Lazy dedicated live camera inside V8 pin editor; stamped JPEG with project/drawing/page/display name/pin reference/device time and Dong Hui logo, preview/retake/use/download; native camera fallback and unstamped gallery.
+- Same pin data, image thumbnail cap, queue, API and rules as V8.1.0. No new service settings. Camera stream released on exit.
+- Chromium synthetic stream tests; full navigation blocked by environment, real devices and server integration require retest. Preview only.
+
 V8.1.0 - Internal Pilot
 - Compact mobile plan viewer, separate admin panel, fullscreen, collapsible pin list/queue, fit/pinch/pan and long-press capture request, native camera/gallery actions.
 - Admin folder PDF discovery and selected import, existing/revision detection, version validation and immutable IDs. No new environment settings or rules.
