@@ -22,6 +22,10 @@ service cloud.firestore {
     match /sitecamV8Projects/{project} {
       allow list: if admin();
       allow get: if allowed(project);
+      // V8.6: read-only feed, same project access as drawings.
+      match /notifications/{notification} {
+        allow list: if allowed(project) && request.query.limit <= 20;
+      }
       match /drawings/{drawing} {
         allow read: if allowed(project);
         match /pins/{pin} { allow read: if allowed(project); }

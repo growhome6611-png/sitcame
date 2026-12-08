@@ -1,3 +1,8 @@
+V8.6.0 - Internal Pilot
+- Project-scoped live notification feed, bell/unread count, compact banner, read filter, enable/disable, reconnect, open current pin by project/drawing/page/id; no Gmail for members. Self events excluded from unread, local UID-specific read state. No polling or media downloads for feed.
+- Atomic minimal metadata event on meaningful save; no duplicate retry, no stale writes. Same project access rules, list limit 20, direct writes denied. Publish updated Firestore Rules manually. 20 recent events per project, up to 20 projects. No backfill, retention cleanup or background FCM yet.
+- API and Chromium mock tests passed, dashboard regression passed. Firebase Rules emulator/live Vercel/mobile not tested.
+
 V8.5.0 - Internal Pilot
 - Lazy read-only dashboard: selected project/current drawing/all authorized projects, status totals, resolution rate, pending age buckets, project/drawing breakdown, date and search filters, list status and ordering, navigation to current pin, manual Feishu summary copy.
 - Reads only on demand; bounded queries reject incomplete scopes, checks existing project access and Firestore Rules, no media reads for dashboard, no writes, no schema/API/Rules changes. Snapshot assembled over multiple reads, not atomic. Age is not deadline overdue. No contractor/type stats until structured fields exist.

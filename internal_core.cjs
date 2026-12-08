@@ -10,4 +10,6 @@ function version(old,v){if((old?.version||0)!==v)fail('stale_version',409);}
 function drawingRecord(b,m){const d=drawing.validate({areas:[{id:'shared'}],contractors:[]},{id:id(b.drawingId),name:text(b.name,180,true),areaId:'shared',contractorIds:[],fileId:b.fileId},m);return d;}
 function role(m){if(!m||m.active!==true||!['admin','member'].includes(m.role))fail('member_required',403);return m.role;}
 function admin(m){if(role(m)!=='admin')fail('admin_required',403);}
-module.exports={fail,id,email,text,photo,pin,version,drawingRecord,role,admin};
+// Minimal project feed; written in the same transaction as the pin and audit event.
+function notification(next,old,ctx){const kind=!old?'new':next.state!==old.state?'state':ctx.before||ctx.after?'photo':next.description!==old.description?'edit':null;if(!kind)return null;return {kind,pinId:next.id,drawingId:id(ctx.drawingId),drawingName:String(ctx.drawingName||'').slice(0,180),page:next.page,state:next.state,actorUid:id(ctx.uid),actorName:String(ctx.name||'').slice(0,100),summary:next.description.slice(0,160),at:next.updatedAt,version:next.version};}
+module.exports={notification,fail,id,email,text,photo,pin,version,drawingRecord,role,admin};
