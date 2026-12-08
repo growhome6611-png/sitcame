@@ -1,0 +1,68 @@
+'use strict';
+const crypto=require('node:crypto');
+const c=require('../internal_core.cjs'),d=require('../drawing_core_v7.cjs');
+function config(){const e=process.env;if(!e.SITECAM_V8_WEB_CONFIG||!e.SITECAM_V8_SERVICE_ACCOUNT||!e.SITECAM_V8_ORIGIN||!e.SITECAM_V8_ADMIN)return null;const web=JSON.parse(e.SITECAM_V8_WEB_CONFIG),service=JSON.parse(e.SITECAM_V8_SERVICE_ACCOUNT);if(!web.apiKey||!web.authDomain||!web.appId||web.projectId!==service.project_id||!/^https:\/\/[^/]+$/.test(e.SITECAM_V8_ORIGIN))throw Error('configuration_invalid');if(e.SITECAM_V7_WEB_CONFIG&&JSON.parse(e.SITECAM_V7_WEB_CONFIG).projectId===web.projectId)throw Error('use_separate_pilot');return {web:Object.fromEntries(['apiKey','authDomain','projectId','appId','messagingSenderId'].filter(k=>typeof web[k]==='string').map(k=>[k,web[k]])),service,origin:e.SITECAM_V8_ORIGIN,admin:c.email(e.SITECAM_V8_ADMIN)};}
+function deps(cfg){const a=require('firebase-admin/app');const app=a.getApps().find(x=>x.name==='sitecam-v8-'+cfg.web.projectId)||a.initializeApp({credential:a.cert(cfg.service)},'sitecam-v8-'+cfg.web.projectId);return {auth:require('firebase-admin/auth').getAuth(app),db:require('firebase-admin/firestore').getFirestore(app),drive:require('../drawing_drive_v7.cjs')};}
+function makeHandler(getConfig=config,getDeps=deps){return async(req,res)=>{res.setHeader('Cache-Control','no-store, private');res.setHeader('X-Content-Type-Options','nosniff');const reply=(n,v)=>res.status(n).json(v);try{const cfg=getConfig();if(req.method==='GET')return reply(200,{configured:!!cfg,...(cfg?{config:cfg.web}:{})});if(!cfg)c.fail('not_configured',503);if(req.method!=='POST'||req.headers.origin!==cfg.origin)c.fail('origin_forbidden',403);let b=req.body;if(typeof b==='string')b=JSON.parse(b);if(!b||typeof b!=='object'||JSON.stringify(b).length>160000)c.fail('invalid_body');const token=String(req.headers.authorization||'');if(!/^Bearer [A-Za-z0-9._-]{20,10000}$/.test(token))c.fail('login_required',401);const {auth,db,drive}=getDeps(cfg);let claims;try{claims=await auth.verifyIdToken(token.slice(7),true)}catch{c.fail('invalid_login',401)}const google=claims.email_verified===true&&claims.firebase?.sign_in_provider==='google.com';
+const isAdmin=google&&String(claims.email).toLowerCase()===cfg.admin;
+const anon=claims.firebase?.sign_in_provider==='anonymous';
+if(!isAdmin&&!anon)c.fail('member_required',403);
+const uid=c.id(claims.uid),actor=isAdmin?cfg.admin:uid,role=isAdmin?'admin':'member';
+const root=db.collection('sitecamV8Control').doc('root');
+const mine=db.collection('sitecamV8Devices').doc(uid).collection('projects');
+const projects=db.collection('sitecamV8Projects'),codes=db.collection('sitecamV8Codes'),secrets=db.collection('sitecamV8CodeSettings');
+const at=new Date().toISOString(),now=Date.now();
+const hash=v=>crypto.createHash('sha256').update(v).digest('hex');
+const requireAdmin=()=>{if(!isAdmin)c.fail('admin_required',403);};
+if(b.op==='session'){
+ if(isAdmin)await db.runTransaction(async t=>{const s=await t.get(root);if(s.data()?.uid!==uid||s.data()?.email!==cfg.admin)t.set(root,{uid,email:cfg.admin});});
+ return reply(200,{uid,role,email:isAdmin?cfg.admin:''});
+}
+if(b.op==='join'){
+ if(!anon)c.fail('anonymous_required',403);
+ // Failed attempts must commit before the code is checked. Limit per Firebase UID.
+ const rate=db.collection('sitecamV8JoinRate').doc(uid);
+ const permitted=await db.runTransaction(async t=>{const old=(await t.get(rate)).data()||{};const fresh=now-(old.start||0)>=600000;const count=fresh?0:old.count||0;if(count>=10)return false;t.set(rate,{start:fresh?now:old.start,count:count+1});return true;});
+ if(!permitted)c.fail('join_rate',429);
+ const name=c.text(b.name,100,true),code=String(b.code||'').trim().toUpperCase();if(!/^SC-[A-F0-9]{32}$/.test(code))c.fail('invalid_code',403);
+ const result=await db.runTransaction(async t=>{
+  const ref=codes.doc(hash(code)),entry=(await t.get(ref)).data();if(!entry||entry.expiresAt&&entry.expiresAt<=now)c.fail('invalid_code',403);
+  const pr=projects.doc(c.id(entry.projectId)),mr=pr.collection('members').doc(uid),ur=mine.doc(pr.id);
+  const [ps,ms,ss]=await Promise.all([t.get(pr),t.get(mr),t.get(secrets.doc(pr.id))]);const proj=ps.data(),old=ms.data();
+  if(!proj||proj.locked===true||ss.data()?.hash!==ref.id)c.fail('invalid_code',403);
+  if(old?.blocked===true)c.fail('member_blocked',403);
+  const rec={uid,id:pr.id,name,projectName:proj.name,active:true,blocked:false,generation:proj.generation||0,joinedAt:old?.joinedAt||at,updatedAt:at};
+  t.set(mr,rec);t.set(ur,rec);return {projectId:pr.id,name:proj.name};
+ });return reply(200,result);
+}
+const pr=projects.doc(c.id(b.projectId)),mr=pr.collection('members').doc(uid);
+async function access(t=null){const get=r=>t?t.get(r):r.get();const ps=await get(pr),proj=ps.data();if(!proj)c.fail('not_found',404);if(isAdmin)return {proj,name:cfg.admin};const m=(await get(mr)).data();if(proj.locked===true||!m||m.active!==true||m.blocked===true||m.generation!==(proj.generation||0))c.fail('project_forbidden',403);return {proj,name:m.name};}
+async function txn(fn){return db.runTransaction(async t=>{const a=await access(t);return fn(t,a);});}
+if(b.op==='projectCreate'){requireAdmin();await db.runTransaction(async t=>{if((await t.get(pr)).exists)c.fail('id_used',409);t.set(pr,{id:pr.id,name:c.text(b.name,180,true),locked:false,generation:0,createdAt:at,createdBy:actor});});return reply(200,{ok:true});}
+if(b.op==='codeRotate'||b.op==='codeDelete'||b.op==='projectLock'){
+ requireAdmin();const sr=secrets.doc(pr.id),newCode='SC-'+crypto.randomBytes(16).toString('hex').toUpperCase();
+ const result=await txn(async(t,{proj})=>{
+  const old=(await t.get(sr)).data(),gen=proj.generation||0;
+  if(b.op==='projectLock'){if(typeof b.locked!=='boolean')c.fail('invalid_lock');t.set(pr,{...proj,locked:b.locked});return {ok:true};}
+  if(typeof b.reset!=='boolean')c.fail('invalid_reset');
+  let expiresAt=0;if(b.op==='codeRotate'){if(![0,1,7,30,90].includes(b.days))c.fail('invalid_expiry');expiresAt=b.days?now+b.days*86400000:0;}
+  if(old?.hash)t.delete(codes.doc(old.hash));
+  if(b.op==='codeRotate'){const h=hash(newCode);t.set(codes.doc(h),{projectId:pr.id,expiresAt});t.set(sr,{hash:h,expiresAt,updatedAt:at});}else t.delete(sr);
+  if(b.reset)t.set(pr,{...proj,generation:gen+1});
+  return b.op==='codeRotate'?{code:newCode,expiresAt}:{ok:true};
+ });return reply(200,result);
+}
+if(b.op==='codeInfo'){requireAdmin();await access();const s=(await secrets.doc(pr.id).get()).data();return reply(200,{active:!!s&&(!s.expiresAt||s.expiresAt>now),expiresAt:s?.expiresAt||0});}
+if(b.op==='members'){requireAdmin();const {proj}=await access();const s=await pr.collection('members').limit(301).get();return reply(200,{members:s.docs.slice(0,300).map(x=>({...x.data(),valid:x.data().active===true&&x.data().generation===(proj.generation||0)&&proj.locked!==true})),limited:s.size>300});}
+if(b.op==='memberSave'){requireAdmin();const target=c.id(b.uid);if(typeof b.active!=='boolean')c.fail('invalid_member');await txn(async(t,{proj})=>{const m=pr.collection('members').doc(target),u=db.collection('sitecamV8Devices').doc(target).collection('projects').doc(pr.id),old=(await t.get(m)).data();if(!old)c.fail('not_found',404);const rec={...old,active:b.active,blocked:!b.active,generation:b.active?(proj.generation||0):old.generation,updatedAt:at};t.set(m,rec);t.set(u,rec);});return reply(200,{ok:true});}
+if(b.op==='projectAccess'){const a=await access();return reply(200,{name:a.name,project:a.proj});}
+const a=await access();
+if(b.op==='folderList'){requireAdmin();if(!/^[A-Za-z0-9_-]{10,150}$/.test(b.folderId||''))c.fail('invalid_folder');const list=await drive.listFolder(b.folderId);const registered=await db.collection('sitecamV8DrawingFiles').where('projectId','==',pr.id).get();const old=registered.docs.map(x=>x.data());const rows=list.files.map(f=>{const name=String(f.name||'PDF').slice(0,180),drawingId='drive_'+hash(JSON.stringify([f.id,f.version,f.md5Checksum])).slice(0,48);let status='new';try{c.drawingRecord({drawingId,name,fileId:f.id},f);}catch{status='invalid';}if(status!=='invalid'){const same=old.filter(x=>x.fileId===f.id);if(same.some(x=>x.driveVersion===f.version&&x.md5===f.md5Checksum))status='existing';else if(same.length)status='revision';}return {name,fileId:f.id,drawingId,status,version:f.version||'',md5:f.md5Checksum||''};});return reply(200,{files:rows,truncated:list.truncated});}
+const dr=pr.collection('drawings').doc(c.id(b.drawingId));const secret=db.collection('sitecamV8DrawingFiles').doc(pr.id.length+'_'+pr.id+dr.id);
+if(b.op==='drawingRegister'){requireAdmin();if(!/^[a-zA-Z0-9_-]{10,150}$/.test(b.fileId||''))c.fail('invalid_drawing');const rec=c.drawingRecord(b,await drive.meta(b.fileId));if(b.expectedVersion!==undefined&&(rec.driveVersion!==b.expectedVersion||rec.md5!==b.expectedMd5))c.fail('drawing_changed',409);await txn(async t=>{const [p,r,s]=await Promise.all([t.get(pr),t.get(dr),t.get(secret)]);if(!p.exists)c.fail('not_found',404);if(r.exists||s.exists)c.fail('id_used',409);t.set(dr,{id:dr.id,name:rec.name,size:rec.size,active:true,createdAt:at});t.set(secret,{...rec,projectId:pr.id,drawingId:dr.id});});return reply(200,{ok:true});}
+const ds=await dr.get();if(!ds.exists||ds.data().active!==true)c.fail('not_found',404);
+if(b.op==='drawingChunk'){const s=(await secret.get()).data();if(!s||s.projectId!==pr.id||s.drawingId!==dr.id)c.fail('not_found',404);const end=d.offset(s,b.offset);d.checkMeta(s,await drive.meta(s.fileId));const buf=await drive.bytes(s,b.offset,end);d.checkMeta(s,await drive.meta(s.fileId));if(buf.length!==end-b.offset+1)c.fail('drawing_range_error',503);await access();return reply(200,{data:buf.toString('base64'),offset:b.offset});}
+const pin=dr.collection('pins').doc(c.id(b.pinId)),media=dr.collection('media').doc(pin.id);if(b.op==='detail'){const [p,m]=await Promise.all([pin.get(),media.get()]);if(!p.exists)c.fail('not_found',404);await access();return reply(200,{pin:p.data(),media:m.data()||{}});}
+if(b.op==='save'){const event=pin.collection('events').doc(c.id(b.operationId)),before=c.photo(b.before),after=c.photo(b.after);const result=await txn(async (t,grant)=>{const [draw,p,m,ev]=await Promise.all([t.get(dr),t.get(pin),t.get(media),t.get(event)]);if(!draw.exists||draw.data().active!==true)c.fail('not_found',404);if(ev.exists){if(ev.data().by!==actor)c.fail('operation_used',409);return {duplicate:true,pin:p.data()};}const old=p.data();c.version(old,b.version);const next=c.pin(b,old,grant.name,at),pics=m.data()||{};if(before)pics.before=before;if(after)pics.after=after;next.updatedById=actor;next.createdById=old?.createdById||actor;next.hasBefore=!!pics.before;next.hasAfter=!!pics.after;t.set(pin,next);if(before||after)t.set(media,pics);t.set(event,{by:actor,name:grant.name,at,version:next.version,previous:old||null,next});return {pin:next};});return reply(200,result);}
+c.fail('unknown_action');}catch(e){return reply(e.status||500,{error:e.status?e.message:'server_error'});}};}
+module.exports=makeHandler();module.exports.makeHandler=makeHandler;
