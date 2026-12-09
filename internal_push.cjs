@@ -1,24 +1,26 @@
 'use strict';
 const crypto=require('node:crypto'),c=require('./internal_core.cjs');
+const contractor=require('./internal_contractor.cjs');
 const TTL=30*86400000, MAX=3, LIMIT=300;
 const validToken=x=>typeof x==='string'&&/^[A-Za-z0-9_:\-.]{20,4096}$/.test(x);
 const tokenId=x=>crypto.createHash('sha256').update(x).digest('hex');
 const enabled=cfg=>typeof cfg.vapidKey==='string'&&/^[A-Za-z0-9_-]{87}$/.test(cfg.vapidKey);
-const eligible=(m,p)=>!!m&&m.active===true&&m.blocked===false&&p.locked!==true&&m.generation===(p.generation||0);
+const eligible=(m,p)=>!!m&&m.active===true&&m.blocked===false&&p.locked!==true&&p.archived!==true&&m.generation===(p.generation||0);
 async function register(db,identity,b,now=Date.now()){
  if(!validToken(b.token))c.fail('invalid_push_token');
  const col=db.collection('sitecamV8PushDevices'),ref=col.doc(tokenId(b.token)),projects=db.collection('sitecamV8Projects');
+ const portal=b.portal===true;if(portal&&identity.admin)c.fail('member_required',403);
  const ids=identity.admin?[]:Array.isArray(b.projects)?[...new Set(b.projects.map(c.id))]:[];
  if(ids.length>20||(!identity.admin&&!ids.length))c.fail('push_projects_required');
  return db.runTransaction(async t=>{
   const own=await t.get(col.where('uid','==',identity.uid).limit(MAX+1));
   if(own.size>MAX)c.fail('push_device_limit',409);
   await t.get(ref);
-  if(!identity.admin){for(const p of ids){const pr=projects.doc(p);const [ps,ms]=await Promise.all([t.get(pr),t.get(pr.collection('members').doc(identity.uid))]);if(!ps.exists||!eligible(ms.data(),ps.data()))c.fail('project_forbidden',403);}}
+  if(!identity.admin){for(const p of ids){const pr=projects.doc(p);const [ps,ms]=await Promise.all([t.get(pr),t.get(pr.collection('members').doc(identity.uid))]);if(!ps.exists||!(portal?contractor.grantValid(ps.data(),ms.data()):eligible(ms.data(),ps.data())))c.fail('project_forbidden',403);}}
   const others=own.docs.filter(d=>d.id!==ref.id).sort((a,b)=>(b.data().updatedAt||0)-(a.data().updatedAt||0));
   for(const d of others.slice(MAX-1))t.delete(d.ref||col.doc(d.id));
   // Same browser registration can move to a newly authenticated account; old owner cannot delete it.
-  t.set(ref,{uid:identity.uid,admin:identity.admin,token:b.token,projects:ids,expiresAt:now+TTL,updatedAt:now});
+  t.set(ref,{uid:identity.uid,admin:identity.admin,portal,token:b.token,projects:ids,expiresAt:now+TTL,updatedAt:now});
   return {registered:true,expiresAt:now+TTL,projects:ids};
  });
 }
@@ -31,14 +33,24 @@ async function deliver(db,messaging,cfg,projectId,n,eventId,now=Date.now()){
   if(!ps.exists)return {state:'no_project'};
   // Fail closed if pilot cap exceeded; no silent partial recipient list.
   if(subs.size>LIMIT)return {state:'limit'};
-  const p=ps.data(),admin=root.data(),adminSubs=admin?.email===cfg.admin&&admin.uid?await col.where('uid','==',admin.uid).limit(MAX+1).get():null;
+  const p=ps.data();if(p.archived===true||p.locked===true)return {state:'disabled'};const admin=root.data(),adminSubs=admin?.email===cfg.admin&&admin.uid?await col.where('uid','==',admin.uid).limit(MAX+1).get():null;
   const candidates=[...subs.docs,...(adminSubs?.docs||[])].map(s=>s.data()).filter(v=>v.uid!==n.actorUid&&v.expiresAt>now&&validToken(v.token));
   const members=[...new Set(candidates.filter(v=>!v.admin).map(v=>v.uid))];
-  const grants=new Map();if(p.locked!==true&&members.length){for(let i=0;i<members.length;i+=50){const batch=members.slice(i,i+50);const docs=await db.getAll(...batch.map(u=>pr.collection('members').doc(u)));docs.forEach((s,j)=>grants.set(batch[j],eligible(s.data(),p)));}}
-  const tokens=[...new Set(candidates.filter(v=>v.admin?admin?.email===cfg.admin&&v.uid===admin.uid:grants.get(v.uid)===true).map(v=>v.token))];
-  if(!tokens.length)return {state:'no_devices'};
-  const out=await messaging.sendEachForMulticast({tokens,data:{sitecam:'v8',p:projectId,d:n.drawingId,pin:n.pinId,page:String(n.page),eventId},webpush:{headers:{TTL:'300'}}});
-  return {state:out.failureCount?'partial':'accepted',accepted:out.successCount,failed:out.failureCount};
+  const grants=new Map();if(p.locked!==true&&members.length){for(let i=0;i<members.length;i+=50){const batch=members.slice(i,i+50);const docs=await db.getAll(...batch.map(u=>pr.collection('members').doc(u)));docs.forEach((s,j)=>grants.set(batch[j],s.data()));}}
+  const tokens=[...new Set(candidates.filter(v=>v.portal!==true&&(v.admin?admin?.email===cfg.admin&&v.uid===admin.uid:eligible(grants.get(v.uid),p))).map(v=>v.token))];
+  // Contractors must match the current issue assignment, not an untrusted request or stale notification.
+  let portalTokens=[];
+  if(candidates.some(v=>v.portal===true)){
+   const dr=pr.collection('drawings').doc(n.drawingId),[ds,pi]=await Promise.all([dr.get(),dr.collection('pins').doc(n.pinId).get()]);
+   const pin=pi.data();if(ds.data()?.active===true&&ds.data()?.archived!==true&&pin&&pin.version===n.version){
+    portalTokens=[...new Set(candidates.filter(v=>v.portal===true&&!v.admin&&contractor.grantValid(p,grants.get(v.uid))&&contractor.allowedPin(pin,grants.get(v.uid))).map(v=>v.token))];
+   }
+  }
+  if(!tokens.length&&!portalTokens.length)return {state:'no_devices'};
+  const send=async(list,audience)=>list.length?messaging.sendEachForMulticast({tokens:list,data:{sitecam:'v8',p:projectId,d:n.drawingId,pin:n.pinId,page:String(n.page),eventId,...(audience?{audience}: {})},webpush:{headers:{TTL:'300'}}}):{successCount:0,failureCount:0};
+  const results=await Promise.allSettled([send(tokens,''),send(portalTokens,'contractor')]);
+  const accepted=results.reduce((a,r)=>a+(r.status==='fulfilled'?r.value.successCount:0),0),failed=results.reduce((a,r,i)=>a+(r.status==='fulfilled'?r.value.failureCount:(i?portalTokens:tokens).length),0);
+  return {state:failed?'partial':'accepted',accepted,failed};
  }catch{return {state:'failed'};}
 }
 module.exports={enabled,register,unregister,deliver,eligible,validToken};
