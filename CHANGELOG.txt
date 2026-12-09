@@ -1685,3 +1685,5 @@ V8.0.1 INTERNAL PILOT: anonymous project access codes, rotation/expiry/reset, pe
 V9.0 RC6: shared SiteWarning notice links and pin audit history, owner-checked retry, Drive references. See README_V9_0_RC6.txt.
 
 V9.0 RC8.1: API cold-start CJS compatibility, explicit HTTP failure handling, retry, cache version; no schema changes.
+
+V9.0 RC8.4: shared original stamp renderer for Firebase pin photos, restored settings, upper-right pin number, standalone camera bridge. See README_V9_0_RC84.txt.
