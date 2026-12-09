@@ -33,6 +33,7 @@
  back.onclick=hide;warning.onclick=openWarning;cancel.onclick=()=>{if(capture)finish(capture,null);};
  window.SiteCamClassicShell={
   open:show,close:hide,
+ async syncWarning(w,source,record){if(!window.SiteCamWarning?.owns(w)||!frame?.contentWindow?.SiteCamNoticeSync)throw Error("Mở mặt bằng SiteCam và đăng nhập trước khi đồng bộ.");return frame.contentWindow.SiteCamNoticeSync(source,record);},
   switchFromPlan(w,view){if(!owns(w)||capture)return false;if(view==='camera'){hide();return true;}if(view==='warning')return openWarning();return false;},
   async requestWarningDraft(w,data,valid){if(!owns(w)||sheet.hidden||capture||typeof valid!=='function'||!valid()||!window.SiteCamWarning?.openDraft)return false;return window.SiteCamWarning.openDraft(data,valid);},
   requestPinCamera(w,c){if(!owns(w)||sheet.hidden||capture||!c?.meta||typeof c.valid!=='function'||typeof c.accept!=='function'||!c.valid())return false;

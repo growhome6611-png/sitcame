@@ -1673,3 +1673,5 @@ Cau hinh Production (va Preview chi neu dung domain tuong ung). Redeploy. Test /
 - Cap nhat tu V7.0.0: api/company.js, company_core_v7.cjs, company_portal.js, company_bridge.js, company.html, index.html, service-worker.js, package.json; them firebase.json va firestore.indexes.json o thu muc goc. Khuyen dung toan bo ZIP. Khong xoa du lieu V6/Drive.
 
 V8.0.1 INTERNAL PILOT: anonymous project access codes, rotation/expiry/reset, per-project device membership and lock, scoped realtime reads and transactional API, QR/link invite, PDF batch cache. Existing camera and V7 retained; 61 mock API checks. See README_V8_0_1.txt.
+
+V9.0 RC6: shared SiteWarning notice links and pin audit history, owner-checked retry, Drive references. See README_V9_0_RC6.txt.
