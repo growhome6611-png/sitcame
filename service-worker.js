@@ -1,4 +1,4 @@
-const CACHE = 'sitecam-v9.0.0-rc.8.1-classic-bridge834';
+const CACHE = 'sitecam-v9.0.0-rc.8.5-save-hotfix';
 const APP_SHELL = [
   '/', '/index.html', '/internal_classic_shell.js?v=9084', '/manifest.webmanifest', '/photo_geometry.js?v=6231', '/ui_locales.js',
   '/flutter_bridge.css?v=832','/flutter_bridge_core.js?v=832','/flutter_bridge.js?v=832','/quality_core.js?v=832','/quality_dashboard.js?v=832','/history_core.js?v=832','/history_panel.js?v=832',

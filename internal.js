@@ -4,12 +4,13 @@ import {readApiResponse,startupMessage} from '/internal_api_response.mjs?v=9081'
 let historyCursor=null,historyRun=0;
 import * as Assignment from '/internal_assignment.mjs?v=9070';
 import * as Mg from '/internal_management.mjs?v=9060';
-import * as Offline from '/internal_offline.js?v=9060';
+import * as Offline from '/internal_offline.js?v=9085';
 import * as Push from '/internal_push_client.js?v=9080';
 import {mountNotifications,LIMIT as NOTICE_LIMIT} from '/internal_notifications.js?v=8600';
 import {thumbnail} from './company_bridge.js?v=7100';
 const $=id=>document.getElementById(id),say=t=>$('notice').textContent=t,uid=()=>crypto.randomUUID();
 const verifiedPages=new Set();
+let saveAttempt=null;
 let pendingRows=[],queueReady=false,queueRun=0,retryTimer=0,retryDelay=5000,saveBusy=false,lastAccess=null,marksCache=false,markSignature='',recoverBoot=null;
 let pushApp,pushKey="",pushJump=Push.parseLink(location.search),pushBusy=false;
 let auth,A,F,db,user,session,epoch=0,project='',drawing='',catalog=[],pdf=null,loading=null,renderTask=null,page=1,zoom=1,marks=[],draft=null,placing=false,stopProjects,stopDrawings,stopPins,stopMember,stopProject,loadEpoch=0,renderEpoch=0,flushing=false,renderBusy=false;
@@ -17,9 +18,9 @@ const labels={server_module_error:'Máy chủ không nạp được mô-đun Sit
 const work=fn=>async e=>{const btn=e?.currentTarget;if(btn?.tagName==='BUTTON')btn.disabled=true;try{await fn(e)}catch(err){say(labels[err.message]||startupMessage(err)||err.message||String(err))}finally{if(btn?.tagName==='BUTTON')btn.disabled=false}};
 function clearPdf(){clearPinMedia();hideQuick();resetPinFilter();$('clearPinFilter').hidden=true;lastRaster=null;markSignature='';marksCache=false;closeReport();renderBusy=false;clearTimeout(resizeTimer);loadEpoch++;renderEpoch++;stopPins?.();stopPins=null;renderTask?.cancel();renderTask=null;const old=loading||pdf;loading=null;pdf=null;old?.destroy?.().catch(()=>{});marks=[];$('marks').replaceChildren();$('pins').replaceChildren();$('canvas').width=1;$('canvas').height=1;$('page').textContent='–';$('count').textContent='';$('duePage').textContent='';$('sync').textContent='';setPlacing(false);resetSurface();closeEditor();}
 const classicNote=createClassicNote({editor:$('editor'),byId:$,dayVN:Mg.dayVN,deadlineFrom:Assignment.deadlineFrom,refreshDue:refreshDueEditor,notice:$('notice')});
-function closeEditor(){classicNote.unmount();resetPinHistory();hideQuick();$('editor').classList.remove('quick-note-mode');$('legacyInfo').hidden=true;$('legacyText').textContent='';cameraRequest++;closeSharedPinCamera();cameraModule?.closeCamera();nativeStampPending=false;nativeTarget=null;$('save').disabled=false;draft=null;$('editor').hidden=true;for(const id of ['before','after']){for(const k of [id,id+'Pick'])$(k).value='';$(id+'File').textContent='';selectedPhotos[id]=null;}for(const id of ['beforePreview','afterPreview']){$(id).hidden=true;$(id).removeAttribute('src')}}
+function closeEditor(){saveAttempt=null;saveFeedback('');classicNote.unmount();resetPinHistory();hideQuick();$('editor').classList.remove('quick-note-mode');$('legacyInfo').hidden=true;$('legacyText').textContent='';cameraRequest++;closeSharedPinCamera();cameraModule?.closeCamera();nativeStampPending=false;nativeTarget=null;$('save').disabled=false;draft=null;$('editor').hidden=true;for(const id of ['before','after']){for(const k of [id,id+'Pick'])$(k).value='';$(id+'File').textContent='';selectedPhotos[id]=null;}for(const id of ['beforePreview','afterPreview']){$(id).hidden=true;$(id).removeAttribute('src')}}
 function teardown(){resetDirectory();clearTimeout(retryTimer);retryTimer=0;retryDelay=5000;pendingRows=[];queueReady=false;queueRun++;lastAccess=null;verifiedPages.clear();closeMigration();notifications.reset();closeDashboard();dashboardJump=null;stopProjects?.();stopDrawings?.();stopMember?.();stopProject?.();stopProjects=stopDrawings=stopMember=stopProject=null;resetInvite();clearPdf();session=null;refreshPushUI();project=drawing='';catalog=[];$('body').hidden=true;$('admin').hidden=true;$('admin').open=false;$('adminToggle').hidden=true;$('joinToggle').hidden=true;$('joinPanel').hidden=true;document.body.classList.remove('plan-full');$('members').textContent='';$('who').textContent='';}
-async function api(op,b={}){const who=user,e=epoch;if(!who)throw Error('login_required');const token=await who.getIdToken();const r=await fetch('/api/internal',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({...b,op}),signal:AbortSignal.timeout(45000)});const j=await readApiResponse(r);if(who!==user||e!==epoch)throw Error('Phiên đăng nhập đã thay đổi.');if(!r.ok)throw Error(j.error||'HTTP '+r.status);return j;}
+async function api(op,b={}){const who=user,e=epoch;if(!who)throw Error('login_required');const token=await bootDeadline(who.getIdToken(),'Kết nối đăng nhập quá thời gian. Thử lại.',12000);const r=await fetch('/api/internal',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({...b,op}),signal:AbortSignal.timeout(45000)});const j=await readApiResponse(r);if(who!==user||e!==epoch)throw Error('Phiên đăng nhập đã thay đổi.');if(!r.ok)throw Error(j.error||'HTTP '+r.status);return j;}
 function options(node,items,selected,placeholder){node.replaceChildren();const add=(v,t)=>{const o=document.createElement('option');o.value=v;o.textContent=t;node.append(o)};add('',placeholder);items.forEach(x=>add(x.id,x.name));node.value=items.some(x=>x.id===selected)?selected:'';}
 function listenerError(e){epoch++;teardown();say('Mất quyền hoặc lỗi kết nối dữ liệu: '+e.message+'. Đăng nhập lại để thử.');}
 function resetInvite(){clearFolder(); $('invite').hidden=true;$('issuedCode').value=$('issuedLink').value='';$('joinQR').hidden=true;$('codeStatus').textContent='';$('members').replaceChildren();}
@@ -97,7 +98,52 @@ function renderQueue(){if(!session)return;const q=pendingRows,holder=$('queue');
 async function queueStatus(){if(!session)return;const e=epoch,owner=queueOwner(),run=++queueRun;try{await Offline.migrate(owner,queueKey());const rows=await Offline.list(owner);if(e!==epoch||run!==queueRun)return;queueReady=true;refreshQueueRows(rows);}catch(err){if(e!==epoch||run!==queueRun)return;queueReady=false;$('queue').textContent='Không đọc được kho bản nháp: '+err.message+'. Dữ liệu cũ chưa bị xóa.';say('Kho bản nháp chưa sẵn sàng. Không đóng trang hoặc xóa dữ liệu.');}}
 function scheduleRetry(){clearTimeout(retryTimer);retryTimer=0;if(!session||!navigator.onLine||document.hidden)return;retryTimer=setTimeout(()=>{retryTimer=0;flush()},retryDelay);retryDelay=Math.min(120000,retryDelay*2);}
 async function flush(){if(flushing||!session||!navigator.onLine)return;clearTimeout(retryTimer);retryTimer=0;flushing=true;const owner=queueOwner(),e=epoch;try{await Offline.lock(owner,async()=>{if(e!==epoch||!session)return;await Offline.migrate(owner,queueKey());for(const item of await Offline.list(owner)){if(e!==epoch||!session||!navigator.onLine)break;if(item.conflict||item.blocked)continue;try{const saved=await api('save',item);if(e!==epoch)break;await Offline.remove(owner,item.operationId);if(item.projectId===project&&item.drawingId===drawing&&item.page===page&&saved.pin?.id===item.pinId){const old=marks.find(x=>x.id===saved.pin.id);if(!old||Number(old.version)<=Number(saved.pin.version)){marks=marks.filter(x=>x.id!==saved.pin.id).concat(saved.pin);}}bus?.postMessage('change');retryDelay=5000;say('Đã lưu lên máy chủ.'+(['failed','partial','limit'].includes(saved.push)?' Một số thông báo đẩy chưa gửi được.':''));}catch(err){if(e!==epoch)break;if(['stale_version','project_forbidden','not_found','member_blocked','drawing_changed','operation_used','admin_required','member_required','invalid_photo','invalid_text','invalid_state','invalid_location','invalid_id','invalid_management'].includes(err.message)){await Offline.mark(owner,item.operationId,err.message);bus?.postMessage('change');say(labels[err.message]||startupMessage(err)||err.message);continue;}say('Chưa gửi được: '+(labels[err.message]||startupMessage(err)||err.message)+'. Bản nháp vẫn lưu trên máy.');scheduleRetry();break;}}});}catch(err){if(e===epoch)say('Không xử lý được hàng chờ: '+err.message);}finally{flushing=false;if(e===epoch){await queueStatus();if(!retryTimer&&pendingRows.some(x=>!x.conflict&&!x.blocked))scheduleRetry();}else if(session&&navigator.onLine)scheduleRetry();}}
-$('save').onclick=work(async()=>{if(!draft||!session||saveBusy)return;if(!navigator.onLine&&!offlineAllowed(project))throw Error('Phiên ngoại tuyến đã hết hạn. Kết nối mạng để tiếp tục.');const who=epoch,owner=queueOwner(),p={...draft},description=$('description').value.trim(),state=$('state').value;if(!description)throw Error('Nhập mô tả lỗi.');if(!p.version&&!['safety','quality'].includes($('mgIssueType').value))throw Error('Chọn An toàn hoặc Chất lượng.');let management;try{if(Object.values(mgIds).some(id=>!$(id).checkValidity()))throw Error();if(mgDirty())management=Mg.normalize(mgRead());}catch{throw Error('Kiểm tra số lần lặp, số ngày, hạn khắc phục và thông tin quản lý.');}const before=selectedPhotos.before,after=selectedPhotos.after;saveBusy=true;try{const item={projectId:p.projectId,drawingId:p.drawingId,pinId:p.id,operationId:uid(),version:p.version||0,x:p.x,y:p.y,page:p.page,description,state,...(management!==undefined?{management}:{}),before:before?await thumbnail(before):'',after:after?await thumbnail(after):'',queuedAt:new Date().toISOString()};if(who!==epoch||!session||draft?.id!==p.id)throw Error('Phiên đã thay đổi.');await Offline.migrate(owner,queueKey());await Offline.add(owner,item);bus?.postMessage('change');if(who!==epoch)return;await queueStatus();if(draft?.id===p.id&&draft?.projectId===p.projectId&&draft?.drawingId===p.drawingId)closeEditor();say('Đã lưu bản nháp trên thiết bị.'+(navigator.onLine?' Đang gửi…':' Chờ có mạng để đồng bộ.'));saveBusy=false;void flush();}finally{saveBusy=false;}});
+// RC8.5: local commit is the only prerequisite for closing the editor.
+// A retry of an identical snapshot reuses its operation id, including when a
+// transaction completed but the browser did not deliver the acknowledgement.
+function saveFeedback(message){$('saveFeedback').textContent=message;}
+function setSaveBusy(b){saveBusy=b;$('save').disabled=b;$('cancel').disabled=b;$('closeEdit').disabled=b;$('editor').classList.toggle('saving-note',b);}
+$('save').onclick=async()=>{
+ if(!draft||!session||saveBusy)return;
+ const opened=draft,who=epoch,owner=queueOwner(),p={...draft};
+ const same=()=>who===epoch&&session?.uid===owner&&draft===opened;
+ const normalLabel=$('save').textContent;
+ let committed=false;
+ try{
+  saveFeedback('');
+  if(!navigator.onLine&&!offlineAllowed(project))throw Error('Phiên ngoại tuyến đã hết hạn. Kết nối mạng để tiếp tục.');
+  const description=$('description').value.trim(),state=$('state').value;
+  if(!description)throw Error('Nhập mô tả lỗi.');
+  if(!p.version&&!['safety','quality'].includes($('mgIssueType').value))throw Error('Chọn An toàn hoặc Chất lượng.');
+  let management;try{if(Object.values(mgIds).some(id=>!$(id).checkValidity()))throw Error();if(mgDirty())management=Mg.normalize(mgRead());}catch{throw Error('Kiểm tra số lần lặp, số ngày, hạn khắc phục và thông tin quản lý.');}
+  const before=selectedPhotos.before,after=selectedPhotos.after;
+  setSaveBusy(true);document.activeElement?.blur();$('save').textContent='Đang lưu…';saveFeedback('Đang lưu trên thiết bị…');
+  const [beforeData,afterData]=await bootDeadline(Promise.all([before?thumbnail(before):'',after?thumbnail(after):'']),'Xử lý ảnh quá thời gian. Ảnh và nội dung vẫn giữ trong cửa sổ; thử lại.',12000);
+  if(!same())throw Error('Phiên đã thay đổi.');
+  const content={projectId:p.projectId,drawingId:p.drawingId,pinId:p.id,version:p.version||0,x:p.x,y:p.y,page:p.page,description,state,...(management!==undefined?{management}:{}),before:beforeData,after:afterData};
+  const signature=JSON.stringify(content);
+  if(saveAttempt?.draft!==opened||saveAttempt.signature!==signature)saveAttempt={draft:opened,signature,item:{...content,operationId:uid(),queuedAt:new Date().toISOString()}};
+  const item=saveAttempt.item;
+  await Offline.migrate(owner,queueKey());
+  if(!same())throw Error('Phiên đã thay đổi.');
+  const rows=await Offline.add(owner,item);
+  committed=true; // IndexedDB transaction completed; server may still be offline.
+  if(who!==epoch||session?.uid!==owner)return;
+  ++queueRun;pendingRows=rows;queueReady=true;
+  if(same()){$('save').textContent=normalLabel;closeEditor();}
+  say('Đã lưu trên thiết bị.'+(navigator.onLine?' Đang gửi…':' Chờ có mạng để đồng bộ.'));
+  // Release the UI before rendering marks, refreshing the queue or using Firebase.
+  setTimeout(()=>{if(who!==epoch||session?.uid!==owner)return;try{renderMarks();renderQueue();}catch(err){console.warn('SiteCam queue render',err);markSignature='';}try{bus?.postMessage('change')}catch{}void flush();},0);
+ }catch(err){
+  if(who!==epoch)return;
+  const message=labels[err.message]||startupMessage(err)||err.message||String(err);
+  if(committed){say('Đã lưu trên thiết bị; mở hàng chờ để kiểm tra đồng bộ.');void flush();}
+  else if(same()){say(message);saveFeedback(message);}
+ }finally{
+  setSaveBusy(false);
+  if(same())$('save').textContent=normalLabel;
+ }
+};
 $('backupQueue').onclick=work(async()=>{const owner=queueOwner(),e=epoch;const rows=await Offline.list(owner);if(e!==epoch||!rows.length)return;const blob=new Blob([Offline.backup(owner,rows)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='SiteCam_pending_'+new Date().toISOString().replace(/[:.]/g,'-')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);say('Đã tạo file sao lưu bản nháp. Lưu riêng vì có dữ liệu công trình.');});
 $('restoreQueue').onclick=()=>{if(!session||saveBusy||flushing)return say('Hãy hoàn tất thao tác đang thực hiện.');$('restoreQueueFile').click();};
 $('restoreQueueFile').onchange=work(async()=>{const input=$('restoreQueueFile'),file=input.files?.[0];input.value='';if(!file||!session)return;if(file.size>Offline.BACKUP_MAX)throw Error('File sao lưu vượt 16 MiB.');const e=epoch,owner=queueOwner(),raw=await file.text();const items=Offline.parseBackup(raw,owner);if(e!==epoch||!session)return;if(!confirm('Phục hồi '+items.length+' bản nháp cùng định danh? Dữ liệu hiện có không bị ghi đè. Bản nhập sẽ chờ kiểm tra trước khi gửi.'))return;const result=await Offline.lock(owner,async()=>{if(e!==epoch||!session)throw Error('Phiên đã thay đổi.');await Offline.migrate(owner,queueKey());return Offline.restore(owner,raw)});bus?.postMessage('change');if(e!==epoch)return;await queueStatus();say('Đã phục hồi '+result.added+' bản nháp; bỏ qua '+result.skipped+' bản trùng. Kiểm tra hàng chờ rồi bấm Gửi lại nếu phù hợp.');});
