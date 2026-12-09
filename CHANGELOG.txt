@@ -1,3 +1,5 @@
+V9.0 RC5 - Restore issue management fields in realtime Firebase pins; preserve older-client writes, offline backups, current management in classic reports, local filters and SiteWarning consistency checks. Camera and navigation unchanged.
+
 V9.0 RC4 - Classic SiteWarning from realtime Firebase pins. Verify saved issue versions and access; transfer selected notes, evidence and notice fields to the original form. Preserve previous draft in session and local PDF source references. No API, Rules, camera, sync or schema change.
 
 V9.0 RC3 - Classic camera-first shell. Restore original camera and SiteWarning navigation, reuse old camera renderer for Firebase pin capture in embedded realtime plan. No API or Rules change.
