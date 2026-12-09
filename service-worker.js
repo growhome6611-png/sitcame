@@ -1,6 +1,6 @@
-const CACHE = 'sitecam-v9.0.1-fast-journal';
+const CACHE = 'sitecam-v9.0.3-fast-journal';
 const APP_SHELL = [
-  '/', '/index.html', '/internal_classic_shell.js?v=9087', '/manifest.webmanifest', '/photo_geometry.js?v=6231', '/ui_locales.js',
+  '/', '/index.html', '/internal_classic_shell.js?v=90003', '/manifest.webmanifest', '/photo_geometry.js?v=6231', '/ui_locales.js',
   '/flutter_bridge.css?v=832','/flutter_bridge_core.js?v=832','/flutter_bridge.js?v=832','/quality_core.js?v=832','/quality_dashboard.js?v=832','/history_core.js?v=832','/history_panel.js?v=832',
   '/camera_ui.css','/camera_ui.js','/contractor_stats.js?v=6107','/web_drive_config.js','/drive_photos.js','/drive_photos.js?v=7220',
   '/review_workflow.js?v=6110','/live_sync.js','/live_sync.js?v=6160','/sync_media.js?v=6160','/sitecam_ops.js?v=6210','/sitewarning_bridge.js?v=9060','/engineer_tasks.js?v=6180','/sitewarning/index.html','/sitewarning/warning_import.js?v=9060','/warning_links.js?v=6235','/construction_daily.js?v=6230','/operations_center.js?v=6231','/workspace.js?v=8000','/desktop_manager.js','/warning_register.js?v=6210','/sitewarning/favicon.svg','/sitewarning/icon-192.png','/sitewarning/icon-512.png','/sync_company.js?v=6160','/team_management.js?v=6237','/company_core.js?v=6150','/company_dashboard.js?v=6160','/patrol_productivity.js?v=6140','/translation_seed.js?v=6235','/translation_memory.js?v=6236','/management_core.js?v=6130','/management_dashboard.js?v=6130','/management_extras.js?v=6231','/handover_source.js','/handover_source.css','/handover.js?v=6190','/handover_merge.js?v=6190','/photo_geometry.js','/photo_geometry.js?v=6231','/dxf_viewer.js','/ui_locales.js','/cloud_sync.js',

@@ -92,3 +92,5 @@ header .accountIcon{display:none}@media(max-width:600px){body:has(#logout:not([h
 @media (pointer: coarse) {
   .planbar #minus, .planbar #plus, .planbar #newPin, .planbar #fit { display:none!important; }
 }
+
+.pin-suffix{position:absolute;top:90%;left:50%;transform:translateX(-50%);background:#fff;color:#172b3b;border:1px solid #64748b;border-radius:3px;font:700 9px/1.15 system-ui;white-space:nowrap;padding:1px 3px;pointer-events:none;}

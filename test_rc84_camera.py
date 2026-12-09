@@ -9,7 +9,7 @@ def inline(m):
     f=root/m.group(1).split('?')[0].lstrip('/')
     if not f.is_file():return ''
     s=f.read_text()
-    if f.name=='internal_classic_shell.js':s=s.replace("frame.src='/internal.html'", "frame.srcdoc='<html><body>Simulated plan</body></html>'")
+    if f.name=='internal_classic_shell.js':s=re.sub(r"frame.src='/internal\.html(?:\?[^']*)?'", "frame.srcdoc='<html><body>Simulated plan</body></html>'",s)
     return '<script>'+s.replace('</script','<\\/script')+'</script>'
 html=re.sub(r'<script[^>]*src="([^"]+)"[^>]*>\s*</script>',inline,html)
 mock="""<script>if(!crypto.randomUUID)Object.defineProperty(crypto,'randomUUID',{value:()=> '11111111-1111-4111-8111-111111111111'});const mem=new Map();Object.defineProperty(window,'localStorage',{value:{getItem:k=>mem.get(k)??null,setItem:(k,v)=>mem.set(k,String(v)),removeItem:k=>mem.delete(k)}});Object.defineProperty(window,'sessionStorage',{value:{getItem:k=>null,setItem(){},removeItem(){}}});</script>"""

@@ -1,3 +1,5 @@
+V9.0.3 - Offline immutable pin codes, collision suffix, transactional code reservation, queued soft delete and admin restore.
+
 V9.0.0 - Release package based on RC8.8. Version metadata, manifest display name, cache release and acceptance guide updated. No runtime data schema, Firebase rules, storage keys, authentication or save algorithm changes. Scheduled reminders remain Preview-only; production rollout requires manual acceptance.
 
 V9.0 RC8.3 UI - Two issue categories, typed A-D, original four-column report renderer, configurable classic pin style, smooth raster mode, bounded media reuse and parallel report reads. API remains RC8.1.
@@ -1700,3 +1702,5 @@ V9.0 RC8.7 - Fast local journal; separate legacy recovery; preserve RC8.6 photo-
 V9.0 RC8.8: Touch-first drawing toolbar; hide four redundant controls on coarse pointer devices, preserve desktop buttons and all gesture/save/sync logic.
 
 V9.0.1: nonblocking queue lock, one operation per lock, independent retry, ack check.
+
+V9.0.2: Local-first capture opens classic note after photo journal commit; regular pending pin visuals, local photo cache after acknowledgement, versioned camera shell. See README_V9_0_2.txt.
