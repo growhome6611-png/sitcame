@@ -1736,3 +1736,5 @@ V9.1.4 - Mobile selector grid fix; custom job titles, support role; independent 
 V9.1.5 - CT company leaders may create pins with notes/photos and update their own open pins; no approval, deletion, other-user editing or administrative access. Existing V9.1.4 Firestore Rules unchanged.
 
 V9.1.6 - Project director (manager) can create/edit/approve/reopen issues and register warnings within assigned projects; unknown roles fail closed, deletion/admin safeguards unchanged.
+
+V9.1.7 - Camera: persistent watermark shortcut in black matte; smooth profile resolution cap with fallback; frame-aware compatibility renderer, lower preview pixel cost, serialized JPEG queue.
