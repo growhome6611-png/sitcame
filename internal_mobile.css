@@ -28,3 +28,7 @@ header{padding-top:max(7px,env(safe-area-inset-top));}header strong{flex:1 0 aut
 @media(max-height:480px) and (orientation:landscape){#pinPanel[open],#queuePanel[open]{max-height:35dvh}.viewerstatus p{flex:1 1 0}#viewer{gap:3px}.planbar button{height:32px;min-height:32px}}
 
 header .accountIcon{display:none}@media(max-width:600px){body:has(#logout:not([hidden])) header #login:not([hidden]),body:has(#logout:not([hidden])) header #anonymous:not([hidden]){display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;min-height:40px;padding:7px}body:has(#logout:not([hidden])) header button:is(#login,#anonymous) span{display:none}body:has(#logout:not([hidden])) header .accountIcon{display:block}}
+
+/* V9 RC1 - local recovery context */
+.outbox-context{display:block;flex-basis:100%;font-size:.78rem;overflow-wrap:anywhere;opacity:.85}
+#restoreQueueFile[hidden]{display:none!important}

@@ -1,3 +1,8 @@
+V9.0 RC1 - Internal release candidate (9.0.0-rc.1)
+- Restore same-UID outbox JSON with atomic validation and duplicate protection; manual review before send.
+- Block account switching with unsent drafts; guard user navigation with unsaved edits.
+- No API/rules/schema changes. Preview only; real-device acceptance pending.
+
 V8.9.0 - Internal Pilot
 - Compact authenticated mobile header; accessible control labels and visible focus; bilingual key labels; compact overlay and mutually exclusive tool-triggered pin/outbox panels.
 - Local current-page status/text/ordinal filters, pending pins always visible, original display ordinals retained while filtering, reset when opening a drawing or navigating from notifications/dashboard; validated page jump.

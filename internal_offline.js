@@ -21,3 +21,20 @@ export async function lock(owner,fn){if(globalThis.navigator?.locks)return navig
 export function networkError(e){return e instanceof TypeError||['AbortError','TimeoutError','NetworkError'].includes(e?.name)||['auth/network-request-failed','unavailable','deadline-exceeded'].includes(e?.code)}
 export function visiblePins(server,rows,p,d,n){const pins=new Map(server.map(x=>[x.id,x]));for(const x of rows){if(x.projectId!==p||x.drawingId!==d||x.page!==n)continue;const prior=pins.get(x.pinId);pins.set(x.pinId,{...prior,id:x.pinId,page:x.page,x:x.x,y:x.y,description:x.description,state:x.state,createdAt:prior?.createdAt||x.queuedAt||'',pending:true,conflict:!!x.conflict,blocked:x.blocked||'',operationId:x.operationId})}return [...pins.values()].sort((a,b)=>String(a.createdAt||'').localeCompare(String(b.createdAt||''))||a.id.localeCompare(b.id))}
 export function backup(owner,rows){return JSON.stringify({format:'sitecam-v8-outbox-backup',version:1,owner,exportedAt:new Date().toISOString(),items:rows},null,2)}
+
+// V9 release candidate: restore only a validated backup for the same UID.
+export const BACKUP_MAX=16*1024*1024;
+const validId=v=>typeof v==='string'&&/^[A-Za-z0-9_-]{1,100}$/.test(v);
+function validPhoto(v){if(v==='')return true;if(typeof v!=='string'||v.length>64000||!/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(v))return false;try{const b=atob(v.split(',')[1]);return b.length>=4&&b.charCodeAt(0)===255&&b.charCodeAt(1)===216&&b.charCodeAt(b.length-2)===255&&b.charCodeAt(b.length-1)===217}catch{return false}}
+export function parseBackup(raw,owner){
+ if(typeof raw!=='string'||raw.length>BACKUP_MAX)throw Error('File sao lưu quá lớn hoặc không hợp lệ.');
+ const v=JSON.parse(raw);if(!v||v.format!=='sitecam-v8-outbox-backup'||v.version!==1||!Array.isArray(v.items)||v.items.length>LIMIT)throw Error('Không đúng định dạng sao lưu hàng chờ SiteCam.');
+ if(!owner||v.owner!==owner)throw Error('File thuộc định danh khác. Không thể phục hồi vào tài khoản này.');
+ const ids=new Set(),pins=new Set();return v.items.map((x,i)=>{
+  const bad=()=>{throw Error('Bản nháp '+(i+1)+' không hợp lệ. Chưa nhập dữ liệu.')};
+  if(!x||!['projectId','drawingId','pinId','operationId'].every(k=>validId(x[k]))||!Number.isSafeInteger(x.version)||x.version<0||!Number.isInteger(x.page)||x.page<1||x.page>10000||![x.x,x.y].every(n=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=1)||typeof x.description!=='string'||!x.description.trim()||x.description.length>2000||!['open','progress','closed'].includes(x.state)||!validPhoto(x.before??'')||!validPhoto(x.after??''))bad();
+  const k=JSON.stringify([x.projectId,x.drawingId,x.pinId]);if(ids.has(x.operationId)||pins.has(k))bad();ids.add(x.operationId);pins.add(k);
+  return {projectId:x.projectId,drawingId:x.drawingId,pinId:x.pinId,operationId:x.operationId,version:x.version,page:x.page,x:x.x,y:x.y,description:x.description,state:x.state,before:x.before??'',after:x.after??'',queuedAt:typeof x.queuedAt==='string'&&Number.isFinite(Date.parse(x.queuedAt))?new Date(x.queuedAt).toISOString():new Date().toISOString(),conflict:x.conflict===true||x.blocked==='stale_version',blocked:'restored_review'};
+ });
+}
+export async function restore(owner,raw){const items=parseBackup(raw,owner);return change(owner,rows=>{const ids=new Set(rows.map(x=>x.operationId)),pins=new Set(rows.map(x=>JSON.stringify([x.projectId,x.drawingId,x.pinId]))),next=[...rows];let added=0,skipped=0;for(const x of items){const k=JSON.stringify([x.projectId,x.drawingId,x.pinId]);if(ids.has(x.operationId)||pins.has(k)){skipped++;continue;}next.push(x);ids.add(x.operationId);pins.add(k);added++;}if(next.length>LIMIT)throw Error('Vượt giới hạn 100 bản nháp. Không nhập thêm; hãy giữ file sao lưu.');return {rows:next,result:{added,skipped}}});}
