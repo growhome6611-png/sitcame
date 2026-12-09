@@ -1,0 +1,13 @@
+'use strict';
+const c=require('./internal_core.cjs'),assert=require('node:assert/strict');
+const base={pinId:'p1',version:0,page:1,x:.2,y:.3,description:'',state:'open',photoOnly:true,before:'data:image/jpeg;base64,/9j/2Q=='};
+const at='2026-12-09T00:00:00Z',pin=c.pin(base,null,'u',at);
+assert.equal(pin.description,'');assert.equal(pin.version,1);
+assert.equal(c.notification(pin,null,{before:base.before,uid:'u',drawingId:'d'}),null);
+assert.throws(()=>c.pin({...base,before:''},null,'u',at),/invalid_text/);
+assert.throws(()=>c.pin({...base,photoOnly:false},null,'u',at),/invalid_text/);
+assert.throws(()=>c.pin({...base,state:'closed'},null,'u',at),/invalid_text/);
+const updated=c.pin({...base,version:1,description:'Quality note',photoOnly:false,before:'',management:{issueType:'quality'}},pin,'u',at);
+assert.equal(updated.version,2);assert.equal(updated.x,pin.x);assert.equal(updated.y,pin.y);
+assert.equal(c.notification(updated,pin,{uid:'u',drawingId:'d'}).kind,'new');
+console.log('PASS RC8.6 server photo-only validation, coordinates and note lifecycle');

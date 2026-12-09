@@ -30,7 +30,7 @@
  function hide(){if(sheet.hidden)return;sheet.hidden=true;sheet.classList.add('hidden');document.body.style.overflow=previousOverflow;}
  function openWarning(){if(capture)return false;if(!window.SiteCamWarning?.open)return false;hide();window.SiteCamWarning.open();return true;}
  function beginCapture(c){if(!camera()?.begin(c))return false;capture=c;label.textContent=(c.meta.kind==='after'?'Ảnh khắc phục':'Ảnh hiện trạng')+' · '+c.meta.project+' · '+c.meta.drawing+' · T'+c.meta.page+' · #'+c.meta.code;banner.hidden=false;document.body.classList.add('classic-pin-mode');hide();return true;}
- function finish(c,blob){if(capture!==c)return false;const ok=c.valid();camera()?.end(c);capture=null;banner.hidden=true;document.body.classList.remove('classic-pin-mode');if(embedded){camera()?.stop();const done=externalFinish;externalFinish=null;done?.(ok?blob:null);return ok;}show();if(ok&&blob)c.accept(blob);else if(blob)alert('Ghim không còn được chọn. Ảnh chưa lưu; vui lòng mở lại ghim.');return ok;}
+ function finish(c,blob){if(capture!==c)return false;const ok=c.valid();camera()?.end(c);capture=null;banner.hidden=true;document.body.classList.remove('classic-pin-mode');if(embedded){camera()?.stop();const done=externalFinish;externalFinish=null;done?.(ok?blob:null);return ok;}show();if(ok&&blob)c.accept(blob);else if(ok)c.cancel?.();else if(blob)alert('Ghim không còn được chọn. Ảnh chưa lưu; vui lòng mở lại ghim.');return ok;}
  back.onclick=hide;warning.onclick=openWarning;cancel.onclick=()=>{if(capture)finish(capture,null);};
  window.SiteCamClassicShell={
   open:show,close:hide,
