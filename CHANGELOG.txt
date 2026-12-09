@@ -1,3 +1,5 @@
+V9.0 RC8.2 UI - Restore classic compact issue entry and keyboard-safe save bar. Reuse RC8.1 fields and offline save path; API version remains RC8.1.
+
 V9.0 RC8 - Targeted deadline reminders, explicit engineer-to-member mapping, admin dry-run, private daily attempt ledger, optional Preview-only scheduler, existing Drive test harness recovery.
 
 V9.0 RC7 - shared project directory, assignment, in-app deadline indicators and dashboard filters. No scheduled push.

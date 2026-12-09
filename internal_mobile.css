@@ -40,10 +40,38 @@ header .accountIcon{display:none}@media(max-width:600px){body:has(#logout:not([h
 #quickPin.quickSplit .quickActions{position:absolute;left:0;right:0;top:-82px}#quickPin.quickSplit{gap:5px}
 
 /* Compact note dialog, like the old on-plan note editor. Full edit stays available. */
-#editor.quick-note-mode{inset:auto auto max(10px,env(safe-area-inset-bottom)) 50%;transform:translateX(-50%);width:min(460px,calc(100vw - 24px));max-height:min(78dvh,580px);border:2px solid #fff;border-radius:12px;background:#15324df2;color:white;box-shadow:0 8px 28px #0008;padding:10px;z-index:42}#editor.quick-note-mode .editorHead{position:static;background:transparent;padding:3px 2px}#editor.quick-note-mode label:has(#description),#editor.quick-note-mode label:has(#state){display:block}#editor.quick-note-mode label:not(:has(#description)):not(:has(#state)),#editor.quick-note-mode>.tools:has(.captureBtn),#editor.quick-note-mode>img,#editor.quick-note-mode>small,#editor.quick-note-mode>#audit,#editor.quick-note-mode>#legacyInfo{display:none!important}#editor.quick-note-mode .tools:last-child{position:static;background:transparent}#editor.quick-note-mode textarea{min-height:105px;color:#152638;background:white;border:2px solid #6ebcff;border-radius:8px}#editor.quick-note-mode #save{background:#168ee5}#editor.quick-note-mode #cancel{background:#eff6fb;color:#136da7}
+#editor.quick-note-mode{inset:auto auto max(10px,env(safe-area-inset-bottom)) 50%;transform:translateX(-50%);width:min(460px,calc(100vw - 24px));max-height:min(78dvh,580px);border:2px solid #fff;border-radius:12px;background:#15324df2;color:white;box-shadow:0 8px 28px #0008;padding:10px;z-index:42}#editor.quick-note-mode .editorHead{position:static;background:transparent;padding:3px 2px}#editor.quick-note-mode label:has(#description),#editor.quick-note-mode label:has(#state){display:block}#editor.quick-note-mode>.tools:has(.captureBtn),#editor.quick-note-mode>img,#editor.quick-note-mode>small,#editor.quick-note-mode>#audit,#editor.quick-note-mode>#legacyInfo{display:none!important}#editor.quick-note-mode .tools:last-child{position:static;background:transparent}#editor.quick-note-mode textarea{min-height:105px;color:#152638;background:white;border:2px solid #6ebcff;border-radius:8px}#editor.quick-note-mode #save{background:#168ee5}#editor.quick-note-mode #cancel{background:#eff6fb;color:#136da7}
 
 /* RC5: optional management fields; compact note remains unchanged */
 #managementPanel{border:1px solid #c7d9e5;border-radius:9px;padding:8px;background:#f8fbfd;color:#15324d}#managementPanel summary{font-weight:700;cursor:pointer}#managementPanel small{display:block;margin-top:6px;overflow-wrap:anywhere}.managementGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}.managementGrid label{min-width:0}.managementGrid input,.managementGrid select{width:100%;min-width:0;box-sizing:border-box}.pinFilters .dueFilter{display:flex;align-items:center;gap:6px;grid-column:1/-1}.pinFilters .dueFilter input{width:20px;min-height:20px}#editor.quick-note-mode #managementPanel{display:none!important}@media(max-width:380px){.managementGrid{grid-template-columns:1fr}}
 
 /* RC7: compact deadline and assignment controls */
 #duePage{font-size:11px;color:#98470a;line-height:1.25;overflow-wrap:anywhere}#duePage:empty{display:none}#mgDueStatus:not(:empty){display:block;margin:4px 0;color:#98470a;font-weight:600}#directoryEditor textarea{width:100%;box-sizing:border-box;resize:vertical}#mgContractorPick,#mgEngineerPick{width:100%;min-width:0;margin-top:4px}
+
+/* RC8.2: classic five-row note form, scroll only content above keyboard. */
+#editor.classic-note-active:not([hidden]){display:flex;flex-direction:column;gap:6px;inset:auto auto auto 50%;bottom:var(--note-bottom,4px);max-height:var(--note-height,calc(100dvh - 8px));width:min(460px,calc(100vw - 16px));padding:8px;overflow:hidden;touch-action:pan-y}
+#editor.classic-note-active>.editorHead{flex:none;min-height:36px;display:flex;align-items:center;justify-content:space-between;padding:0 2px;margin:0}
+#editor.classic-note-active>.editorHead h3{font-size:15px;margin:0}
+#editor.classic-note-active #closeEdit{min-height:36px;width:36px;padding:0}
+#editor.classic-note-active>:not(.editorHead):not(.classic-note-body):not(:last-child){display:none!important}
+#editor.classic-note-active .classic-note-body{min-height:0;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:5px;touch-action:pan-y;scroll-padding:6px}
+#editor.classic-note-active .classic-note-form{flex:none;background:white;color:#152638;border:2px solid #6ebcff;border-radius:9px;overflow:hidden}
+#editor.classic-note-active .classic-note-types{padding:5px 7px;border-bottom:1px solid #d7e2eb}
+#editor.classic-note-active .classic-note-type-label{font-size:13px;font-weight:700;margin-bottom:4px}
+#editor.classic-note-active .classic-note-type-buttons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+#editor.classic-note-active .classic-note-type-buttons button{min-height:32px;padding:3px 2px;font-size:11px;line-height:1.2;white-space:normal;background:#fff;color:#475569;border:1px solid #94a3b8}
+#editor.classic-note-active .classic-note-type-buttons button[data-type=safety]{color:#b91c1c;border-color:#dc2626}
+#editor.classic-note-active .classic-note-type-buttons button[data-type=quality]{color:#a34b08;border-color:#c45b08}
+#editor.classic-note-active .classic-note-type-buttons button[aria-pressed=true]{background:#475569;color:white}
+#editor.classic-note-active .classic-note-type-buttons button[data-type=safety][aria-pressed=true]{background:#b91c1c;color:white}
+#editor.classic-note-active .classic-note-type-buttons button[data-type=quality][aria-pressed=true]{background:#b45309;color:white}
+#editor.classic-note-active .classic-note-row{display:grid!important;grid-template-columns:minmax(100px,42%) minmax(0,1fr);align-items:center;gap:5px;padding:3px 7px;margin:0;border-bottom:1px solid #d7e2eb;color:#152638;font-weight:700;font-size:13px;line-height:1.2}
+#editor.classic-note-active .classic-note-row:last-child{border-bottom:0}
+#editor.classic-note-active .classic-note-row input,#editor.classic-note-active .classic-note-row select,#editor.classic-note-active .classic-note-row textarea{width:100%;min-width:0;min-height:36px;max-width:100%;padding:4px 3px;margin:0;font:500 16px/1.25 system-ui,sans-serif;color:#152638;background:#fff;border:0;border-radius:3px}
+#editor.classic-note-active .classic-note-row textarea{min-height:44px;max-height:100px;resize:vertical}
+#editor.classic-note-active .classic-note-row :is(input,select,textarea):focus{background:#eef8ff;outline:2px solid #6ebcff;outline-offset:-2px}
+#editor.classic-note-active .classic-note-due,#editor.classic-note-active .classic-note-message{font-size:12px;line-height:1.3;overflow-wrap:anywhere}
+#editor.classic-note-active .classic-note-message:empty{display:none}
+#editor.classic-note-active .classic-note-details{min-height:32px;padding:3px;font-size:12px;flex:none;background:#eff6fb;color:#136da7}
+#editor.classic-note-active>.tools:last-child{flex:none;position:static;display:grid;grid-template-columns:1fr 1fr;margin:0;padding:0;background:transparent;gap:6px}
+#editor.classic-note-active>.tools:last-child button{min-height:40px;padding:4px;font-size:13px}
