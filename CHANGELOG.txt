@@ -1710,3 +1710,5 @@ V9.0.4 - Compact display labels and smaller pin stamps; no deletion changes.
 V9.0.5: contractor dropdown filters for map and report; remove redundant quick-close.
 
 V9.0.6 - Startup recovery: explicit module loader, bounded configuration load, consistent module versions/MIME, retry without deleting local data.
+
+V9.0.7 - Admin catalog soft archive/restore and rename; top-level visual viewport sizes embedded drawing shell for mobile keyboard. Existing offline journal retained.

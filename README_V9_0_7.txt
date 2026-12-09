@@ -1,0 +1,9 @@
+SITECAM V9.0.7 - Quan ly cong trinh, ban ve va ban phim
+
+Cap nhat tren nen V9.0.6. Chi quan tri vien co quyen doi ten, dua vao thung rac, khoi phuc. Vao Thanh vien > Quan ly cong trinh va ban ve > Tai danh sach quan ly. Chon dung cong trinh va ban ve. Xoa mem giu ID, ghim, anh, lich su va PDF goc Drive. Du lieu an khoi danh sach thong thuong. Khong phai xoa vinh vien hay phan quyen bao mat rieng cho tung ban ve. Khoi phuc cong trinh co the mo lai quyen va ma moi cu con hieu luc; kiem tra thanh vien. Gioi han an toan: toi da 200 thanh vien khi thay doi cong trinh, 300 cong trinh khi tai danh sach, 500 ban ve khi tai danh sach. Dong bo het hang cho tren TAT CA thiet bi truoc khi xoa; khong xoa du lieu trinh duyet. Thiet bi offline co the van hien ban sao cu va can ket noi lai; ban nhap bi chan can doi chieu/khoi phuc, khong tu huy.
+
+Ban phim: khung mat bang nhung co chieu cao theo visualViewport cua trang cha, form cuon rieng va giu nut Luu/Huy tren man hinh khi ban phim mo. Khong thay doi logic ghi anh, ghi chu hay hang cho dong bo.
+
+Trien khai: sao luu main hien tai va du lieu; so sanh voi ma nguon V9.0.6 da merge; upload tat ca file trong PATCH (giu nguyen thu muc api/) vao nhanh v8-internal. Preview Ready -> kiem thu -> PR sang main -> Production Ready. Khong can doi Firebase project, env, rules hay IDB. Neu main co chinh sua rieng sau V9.0.6, can doi chieu truoc khi ghi de. Khong upload khoa bi mat. Khong xoa nhanh thu nghiem.
+
+Kiem thu da chay: node test_v907_catalog.cjs (API gia lap, phan quyen admin, xoa mem, khoi phuc, giu du lieu), python test_v907_boot.py (mock API/Firebase), python test_classic_note_rc83.py (form), python test_v907_keyboard.py (Chromium, mo phong visualViewport khung nhung). Chua kiem thu Firebase/Drive/Vercel that hay ban phim Android/iOS that. Can kiem tra ca mat bang nhung va mo rieng, nhap du lieu, luu offline, dong bo hai chieu, xoa/doi ten/khoi phuc tren cong trinh thu nghiem.
