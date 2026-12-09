@@ -1,3 +1,8 @@
+V8.8.0 - Internal Pilot
+- UID-scoped IndexedDB outbox, commit before acknowledgment, legacy queue migration, local-only pin overlay, backup JSON and persistence request, retry/backoff while open, no automatic conflict overwrite.
+- Warm offline cached PDF for verified current project with 8-hour access window for offline reopen/write, online revalidation, no cold offline startup. Avoid metadata-only pin redraw and same-size PDF raster re-render. Server, rules and FCM unchanged.
+- Mock API regression and injected browser/storage simulation passed; real IndexedDB and device tests still required.
+
 V8.7.0 - Internal Pilot
 - Admin-only, one-way migration from verified handover v1/v2 ZIP or nested workspace backup, PDF matching by Drive MD5 and size, explicit selection and confirmation, original archive untouched. Deterministic IDs and create-only transactional import, no overwrite or bulk notifications, source metadata in private ledger exposed only by authorized detail. Resume by reselecting same ZIP and project. No automatic migration of legacy live master/split-media or admin registers. Existing rules, push and camera retained. Mock API and injected UI tests passed; no live migration. See README_V8_7_0.txt.
 
