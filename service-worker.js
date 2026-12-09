@@ -1,4 +1,4 @@
-const CACHE = 'sitecam-v9.0.0-rc.7-classic-bridge832';
+const CACHE = 'sitecam-v9.0.0-rc.8.1-classic-bridge832';
 const APP_SHELL = [
   '/', '/index.html', '/internal_classic_shell.js?v=9060', '/manifest.webmanifest', '/photo_geometry.js?v=6231', '/ui_locales.js',
   '/flutter_bridge.css?v=832','/flutter_bridge_core.js?v=832','/flutter_bridge.js?v=832','/quality_core.js?v=832','/quality_dashboard.js?v=832','/history_core.js?v=832','/history_panel.js?v=832',
@@ -23,7 +23,7 @@ self.addEventListener('fetch', event => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.origin !== location.origin || url.pathname.startsWith('/api/') || /^\/internal(?:\.html|\.js|_mobile\.css|_camera\.js|_report\.js|_warning\.js|_dashboard\.js|_notifications\.js|_push_client\.js|_migration\.js|_offline\.js|_zip_vendor\.js|_management\.mjs|_warning_draft\.mjs|-push-sw\.js|\.webmanifest)$/.test(url.pathname) || /^\/company(?:\.html|_portal\.(?:js|css)|_bridge\.js|_drawing\.js|_push_client\.js|_setup_admin\.js|-push-sw\.js)$/.test(url.pathname)) return;
+  if (url.origin !== location.origin || url.pathname.startsWith('/api/') || /^\/internal(?:\.html|\.js|_mobile\.css|_camera\.js|_report\.js|_warning\.js|_dashboard\.js|_notifications\.js|_push_client\.js|_migration\.js|_offline\.js|_zip_vendor\.js|_management\.mjs|_assignment\.mjs|_api_response\.mjs|_warning_draft\.mjs|-push-sw\.js|\.webmanifest)$/.test(url.pathname) || /^\/company(?:\.html|_portal\.(?:js|css)|_bridge\.js|_drawing\.js|_push_client\.js|_setup_admin\.js|-push-sw\.js)$/.test(url.pathname)) return;
   if (req.mode === 'navigate') {
     event.respondWith(fetch(req).then(res => {
       if(res.ok){const copy=res.clone(); const key=url.pathname==='/'?'/index.html':url.pathname; caches.open(CACHE).then(c=>c.put(key,copy)).catch(()=>{});} return res;

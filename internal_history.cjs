@@ -1,5 +1,5 @@
 'use strict';
-const c=require('./internal_core.cjs'),mg=require('./internal_management.mjs');
+const c=require('./internal_core.cjs'),mg=require('./internal_management.cjs');
 function normalize(b){
  const noticeId=c.id(b.noticeId);if(!Array.isArray(b.keys)||b.keys.length<1||b.keys.length>15)c.fail('invalid_notice_keys');
  const keys=b.keys.map(k=>{if(!k||!Number.isSafeInteger(k.version)||k.version<1||!Number.isInteger(k.page)||k.page<1||k.page>10000)c.fail('invalid_notice_keys');return {id:c.id(k.id),version:k.version,page:k.page};}).sort((a,b)=>a.id.localeCompare(b.id));

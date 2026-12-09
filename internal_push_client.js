@@ -13,9 +13,11 @@ export async function enable({app,api,uid,projects,vapidKey,alive=()=>true}){
  if(!alive())throw Error('Phiên đã thay đổi.');const m=s.getMessaging(app),reg=await worker(),token=await s.getToken(m,{vapidKey,serviceWorkerRegistration:reg});if(!token||!alive())throw Error('Không lấy được mã nhận thông báo hoặc phiên đã thay đổi.');
  const prev=stored();if(prev?.uid===uid&&prev.token!==token)await api('pushUnregister',{token:prev.token});
  const j=await api('pushRegister',{token,projects});if(!alive())throw Error('Phiên đã thay đổi.');save({uid,token,projects:j.projects,expiresAt:j.expiresAt});
- stopMessage?.();stopMessage=s.onMessage(m,()=>{}); // Firestore feed is authoritative in foreground; no duplicate toast.
+ attach(s,m,reg,alive);
  return j;
 }
+function attach(s,m,reg,alive){stopMessage?.();stopMessage=s.onMessage(m,payload=>{const d=payload?.data;if(d?.kind!=='deadline'||!alive()||Notification.permission!=='granted')return;const v=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{1,100}$/.test(x);if(d.sitecam!=='v8'||![d.p,d.d,d.pin,d.eventId].every(v)||!Number.isInteger(Number(d.page))||Number(d.page)<1||Number(d.page)>10000)return;reg.showNotification('SiteCam / 工地相机',{body:'Có lỗi được phân công cần khắc phục. Mở SiteCam để xem. / 请查看整改提醒。',icon:'/icons/sitecam-192.png',tag:'sitecam-v8-'+d.eventId,data:d}).catch(()=>{});});}
+export async function resume({app,uid,alive=()=>true}){const prev=stored();if(prev?.uid!==uid||prev.expiresAt<=Date.now()||globalThis.Notification?.permission!=='granted'||!navigator.serviceWorker)return;const s=await sdk();if(!await s.isSupported()||!alive())return;const reg=await worker();if(alive())attach(s,s.getMessaging(app),reg,alive);}
 export async function disable({app,api,uid}){
  const prev=stored();let server=false,local=false;
  if(prev?.uid===uid)try{await api('pushUnregister',{token:prev.token});server=true;}catch{}

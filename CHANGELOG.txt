@@ -1,3 +1,5 @@
+V9.0 RC8 - Targeted deadline reminders, explicit engineer-to-member mapping, admin dry-run, private daily attempt ledger, optional Preview-only scheduler, existing Drive test harness recovery.
+
 V9.0 RC7 - shared project directory, assignment, in-app deadline indicators and dashboard filters. No scheduled push.
 
 V9.0 RC5 - Restore issue management fields in realtime Firebase pins; preserve older-client writes, offline backups, current management in classic reports, local filters and SiteWarning consistency checks. Camera and navigation unchanged.
@@ -1677,3 +1679,5 @@ Cau hinh Production (va Preview chi neu dung domain tuong ung). Redeploy. Test /
 V8.0.1 INTERNAL PILOT: anonymous project access codes, rotation/expiry/reset, per-project device membership and lock, scoped realtime reads and transactional API, QR/link invite, PDF batch cache. Existing camera and V7 retained; 61 mock API checks. See README_V8_0_1.txt.
 
 V9.0 RC6: shared SiteWarning notice links and pin audit history, owner-checked retry, Drive references. See README_V9_0_RC6.txt.
+
+V9.0 RC8.1: API cold-start CJS compatibility, explicit HTTP failure handling, retry, cache version; no schema changes.

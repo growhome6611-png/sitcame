@@ -1,5 +1,5 @@
 'use strict';
-const drawing=require('./drawing_core_v7.cjs'), management=require('./internal_management.mjs');
+const drawing=require('./drawing_core_v7.cjs'), management=require('./internal_management.cjs');
 function fail(code,status=400){throw Object.assign(Error(code),{status});}
 function id(v){if(typeof v!=='string'||!/^[A-Za-z0-9_-]{1,100}$/.test(v))fail('invalid_id');return v;}
 function email(v){v=String(v||'').trim().toLowerCase();if(v.length>254||!/^[^\s/@]+@[^\s/@]+\.[^\s/@]+$/.test(v))fail('invalid_email');return v;}

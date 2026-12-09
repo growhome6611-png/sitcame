@@ -7,7 +7,7 @@ importScripts('/api/internal?pushWorker=1');
 if(self.SITECAM_V8_CONFIG){
  importScripts('https://www.gstatic.com/firebasejs/11.10.0/firebase-app-compat.js','https://www.gstatic.com/firebasejs/11.10.0/firebase-messaging-compat.js');
  firebase.initializeApp(self.SITECAM_V8_CONFIG);
- firebase.messaging().onBackgroundMessage(payload=>{const d=payload.data;if(!target(d))return;return self.registration.showNotification('SiteCam / 工地相机',{body:'Có cập nhật công trình. Mở SiteCam để xem. / 项目有更新，请打开应用查看。',icon:'/icons/sitecam-192.png',tag:'sitecam-v8-'+d.eventId,data:d});});
+ firebase.messaging().onBackgroundMessage(payload=>{const d=payload.data;if(!target(d))return;return self.registration.showNotification('SiteCam / 工地相机',{body:d.kind==='deadline'?'Có lỗi được phân công cần khắc phục. Mở SiteCam để xem. / 请查看整改提醒。':'Có cập nhật công trình. Mở SiteCam để xem. / 项目有更新，请打开应用查看。',icon:'/icons/sitecam-192.png',tag:'sitecam-v8-'+d.eventId,data:d});});
 }
 self.addEventListener('install',e=>e.waitUntil(self.skipWaiting()));
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
