@@ -87,3 +87,8 @@ header .accountIcon{display:none}@media(max-width:600px){body:has(#logout:not([h
 
 /* RC8.5: visible save progress/errors, outside the scrolling quick-note fields. */
 #editor #saveFeedback{font-size:12px;line-height:1.35;overflow-wrap:anywhere;padding:4px 6px;color:#173c55;background:#eaf4fc;border-radius:6px;flex:none}#editor #saveFeedback:empty{display:none!important}#editor.classic-note-active>#saveFeedback:not(:empty){display:block!important}#editor.saving-note :is(input,textarea,select,button:not(#save)){pointer-events:none}#editor.saving-note .classic-note-body{pointer-events:none}
+
+/* RC8.8: touch-first drawing toolbar; retain mouse controls on desktop. */
+@media (pointer: coarse) {
+  .planbar #minus, .planbar #plus, .planbar #newPin, .planbar #fit { display:none!important; }
+}
