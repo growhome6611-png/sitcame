@@ -1,3 +1,6 @@
+V8.7.0 - Internal Pilot
+- Admin-only, one-way migration from verified handover v1/v2 ZIP or nested workspace backup, PDF matching by Drive MD5 and size, explicit selection and confirmation, original archive untouched. Deterministic IDs and create-only transactional import, no overwrite or bulk notifications, source metadata in private ledger exposed only by authorized detail. Resume by reselecting same ZIP and project. No automatic migration of legacy live master/split-media or admin registers. Existing rules, push and camera retained. Mock API and injected UI tests passed; no live migration. See README_V8_7_0.txt.
+
 V8.6.1 - Internal Pilot
 - Optional FCM web push after committed notification, generic lock-screen text, guarded deep link, per-device opt-in/disable, membership recheck, 30-day expiry, 3 devices per UID. Existing V8.6 Firestore Rules unchanged. New VAPID public key Preview env only.
 - Dedicated worker and V8 manifest; no camera startup changes. Best effort, no retry queue, no live device test. Mock API and worker tests plus V8.6 regression passed.
