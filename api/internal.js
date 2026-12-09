@@ -1,6 +1,6 @@
 'use strict';
 const crypto=require('node:crypto');
-const RELEASE='9.0.6';
+const RELEASE='9.0.7';
 function loadModules(){return {reminders:require('../internal_reminders.cjs'),hist:require('../internal_history.cjs'),assignment:require('../internal_assignment.cjs'),push:require('../internal_push.cjs'),c:require('../internal_core.cjs'),d:require('../drawing_core_v7.cjs'),mig:require('../internal_migration_core.cjs')};}
 function config(){const e=process.env;if(!e.SITECAM_V8_WEB_CONFIG||!e.SITECAM_V8_SERVICE_ACCOUNT||!e.SITECAM_V8_ORIGIN||!e.SITECAM_V8_ADMIN)return null;const web=JSON.parse(e.SITECAM_V8_WEB_CONFIG),service=JSON.parse(e.SITECAM_V8_SERVICE_ACCOUNT);if(!web.apiKey||!web.authDomain||!web.appId||web.projectId!==service.project_id||!/^https:\/\/[^/]+$/.test(e.SITECAM_V8_ORIGIN))throw Error('configuration_invalid');if(e.SITECAM_V7_WEB_CONFIG&&JSON.parse(e.SITECAM_V7_WEB_CONFIG).projectId===web.projectId)throw Error('use_separate_pilot');return {web:Object.fromEntries(['apiKey','authDomain','projectId','appId','messagingSenderId'].filter(k=>typeof web[k]==='string').map(k=>[k,web[k]])),service,vapidKey:e.SITECAM_V8_VAPID_KEY||'',origin:e.SITECAM_V8_ORIGIN,admin:require('../internal_core.cjs').email(e.SITECAM_V8_ADMIN)};}
 function deps(cfg){const a=require('firebase-admin/app');const app=a.getApps().find(x=>x.name==='sitecam-v8-'+cfg.web.projectId)||a.initializeApp({credential:a.cert(cfg.service)},'sitecam-v8-'+cfg.web.projectId);return {auth:require('firebase-admin/auth').getAuth(app),db:require('firebase-admin/firestore').getFirestore(app),drive:require('../drawing_drive_v7.cjs'),messaging:require('firebase-admin/messaging').getMessaging(app)};}
@@ -25,6 +25,7 @@ if(b.op==='session'){
 }
 if(b.op==='pushRegister'){if(!push.enabled(cfg))c.fail('push_not_configured',503);return reply(200,await push.register(db,{uid,admin:isAdmin},b,now));}
 if(b.op==='pushUnregister')return reply(200,await push.unregister(db,uid,b.token));
+if(b.op==='catalogProjects'){requireAdmin();const rows=await projects.limit(301).get();if(rows.size>300)c.fail('catalog_limit',409);return reply(200,{items:rows.docs.map(r=>{const x=r.data();return {id:r.id,name:x.name,archived:x.archived===true};})});}
 if(b.op==='join'){
  if(!anon)c.fail('anonymous_required',403);
  // Failed attempts must commit before the code is checked. Limit per Firebase UID.
@@ -36,16 +37,30 @@ if(b.op==='join'){
   const ref=codes.doc(hash(code)),entry=(await t.get(ref)).data();if(!entry||entry.expiresAt&&entry.expiresAt<=now)c.fail('invalid_code',403);
   const pr=projects.doc(c.id(entry.projectId)),mr=pr.collection('members').doc(uid),ur=mine.doc(pr.id);
   const [ps,ms,ss]=await Promise.all([t.get(pr),t.get(mr),t.get(secrets.doc(pr.id))]);const proj=ps.data(),old=ms.data();
-  if(!proj||proj.locked===true||ss.data()?.hash!==ref.id)c.fail('invalid_code',403);
+  if(!proj||proj.archived===true||proj.locked===true||ss.data()?.hash!==ref.id)c.fail('invalid_code',403);
   if(old?.blocked===true)c.fail('member_blocked',403);
   const rec={uid,id:pr.id,name,projectName:proj.name,active:true,blocked:false,generation:proj.generation||0,joinedAt:old?.joinedAt||at,updatedAt:at};
   t.set(mr,rec);t.set(ur,rec);return {projectId:pr.id,name:proj.name};
  });return reply(200,result);
 }
 const pr=projects.doc(c.id(b.projectId)),mr=pr.collection('members').doc(uid);
-async function access(t=null){const get=r=>t?t.get(r):r.get();const ps=await get(pr),proj=ps.data();if(!proj)c.fail('not_found',404);if(isAdmin)return {proj,name:cfg.admin};const m=(await get(mr)).data();if(proj.locked===true||!m||m.active!==true||m.blocked===true||m.generation!==(proj.generation||0))c.fail('project_forbidden',403);return {proj,name:m.name};}
+async function access(t=null){const get=r=>t?t.get(r):r.get();const ps=await get(pr),proj=ps.data();if(!proj||proj.archived===true)c.fail('not_found',404);if(isAdmin)return {proj,name:cfg.admin};const m=(await get(mr)).data();if(proj.locked===true||!m||m.active!==true||m.blocked===true||m.generation!==(proj.generation||0))c.fail('project_forbidden',403);return {proj,name:m.name};}
 async function txn(fn){return db.runTransaction(async t=>{const a=await access(t);return fn(t,a);});}
 if(b.op==='projectCreate'){requireAdmin();await db.runTransaction(async t=>{if((await t.get(pr)).exists)c.fail('id_used',409);t.set(pr,{id:pr.id,name:c.text(b.name,180,true),locked:false,generation:0,createdAt:at,createdBy:actor});});return reply(200,{ok:true});}
+if(['projectRename','projectArchive','projectRestore'].includes(b.op)){
+ requireAdmin();const name=b.op==='projectRename'?c.text(b.name,180,true):null;
+ await db.runTransaction(async t=>{const ps=await t.get(pr),old=ps.data();if(!old)c.fail('not_found',404);
+  if(b.op==='projectArchive'&&old.archived===true||b.op==='projectRestore'&&old.archived!==true)c.fail('catalog_state_changed',409);
+  if(b.op==='projectRename'&&old.archived===true)c.fail('catalog_state_changed',409);
+  const members=await t.get(pr.collection('members').limit(201));if(members.size>200)c.fail('catalog_limit',409);
+  const refs=members.docs.map(m=>db.collection('sitecamV8Devices').doc(m.id).collection('projects').doc(pr.id));
+  const devices=await Promise.all(refs.map(r=>t.get(r)));
+  const patch=b.op==='projectRename'?{name}:b.op==='projectArchive'?{archived:true,locked:true,lockedBeforeArchive:old.locked===true,archivedAt:at,archivedBy:actor}:{archived:false,locked:old.lockedBeforeArchive===true,restoredAt:at,restoredBy:actor};
+  t.set(pr,{...patch,catalogUpdatedAt:at,catalogUpdatedBy:actor},{merge:true});
+  for(let i=0;i<members.docs.length;i++){const m=members.docs[i];const d=devices[i];const v=b.op==='projectRename'?{projectName:name}:{archivedProject:b.op==='projectArchive'};t.set(m.ref,v,{merge:true});if(d.exists)t.set(refs[i],v,{merge:true});}
+ });return reply(200,{ok:true});
+}
+if(b.op==='catalogDrawings'){requireAdmin();await access();const rows=await pr.collection('drawings').limit(501).get();if(rows.size>500)c.fail('catalog_limit',409);return reply(200,{items:rows.docs.map(r=>{const x=r.data();return {id:r.id,name:x.name,active:x.active===true,archived:x.archived===true};}).filter(x=>x.active||x.archived)});}
 if(b.op==='codeRotate'||b.op==='codeDelete'||b.op==='projectLock'){
  requireAdmin();const sr=secrets.doc(pr.id),newCode='SC-'+crypto.randomBytes(16).toString('hex').toUpperCase();
  const result=await txn(async(t,{proj})=>{
@@ -73,6 +88,14 @@ if(b.op==='migrationDrawing'){
  requireAdmin();const md5=mig.md5(b.md5);if(!Number.isSafeInteger(b.size)||b.size<5||b.size>d.MAX)c.fail('drawing_invalid_file');if(!/^[A-Za-z0-9_-]{10,150}$/.test(b.fileId||''))c.fail('invalid_drawing');const meta=await drive.meta(b.fileId),drawingId='drive_'+hash(JSON.stringify([b.fileId,meta.version,meta.md5Checksum])).slice(0,48),rec=c.drawingRecord({drawingId,name:b.name,fileId:b.fileId},meta);if(rec.md5!==md5||rec.size!==b.size)c.fail('migration_pdf_mismatch',409);const files=db.collection('sitecamV8DrawingFiles');const result=await txn(async(t)=>{const matches=(await t.get(files.where('projectId','==',pr.id))).docs.map(x=>x.data()).filter(x=>x.md5===md5&&x.size===b.size);if(matches.length){if(matches.length!==1||matches[0].fileId!==rec.fileId||matches[0].driveVersion!==rec.driveVersion)c.fail('migration_drawing_ambiguous',409);const existing=pr.collection('drawings').doc(c.id(matches[0].drawingId));const ex=await t.get(existing);if(!ex.exists||ex.data().active!==true)c.fail('migration_drawing_ambiguous',409);return {drawingId:existing.id,reused:true};}const ref=pr.collection('drawings').doc(drawingId),sec=files.doc(pr.id.length+'_'+pr.id+drawingId);const [r,s]=await Promise.all([t.get(ref),t.get(sec)]);if(r.exists||s.exists)c.fail('id_used',409);t.set(ref,{id:drawingId,name:rec.name,size:rec.size,active:true,createdAt:at});t.set(sec,{...rec,projectId:pr.id,drawingId});return {drawingId,reused:false};});return reply(200,result);
 }
 const dr=pr.collection('drawings').doc(c.id(b.drawingId));const secret=db.collection('sitecamV8DrawingFiles').doc(pr.id.length+'_'+pr.id+dr.id);
+if(['drawingRename','drawingArchive','drawingRestore'].includes(b.op)){
+ requireAdmin();const name=b.op==='drawingRename'?c.text(b.name,180,true):null;
+ await txn(async t=>{const [ds,ss]=await Promise.all([t.get(dr),t.get(secret)]);const old=ds.data(),file=ss.data();if(!old||!file||file.projectId!==pr.id||file.drawingId!==dr.id)c.fail('not_found',404);
+  if(b.op==='drawingRestore'?(old.archived!==true||old.active===true):old.active!==true)c.fail('catalog_state_changed',409);
+  const patch=b.op==='drawingRename'?{name}:b.op==='drawingArchive'?{active:false,archived:true,archivedAt:at,archivedBy:actor}:{active:true,archived:false,restoredAt:at,restoredBy:actor};
+  t.set(dr,{...patch,catalogUpdatedAt:at,catalogUpdatedBy:actor},{merge:true});if(name!==null)t.set(secret,{name},{merge:true});
+ });return reply(200,{ok:true});
+}
 if(b.op==='drawingRegister'){requireAdmin();if(!/^[a-zA-Z0-9_-]{10,150}$/.test(b.fileId||''))c.fail('invalid_drawing');const rec=c.drawingRecord(b,await drive.meta(b.fileId));if(b.expectedVersion!==undefined&&(rec.driveVersion!==b.expectedVersion||rec.md5!==b.expectedMd5))c.fail('drawing_changed',409);await txn(async t=>{const [p,r,s]=await Promise.all([t.get(pr),t.get(dr),t.get(secret)]);if(!p.exists)c.fail('not_found',404);if(r.exists||s.exists)c.fail('id_used',409);t.set(dr,{id:dr.id,name:rec.name,size:rec.size,active:true,createdAt:at});t.set(secret,{...rec,projectId:pr.id,drawingId:dr.id});});return reply(200,{ok:true});}
 const ds=await dr.get();if(!ds.exists||ds.data().active!==true)c.fail('not_found',404);
 if(b.op==='drawingChunk'){const s=(await secret.get()).data();if(!s||s.projectId!==pr.id||s.drawingId!==dr.id)c.fail('not_found',404);const end=d.offset(s,b.offset);d.checkMeta(s,await drive.meta(s.fileId));const buf=await drive.bytes(s,b.offset,end);d.checkMeta(s,await drive.meta(s.fileId));if(buf.length!==end-b.offset+1)c.fail('drawing_range_error',503);await access();return reply(200,{data:buf.toString('base64'),offset:b.offset});}
