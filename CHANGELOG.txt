@@ -1,3 +1,9 @@
+V8.9.0 - Internal Pilot
+- Compact authenticated mobile header; accessible control labels and visible focus; bilingual key labels; compact overlay and mutually exclusive tool-triggered pin/outbox panels.
+- Local current-page status/text/ordinal filters, pending pins always visible, original display ordinals retained while filtering, reset when opening a drawing or navigating from notifications/dashboard; validated page jump.
+- Confirm explicit close of dirty issue editor, beforeunload warning when supported; no autosave. Backend, FCM, Firestore rules, camera, PDF storage and outbox schema unchanged.
+- Mock regression and injected Chromium UI passed; real-device end-to-end tests pending.
+
 V8.8.0 - Internal Pilot
 - UID-scoped IndexedDB outbox, commit before acknowledgment, legacy queue migration, local-only pin overlay, backup JSON and persistence request, retry/backoff while open, no automatic conflict overwrite.
 - Warm offline cached PDF for verified current project with 8-hour access window for offline reopen/write, online revalidation, no cold offline startup. Avoid metadata-only pin redraw and same-size PDF raster re-render. Server, rules and FCM unchanged.
