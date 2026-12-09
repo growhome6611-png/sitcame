@@ -51,7 +51,9 @@ with sync_playwright() as p:
     assert page.locator('#quickPin').is_visible()
     assert page.evaluate('saveTest.quick().version')==0
     assert page.locator('#quickBefore').is_visible() and page.locator('#quickNote').is_visible()
-    page.locator('#quickClose').click()
+    assert page.locator('#quickClose').count()==0
+    page.locator('#page').dispatch_event('pointerdown')
+    assert not page.locator('#quickPin').is_visible()
     page.screenshot(path='/mnt/data/rc88_toolbar_preview.png')
     page.set_viewport_size({'width':780,'height':393})
     for id in ['minus','plus','newPin','fit']: assert not page.locator('#'+id).is_visible(),id

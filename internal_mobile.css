@@ -94,3 +94,6 @@ header .accountIcon{display:none}@media(max-width:600px){body:has(#logout:not([h
 }
 
 .pin-suffix{position:absolute;top:90%;left:50%;transform:translateX(-50%);background:#fff;color:#172b3b;border:1px solid #64748b;border-radius:3px;font:700 9px/1.15 system-ui;white-space:nowrap;padding:1px 3px;pointer-events:none;}
+
+/* V9.0.5: compact contractor filter */
+#contractorFilterPanel{flex:none;padding:5px 8px;background:#e6f2f9;border:1px solid #c7d9e5;border-radius:8px}#contractorFilterPanel[hidden]{display:none!important}#contractorFilterPanel label{display:flex;align-items:center;gap:8px;font-size:12px;margin:0}#mapContractor{flex:1;min-width:0;width:100%;font-size:13px;padding:5px;min-height:34px}#contractorFilterToggle.contractor-active{background:#176384;color:white}

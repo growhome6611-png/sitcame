@@ -1706,3 +1706,5 @@ V9.0.1: nonblocking queue lock, one operation per lock, independent retry, ack c
 V9.0.2: Local-first capture opens classic note after photo journal commit; regular pending pin visuals, local photo cache after acknowledgement, versioned camera shell. See README_V9_0_2.txt.
 
 V9.0.4 - Compact display labels and smaller pin stamps; no deletion changes.
+
+V9.0.5: contractor dropdown filters for map and report; remove redundant quick-close.
