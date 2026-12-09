@@ -15,7 +15,22 @@ service cloud.firestore {
       let m = get(/databases/$(database)/documents/sitecamV8Projects/$(project)/members/$(request.auth.uid)).data;
       return m.active == true && m.blocked == false && p.get('locked',false) == false && m.generation == p.get('generation',0);
     }
-    function allowed(project) { return admin() || (anonymous() && joined(project)); }
+    function companyIdentity() {
+      return anonymous() && exists(/databases/$(database)/documents/sitecamV8CompanyDevices/$(request.auth.uid));
+    }
+    function companyReader() {
+      return companyIdentity() && get(/databases/$(database)/documents/sitecamV8CompanyDevices/$(request.auth.uid)).data.active == true
+        && get(/databases/$(database)/documents/sitecamV8CompanyDevices/$(request.auth.uid)).data.scope == 'company';
+    }
+    function companyProject(project) {
+      let p = get(/databases/$(database)/documents/sitecamV8Projects/$(project)).data;
+      return companyReader() && p.get('locked',false) == false && p.get('archived',false) == false;
+    }
+    function ordinary(project) { return admin() || (anonymous() && !companyIdentity() && joined(project)); }
+    function allowed(project) { return ordinary(project) || companyProject(project); }
+    match /sitecamV8CompanyDevices/{uid} {
+      allow get: if anonymous() && request.auth.uid == uid;
+    }
     match /sitecamV8Devices/{uid}/projects/{project} {
       allow read: if anonymous() && request.auth.uid == uid;
     }
@@ -27,8 +42,11 @@ service cloud.firestore {
         allow list: if allowed(project) && request.query.limit <= 20;
       }
       match /drawings/{drawing} {
-        allow read: if allowed(project);
-        match /pins/{pin} { allow read: if allowed(project); }
+        allow read: if ordinary(project) || (companyProject(project) && resource.data.active == true);
+        match /pins/{pin} {
+          allow read: if ordinary(project) || (companyProject(project)
+            && get(/databases/$(database)/documents/sitecamV8Projects/$(project)/drawings/$(drawing)).data.active == true);
+        }
       }
     }
     // No direct writes, no public access to code hashes, member records, media, events or V7.

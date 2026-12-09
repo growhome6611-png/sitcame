@@ -1,6 +1,6 @@
 'use strict';
 const c=require('./internal_core.cjs');
-const assignable=['engineer','supervisor','manager'];
+const assignable=['engineer','supervisor','manager','support'];
 // Absence is a pre-9.1.1 grant. Unknown explicit values fail closed for writes.
 function of(m){return m?.projectRole===undefined?'legacy':assignable.includes(m.projectRole)?m.projectRole:'manager';}
 function version(m){return Number.isSafeInteger(m?.roleVersion)&&m.roleVersion>=0?m.roleVersion:0;}
