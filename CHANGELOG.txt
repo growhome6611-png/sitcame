@@ -1712,3 +1712,9 @@ V9.0.5: contractor dropdown filters for map and report; remove redundant quick-c
 V9.0.6 - Startup recovery: explicit module loader, bounded configuration load, consistent module versions/MIME, retry without deleting local data.
 
 V9.0.7 - Admin catalog soft archive/restore and rename; top-level visual viewport sizes embedded drawing shell for mobile keyboard. Existing offline journal retained.
+
+V9.0.8 - Bounded parallel PDF chunks and cache read, RAM media LRU, stale thumbnail guard, skip identical contractor dropdown refresh, overlap report detail with map preparation. Preserve local journal, data schema and authorization.
+
+V9.0.9 - Compact pin stamp suffix at one-third size; optional A4 landscape issue photo/map/info report.
+
+V9.0.10 - A4 landscape report: measured adaptive information font, larger bold issue description, compact line spacing, continuation without truncation.
