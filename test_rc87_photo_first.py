@@ -54,8 +54,7 @@ with sync_playwright() as p:
     page.evaluate('failStorage=false');page.locator('#save').click();page.wait_for_function('!saveTest.busy() && document.getElementById("editor").hidden && saveTest.state().pending===3',timeout=4000)
     # Real flush ordering with delayed replies: creation first, then the note at version 1.
     page.evaluate("""()=>{let x=JSON.parse(networkCalls[0][1].body);networkReplies[0]({ok:true,status:200,text:async()=>JSON.stringify({pin:{id:x.pinId,version:1,description:'',hasBefore:true,page:1,x:x.x,y:x.y,state:'open',createdAt:'2026-12-09T00:00:00Z'}})});}""")
-    page.wait_for_function('!flushing && saveTest.state().pending===2',timeout=4000)
-    page.evaluate('void flush()');page.wait_for_function('networkCalls.length===2',timeout=4000)
+    page.wait_for_function('saveTest.state().pending===2 && networkCalls.length===2',timeout=4000)
     assert page.evaluate("JSON.parse(networkCalls[1][1].body).version")==1
     assert page.evaluate("JSON.parse(networkCalls[1][1].body).pinId")=='p1'
     assert page.evaluate("JSON.parse(networkCalls[1][1].body).description")=='Ghi chu sau khi chup'

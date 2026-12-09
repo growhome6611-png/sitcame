@@ -4,7 +4,7 @@ import {readApiResponse,startupMessage} from '/internal_api_response.mjs?v=9081'
 let historyCursor=null,historyRun=0;
 import * as Assignment from '/internal_assignment.mjs?v=9070';
 import * as Mg from '/internal_management.mjs?v=9060';
-import * as Offline from '/internal_offline.js?v=9087';
+import * as Offline from '/internal_offline.js?v=90001';
 import * as Push from '/internal_push_client.js?v=9080';
 import {mountNotifications,LIMIT as NOTICE_LIMIT} from '/internal_notifications.js?v=8600';
 import {thumbnail} from './company_bridge.js?v=7100';
@@ -100,8 +100,55 @@ let recoveryTimer=0;
 function queueStatus(){if(!session)return;const owner=queueOwner();try{queueReady=true;refreshQueueRows(Offline.list(owner));}catch(err){queueReady=false;$('queue').textContent='Không đọc được bộ nhớ nhanh: '+err.message+'. Không xóa dữ liệu.';}}
 function recoverOldQueue(){if(!session)return;const e=epoch,owner=queueOwner(),key=queueKey();clearTimeout(recoveryTimer);Offline.recoverLegacy(owner,key).then(ok=>{if(e!==epoch||session?.uid!==owner)return;queueStatus();recoveryTimer=setTimeout(()=>{if(!document.hidden)recoverOldQueue();},ok?60000:30000);if(ok&&navigator.onLine&&pendingRows.some(x=>!x.blocked&&!x.conflict))void flush();});}
 window.addEventListener('storage',e=>{if(session&&e.key?.startsWith('sitecam_v9_fast_outbox:')){queueStatus();void flush();}});
-function scheduleRetry(){clearTimeout(retryTimer);retryTimer=0;if(!session||!navigator.onLine||document.hidden)return;retryTimer=setTimeout(()=>{retryTimer=0;flush()},retryDelay);retryDelay=Math.min(120000,retryDelay*2);}
-async function flush(){if(flushing||!session||!navigator.onLine)return;clearTimeout(retryTimer);retryTimer=0;flushing=true;const owner=queueOwner(),e=epoch;try{await Offline.lock(owner,async()=>{if(e!==epoch||!session)return;const snapshot=Offline.list(owner),remaining=new Set(snapshot.map(x=>x.operationId));for(const item of snapshot){if(e!==epoch||!session||!navigator.onLine)break;if(item.conflict||item.blocked||(item.afterOperationId&&remaining.has(item.afterOperationId)))continue;try{const saved=await api('save',item);if(e!==epoch)break;await Offline.remove(owner,item.operationId);remaining.delete(item.operationId);if(item.projectId===project&&item.drawingId===drawing&&item.page===page&&saved.pin?.id===item.pinId){const old=marks.find(x=>x.id===saved.pin.id);if(!old||Number(old.version)<=Number(saved.pin.version)){marks=marks.filter(x=>x.id!==saved.pin.id).concat(saved.pin);}}queueStatus();bus?.postMessage('change');retryDelay=5000;say('Đã lưu lên máy chủ.'+(['failed','partial','limit'].includes(saved.push)?' Một số thông báo đẩy chưa gửi được.':''));}catch(err){if(e!==epoch)break;if(['stale_version','project_forbidden','not_found','member_blocked','drawing_changed','operation_used','admin_required','member_required','invalid_photo','invalid_text','invalid_state','invalid_location','invalid_id','invalid_management'].includes(err.message)){await Offline.mark(owner,item.operationId,err.message);bus?.postMessage('change');say(labels[err.message]||startupMessage(err)||err.message);continue;}say('Chưa gửi được: '+(labels[err.message]||startupMessage(err)||err.message)+'. Bản nháp vẫn lưu trên máy.');scheduleRetry();break;}}});}catch(err){if(e===epoch)say('Không xử lý được hàng chờ: '+err.message);}finally{flushing=false;if(e===epoch){queueStatus();if(!retryTimer&&pendingRows.some(x=>!x.conflict&&!x.blocked&&(!x.afterOperationId||!pendingRows.some(y=>y.operationId===x.afterOperationId))))scheduleRetry();}else if(session&&navigator.onLine)scheduleRetry();}}
+// V9.0.1: retry only runnable operations, with a separate cooldown per ID.
+// One network request per Web Lock. Keep server idempotency and dependencies.
+const retryOps=new Map();
+const retryKey=(owner,id)=>owner+':'+id;
+const terminalQueueErrors=new Set(['stale_version','project_forbidden','not_found','member_blocked','drawing_changed','operation_used','admin_required','member_required','invalid_photo','invalid_text','invalid_state','invalid_location','invalid_id','invalid_management']);
+function deferOp(owner,id){const key=retryKey(owner,id),old=retryOps.get(key),delay=Math.min(60000,old?old.delay*2:5000);retryOps.set(key,{delay,until:Date.now()+delay});}
+function scheduleRetry(delay=retryDelay){clearTimeout(retryTimer);retryTimer=0;if(!session||!navigator.onLine||document.hidden)return;retryTimer=setTimeout(()=>{retryTimer=0;void flush()},Math.max(100,delay));}
+function runnable(rows,owner){const ids=new Set(rows.map(x=>x.operationId));return rows.filter(x=>!x.blocked&&!x.conflict&&(!x.afterOperationId||!ids.has(x.afterOperationId))&&(retryOps.get(retryKey(owner,x.operationId))?.until||0)<=Date.now());}
+async function flush(){
+ if(flushing||!session||!navigator.onLine)return;
+ clearTimeout(retryTimer);retryTimer=0;flushing=true;
+ const owner=queueOwner(),e=epoch;let busyElsewhere=false,changed=false,failed=false;
+ const active=()=>e===epoch&&session?.uid===owner&&navigator.onLine;
+ try{
+  // Bound a pass; releasing between items allows another foreground tab to work.
+  for(let n=0;n<4&&active();n++){
+   const result=await Offline.tryLock(owner,async()=>{
+    if(!active())return 'stop';
+    const item=runnable(Offline.list(owner),owner)[0];if(!item)return 'stop';
+    try{
+     const saved=await api('save',item);if(!active())return 'stop';
+     if(saved.pin?.id!==item.pinId||!Number.isSafeInteger(saved.pin.version)||saved.pin.version<item.version+1)throw Error('Chưa xác nhận đúng ghim trên máy chủ');
+     await Offline.remove(owner,item.operationId);
+     retryOps.delete(retryKey(owner,item.operationId));
+     if(e!==epoch||session?.uid!==owner)return 'stop';
+     if(item.projectId===project&&item.drawingId===drawing&&item.page===page){const old=marks.find(x=>x.id===saved.pin.id);if(!old||Number(old.version)<=Number(saved.pin.version)){marks=marks.filter(x=>x.id!==saved.pin.id).concat(saved.pin);}}
+     changed=true;retryDelay=5000;queueStatus();bus?.postMessage('change');say('Đã lưu lên máy chủ.'+(['failed','partial','limit'].includes(saved.push)?' Một số thông báo đẩy chưa gửi được.':''));return 'next';
+    }catch(err){
+     if(e!==epoch||session?.uid!==owner)return 'stop';
+     if(terminalQueueErrors.has(err.message)){try{await Offline.mark(owner,item.operationId,err.message);changed=true;queueStatus();bus?.postMessage('change');say(labels[err.message]||err.message);return 'next';}catch{}}
+     deferOp(owner,item.operationId);failed=true;say('Một cập nhật chưa gửi được. Bản nháp vẫn lưu trên máy; tự thử lại. '+(err?.name==='AbortError'||err?.name==='TimeoutError'?'Kết nối quá thời gian.':labels[err.message]||startupMessage(err)||err.message||'Lỗi kết nối.'));return 'next';
+    }
+   });
+   if(!result.acquired){busyElsewhere=true;break;}
+   if(result.value==='stop')break;
+   await new Promise(resolve=>setTimeout(resolve,0));
+  }
+ }catch(err){if(e===epoch){failed=true;say('Chưa xử lý được hàng chờ. Dữ liệu vẫn lưu trên máy. '+(err?.message||''));}}
+ finally{
+  flushing=false;
+  if(e===epoch&&session?.uid===owner){
+   queueStatus();const rows=pendingRows,ids=new Set(rows.map(x=>x.operationId));
+   const ready=rows.filter(x=>!x.blocked&&!x.conflict&&(!x.afterOperationId||!ids.has(x.afterOperationId)));
+   if(busyElsewhere&&ready.length){say('Một cửa sổ SiteCam đang gửi dữ liệu. Sẽ tự thử lại; nếu kéo dài, sao lưu rồi đóng các cửa sổ SiteCam khác.');scheduleRetry(2000);}
+   else if(ready.length){const now=Date.now(),next=Math.min(...ready.map(x=>Math.max(0,(retryOps.get(retryKey(owner,x.operationId))?.until||0)-now)));scheduleRetry(failed&&!changed?Math.max(1000,next):Math.max(100,next));}
+   else if(!rows.length&&changed)say('Đã đồng bộ hết hàng chờ.');
+  }else if(session&&navigator.onLine)scheduleRetry(1000);
+ }
+}
 // RC8.5: local commit is the only prerequisite for closing the editor.
 // A retry of an identical snapshot reuses its operation id, including when a
 // transaction completed but the browser did not deliver the acknowledgement.
@@ -152,7 +199,7 @@ $('restoreQueue').onclick=()=>{if(!session||saveBusy||flushing)return say('Hãy 
 $('restoreQueueFile').onchange=work(async()=>{const input=$('restoreQueueFile'),file=input.files?.[0];input.value='';if(!file||!session)return;if(file.size>Offline.BACKUP_MAX)throw Error('File sao lưu vượt 16 MiB.');const e=epoch,owner=queueOwner(),raw=await file.text();const items=Offline.parseBackup(raw,owner);if(e!==epoch||!session)return;if(!confirm('Phục hồi '+items.length+' bản nháp cùng định danh? Dữ liệu hiện có không bị ghi đè. Bản nhập sẽ chờ kiểm tra trước khi gửi.'))return;const result=await Offline.lock(owner,async()=>{if(e!==epoch||!session)throw Error('Phiên đã thay đổi.');return Offline.restore(owner,raw)});bus?.postMessage('change');if(e!==epoch)return;queueStatus();say('Đã phục hồi '+result.added+' bản nháp; bỏ qua '+result.skipped+' bản trùng. Kiểm tra hàng chờ rồi bấm Gửi lại nếu phù hợp.');});
 async function allowAccountSwitch(){if(saveBusy||flushing){say('Đang lưu hoặc gửi bản nháp. Thử lại sau.');return false;}if(editorDirty()){say('Hãy lưu hoặc đóng bản nháp đang chỉnh sửa trước.');return false;}const who=auth?.currentUser;if(!who)return true;const e=epoch,owner=who.uid;try{const key='sitecam_v8_pending_'+(who.isAnonymous?owner:(session?.email||who.email||owner));await Offline.migrate(owner,key);const rows=await Offline.list(owner);if(e!==epoch||auth.currentUser!==who)return false;if(rows.length){if(session){$('queuePanel').open=true;queueStatus();}say('Còn '+rows.length+' bản nháp chưa gửi. Hãy gửi hoặc sao lưu, đối chiếu và xử lý hàng chờ trước khi đổi tài khoản.');return false;}return true;}catch(err){say('Không kiểm tra được hàng chờ. Chưa đổi tài khoản: '+err.message);return false;}}
 $('keepStorage').onclick=work(async()=>{const s=navigator.storage;if(!s?.persist)throw Error('Trình duyệt chưa hỗ trợ yêu cầu lưu bền.');const granted=await s.persist();const est=await s.estimate?.();$('storageStatus').textContent=(granted?'Đã cấp lưu bền.':'Chưa được cấp lưu bền; hãy giữ bản sao lưu.')+(est?.usage!==undefined?' Đang dùng khoảng '+Math.round(est.usage/1048576)+' MiB cho trang web.':'');});
-$('retry').onclick=work(async()=>{if(!session||!navigator.onLine)return say('Chưa có mạng. Bản nháp vẫn lưu trên máy.');const e=epoch,owner=queueOwner();recoverOldQueue();await Offline.retryBlocked(owner);if(e===epoch){retryDelay=5000;await flush();}});
+$('retry').onclick=work(async()=>{if(!session||!navigator.onLine)return say('Chưa có mạng. Bản nháp vẫn lưu trên máy.');const e=epoch,owner=queueOwner();if(flushing)return say('Đang gửi một cập nhật. Các bản nháp vẫn lưu trên máy.');recoverOldQueue();for(const key of retryOps.keys())if(key.startsWith(owner+':'))retryOps.delete(key);await Offline.lock(owner,()=>Offline.retryBlocked(owner));if(e===epoch){retryDelay=5000;await flush();}});
 window.addEventListener('offline',()=>{clearPinMedia();clearTimeout(retryTimer);retryTimer=0;$('sync').textContent='Ngoại tuyến · dữ liệu trên máy';say('Mất mạng. Không đóng trang; ghim đã lưu sẽ chờ đồng bộ.');});
 window.addEventListener('online',()=>{retryDelay=5000;recoverOldQueue();if(recoverBoot){const retry=recoverBoot;recoverBoot=null;retry();return;}if(session&&project){const e=epoch,p=project;api('projectAccess',{projectId:p}).then(()=>{if(e===epoch&&p===project)lastAccess={uid:session.uid,p,at:Date.now()};}).catch(err=>{if(e===epoch&&p===project&&['project_forbidden','not_found','member_blocked'].includes(err.message))projectError(err)});}flush();});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&session&&navigator.onLine){recoverOldQueue();flush();}});

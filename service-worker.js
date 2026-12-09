@@ -1,4 +1,4 @@
-const CACHE = 'sitecam-v9.0.0-fast-journal';
+const CACHE = 'sitecam-v9.0.1-fast-journal';
 const APP_SHELL = [
   '/', '/index.html', '/internal_classic_shell.js?v=9087', '/manifest.webmanifest', '/photo_geometry.js?v=6231', '/ui_locales.js',
   '/flutter_bridge.css?v=832','/flutter_bridge_core.js?v=832','/flutter_bridge.js?v=832','/quality_core.js?v=832','/quality_dashboard.js?v=832','/history_core.js?v=832','/history_panel.js?v=832',

@@ -1698,3 +1698,5 @@ V9.0 RC8.6: restore photo-first new-pin workflow; durable photo-only save, class
 V9.0 RC8.7 - Fast local journal; separate legacy recovery; preserve RC8.6 photo-first flow.
 
 V9.0 RC8.8: Touch-first drawing toolbar; hide four redundant controls on coarse pointer devices, preserve desktop buttons and all gesture/save/sync logic.
+
+V9.0.1: nonblocking queue lock, one operation per lock, independent retry, ack check.

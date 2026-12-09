@@ -3,7 +3,7 @@ import {normalize} from '/internal_management.mjs?v=9050';
 const DB='sitecam_v8_outbox', STORE='outbox';
 export const LIMIT=100;
 // RC8.5: bounded local storage. Never report a successful write before commit.
-const LOCAL_TIMEOUT=8000, LOCK_TIMEOUT=10000;
+const LOCAL_TIMEOUT=8000;
 let opening;
 function database(){
  if(opening)return opening;
@@ -34,7 +34,15 @@ function legacy_remove(owner,id,discard=false){return change(owner,rows=>{if(dis
 function legacy_mark(owner,id,reason){return change(owner,rows=>{const next=rows.map(x=>x.operationId===id?{...x,conflict:reason==='stale_version'||x.conflict||false,blocked:reason}:x);return {rows:next,result:next}})}
 function legacy_retryBlocked(owner){return change(owner,rows=>{const next=rows.map(x=>x.conflict?x:{...x,blocked:''});return {rows:next,result:next}})}
 async function legacy_migrate(owner,key,storage=localStorage){const raw=storage.getItem(key);if(raw===null)return;const old=JSON.parse(raw);if(!Array.isArray(old)||old.some(x=>!x||typeof x.operationId!=='string'||!x.operationId||typeof x.pinId!=='string'))throw Error('Hàng chờ cũ không hợp lệ. Giữ nguyên dữ liệu cũ để phục hồi.');await change(owner,rows=>{if(storage.getItem(key)!==raw)return {rows};const ids=new Set(rows.map(x=>x.operationId)),next=[...rows];for(const x of old)if(!ids.has(x.operationId)){next.push(x);ids.add(x.operationId)}return {rows:next}});if(storage.getItem(key)===raw)storage.removeItem(key);}
-export async function lock(owner,fn){if(!globalThis.navigator?.locks)return fn();const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),LOCK_TIMEOUT);try{return await navigator.locks.request('sitecam-v8-outbox:'+owner,{signal:ac.signal},async()=>{clearTimeout(timer);return fn()});}finally{clearTimeout(timer)}}
+// Keep the existing lock name so an older tab cannot send concurrently.
+// Do not queue a timed AbortController request: a busy lock is not a data error.
+export async function tryLock(owner,fn){
+ const locks=globalThis.navigator?.locks;
+ if(!locks)return {acquired:true,value:await fn()};
+ return locks.request('sitecam-v8-outbox:'+owner,{ifAvailable:true},async held=>held?{acquired:true,value:await fn()}:{acquired:false});
+}
+export async function lock(owner,fn){const result=await tryLock(owner,fn);if(!result.acquired)throw Error('Một cửa sổ SiteCam khác đang gửi dữ liệu. Không xóa bản nháp; thử lại khi cửa sổ đó kết thúc.');return result.value;}
+
 export function networkError(e){return e instanceof TypeError||['AbortError','TimeoutError','NetworkError'].includes(e?.name)||['auth/network-request-failed','unavailable','deadline-exceeded'].includes(e?.code)}
 export function visiblePins(server,rows,p,d,n){const pins=new Map(server.map(x=>[x.id,x]));for(const x of rows){if(x.projectId!==p||x.drawingId!==d||x.page!==n)continue;const prior=pins.get(x.pinId);pins.set(x.pinId,{...prior,id:x.pinId,page:x.page,x:x.x,y:x.y,description:x.description,state:x.state,...(x.management!==undefined?{management:x.management}:{}),createdAt:prior?.createdAt||x.queuedAt||'',version:prior?.version||x.version,hasBefore:!!x.before||!!prior?.hasBefore,hasAfter:!!x.after||!!prior?.hasAfter,localBefore:x.before||prior?.localBefore||'',localAfter:x.after||prior?.localAfter||'',pendingPhoto:x.photoOnly===true&&!x.blocked&&!x.conflict,pending:true,conflict:!!x.conflict,blocked:x.blocked||'',operationId:x.operationId})}return [...pins.values()].sort((a,b)=>String(a.createdAt||'').localeCompare(String(b.createdAt||''))||a.id.localeCompare(b.id))}
 export function backup(owner,rows){return JSON.stringify({format:'sitecam-v8-outbox-backup',version:1,owner,exportedAt:new Date().toISOString(),items:rows},null,2)}
