@@ -1,3 +1,8 @@
+V9.0 RC2 - Classic plan, pin and report UI
+- Restore tap/hold quick pin actions, compact notes, thumbnail and full image. Drafts still use durable RC1 save.
+- Separate PDF and image shortcuts; old-style marked plans followed by four-column sheets; modern format retained.
+- Keep API, rules, offline store, FCM and camera unchanged.
+
 V9.0 RC1 - Internal release candidate (9.0.0-rc.1)
 - Restore same-UID outbox JSON with atomic validation and duplicate protection; manual review before send.
 - Block account switching with unsent drafts; guard user navigation with unsaved edits.
