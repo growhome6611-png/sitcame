@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {readPdfChunks,putMediaLRU,getMediaLRU} from './internal_perf.mjs';
+const data=Uint8Array.from({length:19},(_,i)=>i*7);let active=0,max=0,calls=[],progress=[];
+const read=async offset=>{calls.push(offset);active++;max=Math.max(max,active);await new Promise(r=>setTimeout(r,offset===0?30:5));active--;return {offset,data:Buffer.from(data.slice(offset,offset+4)).toString('base64')};};
+assert.deepEqual(await readPdfChunks({size:19,chunkSize:4,fetchChunk:read,alive:()=>true,progress:n=>progress.push(n)}),data);
+assert.equal(max,2);assert.deepEqual(calls,[0,4,8,12,16]);assert.equal(progress.at(-1),19);assert.ok(progress.every((v,i)=>!i||v>progress[i-1]));
+await assert.rejects(readPdfChunks({size:19,chunkSize:4,alive:()=>true,fetchChunk:async offset=>({...await read(offset),offset:offset+1})}),/offset/);
+await assert.rejects(readPdfChunks({size:19,chunkSize:4,alive:()=>true,fetchChunk:async offset=>({offset,data:'AA=='})}),/day du/);
+let live=true;calls=[];await assert.rejects(readPdfChunks({size:19,chunkSize:4,alive:()=>live,fetchChunk:async offset=>{const r=await read(offset);live=false;return r;}}),/doi cong trinh/);assert.equal(calls.length,2);
+const map=new Map(),opt={maxEntries:2,maxBytes:20};putMediaLRU(map,'a',{before:'1234'},opt);putMediaLRU(map,'b',{before:'5678'},opt);getMediaLRU(map,'a');putMediaLRU(map,'c',{after:'9012'},opt);assert.deepEqual([...map.keys()],['a','c']);putMediaLRU(map,'big',{before:'x'.repeat(100)},opt);assert.equal(map.has('big'),false);putMediaLRU(map,'d',{before:'x'.repeat(9)},opt);assert.deepEqual([...map.keys()],['d']);
+console.log('PASS: bounded parallel PDF, out-of-order exact bytes, progress, errors, cancellation, LRU memory budget');
