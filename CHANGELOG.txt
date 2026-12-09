@@ -1,3 +1,5 @@
+V9.0.0 - Release package based on RC8.8. Version metadata, manifest display name, cache release and acceptance guide updated. No runtime data schema, Firebase rules, storage keys, authentication or save algorithm changes. Scheduled reminders remain Preview-only; production rollout requires manual acceptance.
+
 V9.0 RC8.3 UI - Two issue categories, typed A-D, original four-column report renderer, configurable classic pin style, smooth raster mode, bounded media reuse and parallel report reads. API remains RC8.1.
 
 V9.0 RC8.2 UI - Restore classic compact issue entry and keyboard-safe save bar. Reuse RC8.1 fields and offline save path; API version remains RC8.1.
