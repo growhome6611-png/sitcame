@@ -1,3 +1,5 @@
+V9.0 RC7 - shared project directory, assignment, in-app deadline indicators and dashboard filters. No scheduled push.
+
 V9.0 RC5 - Restore issue management fields in realtime Firebase pins; preserve older-client writes, offline backups, current management in classic reports, local filters and SiteWarning consistency checks. Camera and navigation unchanged.
 
 V9.0 RC4 - Classic SiteWarning from realtime Firebase pins. Verify saved issue versions and access; transfer selected notes, evidence and notice fields to the original form. Preserve previous draft in session and local PDF source references. No API, Rules, camera, sync or schema change.

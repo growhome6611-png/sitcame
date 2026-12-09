@@ -44,3 +44,6 @@ header .accountIcon{display:none}@media(max-width:600px){body:has(#logout:not([h
 
 /* RC5: optional management fields; compact note remains unchanged */
 #managementPanel{border:1px solid #c7d9e5;border-radius:9px;padding:8px;background:#f8fbfd;color:#15324d}#managementPanel summary{font-weight:700;cursor:pointer}#managementPanel small{display:block;margin-top:6px;overflow-wrap:anywhere}.managementGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}.managementGrid label{min-width:0}.managementGrid input,.managementGrid select{width:100%;min-width:0;box-sizing:border-box}.pinFilters .dueFilter{display:flex;align-items:center;gap:6px;grid-column:1/-1}.pinFilters .dueFilter input{width:20px;min-height:20px}#editor.quick-note-mode #managementPanel{display:none!important}@media(max-width:380px){.managementGrid{grid-template-columns:1fr}}
+
+/* RC7: compact deadline and assignment controls */
+#duePage{font-size:11px;color:#98470a;line-height:1.25;overflow-wrap:anywhere}#duePage:empty{display:none}#mgDueStatus:not(:empty){display:block;margin:4px 0;color:#98470a;font-weight:600}#directoryEditor textarea{width:100%;box-sizing:border-box;resize:vertical}#mgContractorPick,#mgEngineerPick{width:100%;min-width:0;margin-top:4px}
