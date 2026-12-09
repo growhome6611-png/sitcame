@@ -1,3 +1,5 @@
+V9.0 RC2.1 - Khôi phục hai thành phần giao diện phạm vi thông báo đẩy; sửa lỗi khởi tạo phiên đăng nhập, bổ sung giới hạn thời gian và trạng thái khởi động. Giữ nguyên giao diện mặt bằng và báo cáo RC2.
+
 V9.0 RC2 - Classic plan, pin and report UI
 - Restore tap/hold quick pin actions, compact notes, thumbnail and full image. Drafts still use durable RC1 save.
 - Separate PDF and image shortcuts; old-style marked plans followed by four-column sheets; modern format retained.
