@@ -28,12 +28,12 @@ async function change(owner,fn,write=true){if(!owner)throw Error('Missing owner'
  r.onsuccess=()=>{if(ended)return;try{const current=r.result||[];if(!Array.isArray(current))throw Error('Invalid outbox');const next=fn(current);result=next.result;if(write)s.put(next.rows,owner)}catch(e){error=e;try{t.abort()}catch{finish(false,e)}}};
  t.oncomplete=()=>finish(true,result);t.onabort=()=>finish(false,error||t.error||Error('Local save aborted'));t.onerror=()=>{};
 });}
-export function list(owner){return change(owner,rows=>({result:rows}),false)}
-export function add(owner,item){return change(owner,rows=>{if(rows.some(x=>x.operationId===item.operationId))return {rows,result:rows};if(rows.length>=LIMIT)throw Error('Hàng chờ đầy (100). Gửi hoặc sao lưu bản nháp trước.');const prior=rows.filter(x=>x.projectId===item.projectId&&x.drawingId===item.drawingId&&x.pinId===item.pinId);if(prior.length&&!(prior.length===1&&prior[0].photoOnly===true&&prior[0].version===0&&item.version===1&&item.afterOperationId===prior[0].operationId&&!prior[0].blocked&&!prior[0].conflict))throw Error('Ghim đã có bản nháp chờ. Mở hàng chờ để đối chiếu.');const next=[...rows,item];return {rows:next,result:next}})}
-export function remove(owner,id,discard=false){return change(owner,rows=>{if(discard&&rows.some(x=>x.afterOperationId===id))throw Error('Ghim còn ghi chú chờ gửi. Bỏ ghi chú sau trước nếu thực sự muốn hủy.');const next=rows.filter(x=>x.operationId!==id);return {rows:next,result:next}})}
-export function mark(owner,id,reason){return change(owner,rows=>{const next=rows.map(x=>x.operationId===id?{...x,conflict:reason==='stale_version'||x.conflict||false,blocked:reason}:x);return {rows:next,result:next}})}
-export function retryBlocked(owner){return change(owner,rows=>{const next=rows.map(x=>x.conflict?x:{...x,blocked:''});return {rows:next,result:next}})}
-export async function migrate(owner,key,storage=localStorage){const raw=storage.getItem(key);if(raw===null)return;const old=JSON.parse(raw);if(!Array.isArray(old)||old.some(x=>!x||typeof x.operationId!=='string'||!x.operationId||typeof x.pinId!=='string'))throw Error('Hàng chờ cũ không hợp lệ. Giữ nguyên dữ liệu cũ để phục hồi.');await change(owner,rows=>{if(storage.getItem(key)!==raw)return {rows};const ids=new Set(rows.map(x=>x.operationId)),next=[...rows];for(const x of old)if(!ids.has(x.operationId)){next.push(x);ids.add(x.operationId)}return {rows:next}});if(storage.getItem(key)===raw)storage.removeItem(key);}
+function legacy_list(owner){return change(owner,rows=>({result:rows}),false)}
+function legacy_add(owner,item){return change(owner,rows=>{if(rows.some(x=>x.operationId===item.operationId))return {rows,result:rows};if(rows.length>=LIMIT)throw Error('Hàng chờ đầy (100). Gửi hoặc sao lưu bản nháp trước.');const prior=rows.filter(x=>x.projectId===item.projectId&&x.drawingId===item.drawingId&&x.pinId===item.pinId);if(prior.length&&!(prior.length===1&&prior[0].photoOnly===true&&prior[0].version===0&&item.version===1&&item.afterOperationId===prior[0].operationId&&!prior[0].blocked&&!prior[0].conflict))throw Error('Ghim đã có bản nháp chờ. Mở hàng chờ để đối chiếu.');const next=[...rows,item];return {rows:next,result:next}})}
+function legacy_remove(owner,id,discard=false){return change(owner,rows=>{if(discard&&rows.some(x=>x.afterOperationId===id))throw Error('Ghim còn ghi chú chờ gửi. Bỏ ghi chú sau trước nếu thực sự muốn hủy.');const next=rows.filter(x=>x.operationId!==id);return {rows:next,result:next}})}
+function legacy_mark(owner,id,reason){return change(owner,rows=>{const next=rows.map(x=>x.operationId===id?{...x,conflict:reason==='stale_version'||x.conflict||false,blocked:reason}:x);return {rows:next,result:next}})}
+function legacy_retryBlocked(owner){return change(owner,rows=>{const next=rows.map(x=>x.conflict?x:{...x,blocked:''});return {rows:next,result:next}})}
+async function legacy_migrate(owner,key,storage=localStorage){const raw=storage.getItem(key);if(raw===null)return;const old=JSON.parse(raw);if(!Array.isArray(old)||old.some(x=>!x||typeof x.operationId!=='string'||!x.operationId||typeof x.pinId!=='string'))throw Error('Hàng chờ cũ không hợp lệ. Giữ nguyên dữ liệu cũ để phục hồi.');await change(owner,rows=>{if(storage.getItem(key)!==raw)return {rows};const ids=new Set(rows.map(x=>x.operationId)),next=[...rows];for(const x of old)if(!ids.has(x.operationId)){next.push(x);ids.add(x.operationId)}return {rows:next}});if(storage.getItem(key)===raw)storage.removeItem(key);}
 export async function lock(owner,fn){if(!globalThis.navigator?.locks)return fn();const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),LOCK_TIMEOUT);try{return await navigator.locks.request('sitecam-v8-outbox:'+owner,{signal:ac.signal},async()=>{clearTimeout(timer);return fn()});}finally{clearTimeout(timer)}}
 export function networkError(e){return e instanceof TypeError||['AbortError','TimeoutError','NetworkError'].includes(e?.name)||['auth/network-request-failed','unavailable','deadline-exceeded'].includes(e?.code)}
 export function visiblePins(server,rows,p,d,n){const pins=new Map(server.map(x=>[x.id,x]));for(const x of rows){if(x.projectId!==p||x.drawingId!==d||x.page!==n)continue;const prior=pins.get(x.pinId);pins.set(x.pinId,{...prior,id:x.pinId,page:x.page,x:x.x,y:x.y,description:x.description,state:x.state,...(x.management!==undefined?{management:x.management}:{}),createdAt:prior?.createdAt||x.queuedAt||'',version:prior?.version||x.version,hasBefore:!!x.before||!!prior?.hasBefore,hasAfter:!!x.after||!!prior?.hasAfter,localBefore:x.before||prior?.localBefore||'',localAfter:x.after||prior?.localAfter||'',pendingPhoto:x.photoOnly===true&&!x.blocked&&!x.conflict,pending:true,conflict:!!x.conflict,blocked:x.blocked||'',operationId:x.operationId})}return [...pins.values()].sort((a,b)=>String(a.createdAt||'').localeCompare(String(b.createdAt||''))||a.id.localeCompare(b.id))}
@@ -55,4 +55,51 @@ export function parseBackup(raw,owner){
   return {projectId:x.projectId,drawingId:x.drawingId,pinId:x.pinId,operationId:x.operationId,version:x.version,page:x.page,x:x.x,y:x.y,description:x.description,state:x.state,...(management!==undefined?{management}:{}),before:x.before??'',after:x.after??'',...(x.photoOnly===true?{photoOnly:true}:{}),...(x.afterOperationId?{afterOperationId:x.afterOperationId}:{}),queuedAt:typeof x.queuedAt==='string'&&Number.isFinite(Date.parse(x.queuedAt))?new Date(x.queuedAt).toISOString():new Date().toISOString(),conflict:x.conflict===true||x.blocked==='stale_version',blocked:'restored_review'};
  });
 }
-export async function restore(owner,raw){const items=parseBackup(raw,owner);return change(owner,rows=>{const ids=new Set(rows.map(x=>x.operationId)),next=[...rows];let added=0,skipped=0;for(const x of items){const k=JSON.stringify([x.projectId,x.drawingId,x.pinId]);const prior=next.filter(y=>JSON.stringify([y.projectId,y.drawingId,y.pinId])===k);if(ids.has(x.operationId)||(prior.length&&!(prior.length===1&&prior[0].photoOnly===true&&prior[0].version===0&&x.version===1&&x.afterOperationId===prior[0].operationId))){skipped++;continue;}next.push(x);ids.add(x.operationId);added++;}if(next.length>LIMIT)throw Error('Vượt giới hạn 100 bản nháp. Không nhập thêm; hãy giữ file sao lưu.');return {rows:next,result:{added,skipped}}});}
+async function legacy_restore(owner,raw){const items=parseBackup(raw,owner);return change(owner,rows=>{const ids=new Set(rows.map(x=>x.operationId)),next=[...rows];let added=0,skipped=0;for(const x of items){const k=JSON.stringify([x.projectId,x.drawingId,x.pinId]);const prior=next.filter(y=>JSON.stringify([y.projectId,y.drawingId,y.pinId])===k);if(ids.has(x.operationId)||(prior.length&&!(prior.length===1&&prior[0].photoOnly===true&&prior[0].version===0&&x.version===1&&x.afterOperationId===prior[0].operationId))){skipped++;continue;}next.push(x);ids.add(x.operationId);added++;}if(next.length>LIMIT)throw Error('Vượt giới hạn 100 bản nháp. Không nhập thêm; hãy giữ file sao lưu.');return {rows:next,result:{added,skipped}}});}
+
+// RC8.7: durable, per-operation localStorage journal. No IndexedDB or network
+// await on the normal save path. The old store is preserved and recovered separately.
+const FAST_PREFIX='sitecam_v9_fast_outbox:';
+const legacyCache=new Map(), legacyJobs=new Map(), legacyErrors=new Map(), legacyRevision=new Map();
+const prefix=owner=>FAST_PREFIX+encodeURIComponent(owner)+':';
+const fastKey=(owner,id)=>prefix(owner)+encodeURIComponent(id);
+function fastRows(owner){
+ if(!owner)throw Error('Missing owner');const keys=[],p=prefix(owner);
+ for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k?.startsWith(p))keys.push(k)}
+ return keys.flatMap(k=>{const raw=localStorage.getItem(k);if(raw===null)return [];const x=JSON.parse(raw);if(!x||typeof x.operationId!=='string'||fastKey(owner,x.operationId)!==k)throw Error('Bản nháp nhanh không hợp lệ. Không xóa dữ liệu.');return [x]});
+}
+function mergeRows(old,fast){const map=new Map(old.map(x=>[x.operationId,x]));for(const x of fast)map.set(x.operationId,x);return [...map.values()].sort((a,b)=>String(a.queuedAt||'').localeCompare(String(b.queuedAt||''))||(a.afterOperationId===b.operationId?1:b.afterOperationId===a.operationId?-1:0));}
+export function list(owner){return mergeRows(legacyCache.get(owner)||[],fastRows(owner));}
+export function legacyStatus(owner){return legacyErrors.get(owner)||(!legacyCache.has(owner)?'checking':'');}
+function rev(owner){return legacyRevision.get(owner)||0;}
+function replaceLegacy(owner,rows){legacyRevision.set(owner,rev(owner)+1);legacyCache.set(owner,rows);}
+// Old localStorage migration and IDB read happen on a separate path. A failed
+// read never deletes old data and never disables new saves or new dispatches.
+export function recoverLegacy(owner,key){
+ if(legacyJobs.has(owner))return legacyJobs.get(owner);
+ const start=rev(owner);
+ const job=(async()=>{try{await legacy_migrate(owner,key);const rows=await legacy_list(owner);if(rev(owner)===start)legacyCache.set(owner,rows);legacyErrors.delete(owner);return true;}catch(e){legacyErrors.set(owner,e.message||String(e));return false;}})().finally(()=>legacyJobs.delete(owner));
+ legacyJobs.set(owner,job);return job;
+}
+// For account switch only, fail closed if we cannot confirm the old queue.
+export async function migrate(owner,key){if(!await recoverLegacy(owner,key))throw Error('Chưa kiểm tra được kho bản nháp cũ. Không đổi tài khoản hoặc xóa dữ liệu.');}
+function allowedNext(prior,item){return prior.length===1&&prior[0].photoOnly===true&&prior[0].version===0&&item.version===1&&item.afterOperationId===prior[0].operationId&&!prior[0].blocked&&!prior[0].conflict;}
+function putFast(owner,item){const k=fastKey(owner,item.operationId),raw=JSON.stringify(item);localStorage.setItem(k,raw);if(localStorage.getItem(k)!==raw)throw Error('Chưa xác nhận lưu nhanh.');}
+export function add(owner,item){
+ const rows=list(owner);if(rows.some(x=>x.operationId===item.operationId))return rows;
+ if(rows.length>=LIMIT)throw Error('Hàng chờ đầy (100). Gửi hoặc sao lưu bản nháp trước.');
+ const prior=rows.filter(x=>x.projectId===item.projectId&&x.drawingId===item.drawingId&&x.pinId===item.pinId);
+ if(prior.length&&!allowedNext(prior,item))throw Error('Ghim đã có bản nháp chờ. Mở hàng chờ để đối chiếu.');
+ try{putFast(owner,item)}catch(e){throw Error('Không lưu được bộ nhớ nhanh (có thể đã đầy hoặc bị chặn). Nội dung và ảnh vẫn giữ trong cửa sổ. Hãy gửi hàng chờ hoặc sao lưu; không xóa dữ liệu.');}
+ return list(owner);
+}
+export async function remove(owner,id,discard=false){
+ const rows=list(owner);if(discard&&rows.some(x=>x.afterOperationId===id))throw Error('Ghim còn ghi chú chờ gửi. Bỏ ghi chú sau trước nếu thực sự muốn hủy.');
+ // Legacy and journal may contain identical IDs after an upgrade. Remove old
+ // copy first, keeping the journal durable if the old transaction fails.
+ if((legacyCache.get(owner)||[]).some(x=>x.operationId===id))replaceLegacy(owner,await legacy_remove(owner,id,discard));
+ localStorage.removeItem(fastKey(owner,id));return list(owner);
+}
+export async function mark(owner,id,reason){const row=list(owner).find(x=>x.operationId===id);if(!row)return list(owner);if(localStorage.getItem(fastKey(owner,id))!==null)putFast(owner,{...row,conflict:reason==='stale_version'||row.conflict||false,blocked:reason});if((legacyCache.get(owner)||[]).some(x=>x.operationId===id))replaceLegacy(owner,await legacy_mark(owner,id,reason));return list(owner);}
+export async function retryBlocked(owner){for(const x of fastRows(owner))if(!x.conflict&&x.blocked)putFast(owner,{...x,blocked:''});if((legacyCache.get(owner)||[]).some(x=>x.blocked&&!x.conflict))replaceLegacy(owner,await legacy_retryBlocked(owner));return list(owner);}
+export async function restore(owner,raw){const items=parseBackup(raw,owner);let added=0,skipped=0;for(const x of items){const rows=list(owner),prior=rows.filter(y=>y.projectId===x.projectId&&y.drawingId===x.drawingId&&y.pinId===x.pinId);if(rows.some(y=>y.operationId===x.operationId)||(prior.length&&!allowedNext(prior,x))){skipped++;continue;}if(rows.length>=LIMIT)throw Error('Hàng chờ đầy. Các bản đã phục hồi vẫn an toàn; giữ file sao lưu.');putFast(owner,x);added++;}return {added,skipped};}
