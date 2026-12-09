@@ -1718,3 +1718,15 @@ V9.0.8 - Bounded parallel PDF chunks and cache read, RAM media LRU, stale thumbn
 V9.0.9 - Compact pin stamp suffix at one-third size; optional A4 landscape issue photo/map/info report.
 
 V9.0.10 - A4 landscape report: measured adaptive information font, larger bold issue description, compact line spacing, continuation without truncation.
+
+V9.0.11 - Read-only reminder diagnostics: per-pin missing binding reasons, counts and eligible FCM registration checks. No scheduled send or permission changes.
+
+V9.0.12 - Opt-in production daily reminder pilot: master gate, explicit project, cron secret, 07:00 VN, delivery ledger diagnostics, archive guard and bounded run. No live send by default.
+
+V9.1.0 - Restricted contractor portal pilot, exact directory scope, legacy access denied by blocked membership, transactional correction photo, engineer approval, admin grant/revoke. Existing members unchanged.
+
+V9.1.1 - Per-project device roles, admin-only role assignment with optimistic version, engineer approval restriction, supervisor approval, manager read-only, legacy compatibility, current-API authorization, retained queue on downgrade. Preview pilot only.
+
+V9.1.2 - Per-project personal invitations, admin roster/role/category, one-time device activation, reissue/revoke, optional contractor original PDF access, disable shared code without resetting members.
+
+V9.1.3 - Up to three distinct device UIDs per personal invitation, legacy single-UID migration, full-code revocation/rotation across all enrolled devices, scoped contractor push registration and delivery, daily reminder fanout to the same staff profile and opt-in contractor devices, optimistic photo version checks. Preview only.
