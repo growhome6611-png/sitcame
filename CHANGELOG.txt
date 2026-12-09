@@ -1730,3 +1730,5 @@ V9.1.1 - Per-project device roles, admin-only role assignment with optimistic ve
 V9.1.2 - Per-project personal invitations, admin roster/role/category, one-time device activation, reissue/revoke, optional contractor original PDF access, disable shared code without resetting members.
 
 V9.1.3 - Up to three distinct device UIDs per personal invitation, legacy single-UID migration, full-code revocation/rotation across all enrolled devices, scoped contractor push registration and delivery, daily reminder fanout to the same staff profile and opt-in contractor devices, optimistic photo version checks. Preview only.
+
+V9.1.4 - Mobile selector grid fix; custom job titles, support role; independent three-device CT company read-only roster and access, rules update required.

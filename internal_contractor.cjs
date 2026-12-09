@@ -12,13 +12,13 @@ async function handle({b,db,uid,isAdmin,anon,at,projects,mine,drive,cfg,messagin
  const member=()=>{if(!anon||isAdmin)c.fail('member_required',403);};
  if(b.op==='contractorProjects'){
   member();const s=await mine.where('contractorPortal','==',true).limit(51).get();if(s.size>50)c.fail('portal_limit',409);
-  const items=[];for(const d of s.docs){const pr=projects.doc(d.id);const [p,m]=await Promise.all([pr.get(),pr.collection('members').doc(uid).get()]);if(grantValid(p.data(),m.data()))items.push({id:d.id,name:p.data().name,contractor:m.data().contractorName,memberName:m.data().name,category:m.data().category||'',fullDrawings:m.data().fullDrawings===true});}return {items};
+  const items=[];for(const d of s.docs){const pr=projects.doc(d.id);const [p,m]=await Promise.all([pr.get(),pr.collection('members').doc(uid).get()]);if(grantValid(p.data(),m.data()))items.push({id:d.id,name:p.data().name,contractor:m.data().contractorName,memberName:m.data().name,category:m.data().category||'',title:m.data().title||'',fullDrawings:m.data().fullDrawings===true});}return {items};
  }
  const pr=projects.doc(c.id(b.projectId)), mr=pr.collection('members').doc(uid);
  async function access(t){member();const get=r=>t?t.get(r):r.get();const [ps,ms]=await Promise.all([get(pr),get(mr)]);if(!grantValid(ps.data(),ms.data()))c.fail('portal_forbidden',403);return ms.data();}
  if(b.op==='contractorGrant'||b.op==='contractorRevoke'){
   admin();const target=c.id(b.uid),mref=pr.collection('members').doc(target),uref=db.collection('sitecamV8Devices').doc(target).collection('projects').doc(pr.id);
-  return db.runTransaction(async t=>{const [ps,ms,us]=await Promise.all([t.get(pr),t.get(mref),t.get(uref)]),p=ps.data(),old=ms.data();if(!p||p.archived===true)c.fail('not_found',404);
+  return db.runTransaction(async t=>{const [ps,ms,us,cs]=await Promise.all([t.get(pr),t.get(mref),t.get(uref),t.get(db.collection('sitecamV8CompanyDevices').doc(target))]),p=ps.data(),old=ms.data();if(cs.exists)c.fail('company_device_conflict',409);if(!p||p.archived===true)c.fail('not_found',404);
    if(old?.personalId||us.data()?.personalId)c.fail('personal_manage_code',409);
    if((old&&old.contractorPortal!==true)||(us.exists&&us.data().contractorPortal!==true))c.fail('portal_fresh_device_required',409);
    if(b.op==='contractorRevoke'){if(!old?.contractorPortal)c.fail('not_found',404);const patch={portalEnabled:false,active:false,blocked:true,updatedAt:at};t.set(mref,patch,{merge:true});t.set(uref,patch,{merge:true});return {ok:true};}

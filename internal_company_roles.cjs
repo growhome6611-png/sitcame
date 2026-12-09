@@ -1,0 +1,46 @@
+'use strict';
+const crypto=require('node:crypto'),c=require('./internal_core.cjs'),M=require('./internal_management.cjs');
+const codePattern=/^CT-[A-F0-9]{32}$/;
+const hash=v=>crypto.createHash('sha256').update(v).digest('hex');
+const maxDevices=3;
+const grants=db=>db.collection('sitecamV8CompanyDevices');
+const profiles=db=>db.collection('sitecamV8CompanyProfiles');
+const codes=db=>db.collection('sitecamV8CompanyCodes');
+const active=r=>r?.active===true&&r.scope==='company';
+function identity(r){return {name:r.name,title:r.title,department:r.department};}
+function visible(r){return {id:r.id,...identity(r),enabled:r.enabled===true,deviceCount:(r.uids||[]).length,maxDevices,expiresAt:r.expiresAt||0};}
+function normalize(b){const v={name:c.text(b.name,100,true),title:c.text(b.title,100,true),department:c.text(b.department||'',100)};if(Object.values(v).some(s=>/[\x00-\x1f\x7f]/.test(s)))c.fail('invalid_text');return v;}
+async function admin({b,db,isAdmin,at,now}){
+ if(!isAdmin)c.fail('admin_required',403);
+ if(b.op==='companyList'){const s=await profiles(db).limit(301).get();if(s.size>300)c.fail('personal_limit',409);return {items:s.docs.map(x=>visible(x.data()))};}
+ if(!['companyProfileSave','companyIssue','companyRevoke'].includes(b.op))c.fail('unknown_action');
+ const draft=b.op==='companyProfileSave',v=draft?normalize(b):null,id=draft?hash(M.fold(v.name)):c.id(b.profileId),ref=profiles(db).doc(id);
+ const code='CT-'+crypto.randomBytes(16).toString('hex').toUpperCase(),digest=hash(code);
+ return db.runTransaction(async t=>{
+  const old=(await t.get(ref)).data();
+  if(draft){if(old?.enabled)c.fail('personal_exists',409);const r={id,...v,enabled:false,uids:[],updatedAt:at};t.set(ref,r);return {profile:visible(r)};}
+  if(!old)c.fail('not_found',404);const issuing=b.op==='companyIssue';
+  if(issuing&&old.enabled&&b.replace!==true)c.fail('personal_exists',409);
+  if(issuing&&![1,7,30,90].includes(b.days))c.fail('invalid_expiry');
+  const rs=(old.uids||[]).map(u=>grants(db).doc(c.id(u))),ds=await Promise.all(rs.map(r=>t.get(r)));
+  if(old.hash)t.delete(codes(db).doc(old.hash));
+  for(let i=0;i<rs.length;i++)if(ds[i].data()?.profileId===id)t.set(rs[i],{active:false,updatedAt:at},{merge:true});
+  if(!issuing){t.set(ref,{enabled:false,updatedAt:at},{merge:true});return {ok:true};}
+  const next={id,...identity(old),enabled:true,uids:[],hash:digest,expiresAt:now+b.days*86400000,updatedAt:at};t.set(ref,next);t.set(codes(db).doc(digest),{profileId:id});return {code,profile:visible(next)};
+ });
+}
+async function redeem({db,uid,code,at,now}){
+ if(!codePattern.test(code))c.fail('invalid_code',403);
+ const digest=hash(code),grant=grants(db).doc(uid),mine=db.collection('sitecamV8Devices').doc(uid).collection('projects');
+ return db.runTransaction(async t=>{
+  const entry=(await t.get(codes(db).doc(digest))).data();if(!entry)c.fail('invalid_code',403);
+  const ref=profiles(db).doc(c.id(entry.profileId)),[ps,gs,ms]=await Promise.all([t.get(ref),t.get(grant),t.get(mine.limit(1))]),p=ps.data(),old=gs.data();
+  if(!p||!p.enabled||p.hash!==digest||p.expiresAt<=now)c.fail('invalid_code',403);
+  // Separate identities: no existing project/contractor grant can accidentally give write access.
+  if(ms.size||old?.active&&old.profileId!==p.id)c.fail('company_device_conflict',409);
+  const uids=[...new Set(p.uids||[])];if(!uids.includes(uid)&&uids.length>=maxDevices)c.fail('personal_used',409);
+  if(uids.includes(uid)){if(!active(old)||old.profileId!==p.id||old.codeHash!==digest)c.fail('member_blocked',403);return {company:identity(old),memberName:old.name,name:'Toàn công ty'};}
+  const g={uid,scope:'company',profileId:p.id,codeHash:digest,...identity(p),active:true,updatedAt:at};t.set(grant,g);t.set(ref,{uids:[...uids,uid],updatedAt:at},{merge:true});return {company:identity(g),memberName:g.name,name:'Toàn công ty'};
+ });
+}
+module.exports={codePattern,active,identity,grants,admin,redeem};
