@@ -34,6 +34,7 @@
  window.SiteCamClassicShell={
   open:show,close:hide,
   switchFromPlan(w,view){if(!owns(w)||capture)return false;if(view==='camera'){hide();return true;}if(view==='warning')return openWarning();return false;},
+  async requestWarningDraft(w,data,valid){if(!owns(w)||sheet.hidden||capture||typeof valid!=='function'||!valid()||!window.SiteCamWarning?.openDraft)return false;return window.SiteCamWarning.openDraft(data,valid);},
   requestPinCamera(w,c){if(!owns(w)||sheet.hidden||capture||!c?.meta||typeof c.valid!=='function'||typeof c.accept!=='function'||!c.valid())return false;
    if(!camera()?.begin(c))return false;capture=c;label.textContent=(c.meta.kind==='after'?'Ảnh khắc phục':'Ảnh hiện trạng')+' · '+c.meta.project+' · '+c.meta.drawing+' · T'+c.meta.page+' · #'+c.meta.code;banner.hidden=false;document.body.classList.add('classic-pin-mode');hide();return true;},
   finishPin:finish,cancelPin(){if(capture)finish(capture,null);}
