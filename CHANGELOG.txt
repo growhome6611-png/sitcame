@@ -1,3 +1,61 @@
+V9.0.3 - Offline immutable pin codes, collision suffix, transactional code reservation, queued soft delete and admin restore.
+
+V9.0.0 - Release package based on RC8.8. Version metadata, manifest display name, cache release and acceptance guide updated. No runtime data schema, Firebase rules, storage keys, authentication or save algorithm changes. Scheduled reminders remain Preview-only; production rollout requires manual acceptance.
+
+V9.0 RC8.3 UI - Two issue categories, typed A-D, original four-column report renderer, configurable classic pin style, smooth raster mode, bounded media reuse and parallel report reads. API remains RC8.1.
+
+V9.0 RC8.2 UI - Restore classic compact issue entry and keyboard-safe save bar. Reuse RC8.1 fields and offline save path; API version remains RC8.1.
+
+V9.0 RC8 - Targeted deadline reminders, explicit engineer-to-member mapping, admin dry-run, private daily attempt ledger, optional Preview-only scheduler, existing Drive test harness recovery.
+
+V9.0 RC7 - shared project directory, assignment, in-app deadline indicators and dashboard filters. No scheduled push.
+
+V9.0 RC5 - Restore issue management fields in realtime Firebase pins; preserve older-client writes, offline backups, current management in classic reports, local filters and SiteWarning consistency checks. Camera and navigation unchanged.
+
+V9.0 RC4 - Classic SiteWarning from realtime Firebase pins. Verify saved issue versions and access; transfer selected notes, evidence and notice fields to the original form. Preserve previous draft in session and local PDF source references. No API, Rules, camera, sync or schema change.
+
+V9.0 RC3 - Classic camera-first shell. Restore original camera and SiteWarning navigation, reuse old camera renderer for Firebase pin capture in embedded realtime plan. No API or Rules change.
+
+V9.0 RC2.1 - Khôi phục hai thành phần giao diện phạm vi thông báo đẩy; sửa lỗi khởi tạo phiên đăng nhập, bổ sung giới hạn thời gian và trạng thái khởi động. Giữ nguyên giao diện mặt bằng và báo cáo RC2.
+
+V9.0 RC2 - Classic plan, pin and report UI
+- Restore tap/hold quick pin actions, compact notes, thumbnail and full image. Drafts still use durable RC1 save.
+- Separate PDF and image shortcuts; old-style marked plans followed by four-column sheets; modern format retained.
+- Keep API, rules, offline store, FCM and camera unchanged.
+
+V9.0 RC1 - Internal release candidate (9.0.0-rc.1)
+- Restore same-UID outbox JSON with atomic validation and duplicate protection; manual review before send.
+- Block account switching with unsent drafts; guard user navigation with unsaved edits.
+- No API/rules/schema changes. Preview only; real-device acceptance pending.
+
+V8.9.0 - Internal Pilot
+- Compact authenticated mobile header; accessible control labels and visible focus; bilingual key labels; compact overlay and mutually exclusive tool-triggered pin/outbox panels.
+- Local current-page status/text/ordinal filters, pending pins always visible, original display ordinals retained while filtering, reset when opening a drawing or navigating from notifications/dashboard; validated page jump.
+- Confirm explicit close of dirty issue editor, beforeunload warning when supported; no autosave. Backend, FCM, Firestore rules, camera, PDF storage and outbox schema unchanged.
+- Mock regression and injected Chromium UI passed; real-device end-to-end tests pending.
+
+V8.8.0 - Internal Pilot
+- UID-scoped IndexedDB outbox, commit before acknowledgment, legacy queue migration, local-only pin overlay, backup JSON and persistence request, retry/backoff while open, no automatic conflict overwrite.
+- Warm offline cached PDF for verified current project with 8-hour access window for offline reopen/write, online revalidation, no cold offline startup. Avoid metadata-only pin redraw and same-size PDF raster re-render. Server, rules and FCM unchanged.
+- Mock API regression and injected browser/storage simulation passed; real IndexedDB and device tests still required.
+
+V8.7.0 - Internal Pilot
+- Admin-only, one-way migration from verified handover v1/v2 ZIP or nested workspace backup, PDF matching by Drive MD5 and size, explicit selection and confirmation, original archive untouched. Deterministic IDs and create-only transactional import, no overwrite or bulk notifications, source metadata in private ledger exposed only by authorized detail. Resume by reselecting same ZIP and project. No automatic migration of legacy live master/split-media or admin registers. Existing rules, push and camera retained. Mock API and injected UI tests passed; no live migration. See README_V8_7_0.txt.
+
+V8.6.1 - Internal Pilot
+- Optional FCM web push after committed notification, generic lock-screen text, guarded deep link, per-device opt-in/disable, membership recheck, 30-day expiry, 3 devices per UID. Existing V8.6 Firestore Rules unchanged. New VAPID public key Preview env only.
+- Dedicated worker and V8 manifest; no camera startup changes. Best effort, no retry queue, no live device test. Mock API and worker tests plus V8.6 regression passed.
+
+V8.6.0 - Internal Pilot
+- Project-scoped live notification feed, bell/unread count, compact banner, read filter, enable/disable, reconnect, open current pin by project/drawing/page/id; no Gmail for members. Self events excluded from unread, local UID-specific read state. No polling or media downloads for feed.
+- Atomic minimal metadata event on meaningful save; no duplicate retry, no stale writes. Same project access rules, list limit 20, direct writes denied. Publish updated Firestore Rules manually. 20 recent events per project, up to 20 projects. No backfill, retention cleanup or background FCM yet.
+- API and Chromium mock tests passed, dashboard regression passed. Firebase Rules emulator/live Vercel/mobile not tested.
+
+V8.5.0 - Internal Pilot
+- Lazy read-only dashboard: selected project/current drawing/all authorized projects, status totals, resolution rate, pending age buckets, project/drawing breakdown, date and search filters, list status and ordering, navigation to current pin, manual Feishu summary copy.
+- Reads only on demand; bounded queries reject incomplete scopes, checks existing project access and Firestore Rules, no media reads for dashboard, no writes, no schema/API/Rules changes. Snapshot assembled over multiple reads, not atomic. Age is not deadline overdue. No contractor/type stats until structured fields exist.
+- Node and mocked Chromium UI tests passed. Live Firebase/Vercel/mobile not tested.
+
 V8.4.0 - Internal Pilot
 - Native SiteWarning notice composer using existing V8 report selection, up to 15 pins, explicit contractor/type confirmation, deadline, basis, instruction, manual signature spaces. Bilingual notice cover plus full evidence appendix, generated on device; notice reference on each appendix footer; Feishu copy draft only.
 - No new Firebase writes, schema, authentication, polling or server changes. Legacy SiteWarning untouched. No shared notice registry, no linked notice records on pins, no auto send or signature. Manual contractor/type selection because V8 pins lack these fields.
@@ -1627,3 +1685,28 @@ Cau hinh Production (va Preview chi neu dung domain tuong ung). Redeploy. Test /
 - Cap nhat tu V7.0.0: api/company.js, company_core_v7.cjs, company_portal.js, company_bridge.js, company.html, index.html, service-worker.js, package.json; them firebase.json va firestore.indexes.json o thu muc goc. Khuyen dung toan bo ZIP. Khong xoa du lieu V6/Drive.
 
 V8.0.1 INTERNAL PILOT: anonymous project access codes, rotation/expiry/reset, per-project device membership and lock, scoped realtime reads and transactional API, QR/link invite, PDF batch cache. Existing camera and V7 retained; 61 mock API checks. See README_V8_0_1.txt.
+
+V9.0 RC6: shared SiteWarning notice links and pin audit history, owner-checked retry, Drive references. See README_V9_0_RC6.txt.
+
+V9.0 RC8.1: API cold-start CJS compatibility, explicit HTTP failure handling, retry, cache version; no schema changes.
+
+V9.0 RC8.4: shared original stamp renderer for Firebase pin photos, restored settings, upper-right pin number, standalone camera bridge. See README_V9_0_RC84.txt.
+
+
+V9.0 RC8.5: local save hotfix; bounded IndexedDB and image processing, close editor after local commit, render/flush after UI release, visible feedback and stable operation id on same-draft retry. No Firebase schema/API change.
+
+V9.0 RC8.6: restore photo-first new-pin workflow; durable photo-only save, classic note editing from map, dependent outbox operation and safe retry.
+
+V9.0 RC8.7 - Fast local journal; separate legacy recovery; preserve RC8.6 photo-first flow.
+
+V9.0 RC8.8: Touch-first drawing toolbar; hide four redundant controls on coarse pointer devices, preserve desktop buttons and all gesture/save/sync logic.
+
+V9.0.1: nonblocking queue lock, one operation per lock, independent retry, ack check.
+
+V9.0.2: Local-first capture opens classic note after photo journal commit; regular pending pin visuals, local photo cache after acknowledgement, versioned camera shell. See README_V9_0_2.txt.
+
+V9.0.4 - Compact display labels and smaller pin stamps; no deletion changes.
+
+V9.0.5: contractor dropdown filters for map and report; remove redundant quick-close.
+
+V9.0.6 - Startup recovery: explicit module loader, bounded configuration load, consistent module versions/MIME, retry without deleting local data.
