@@ -1,5 +1,5 @@
 // RC7: project-wide name directory; names are labels, not access grants.
-import {fold,dayVN,current} from './internal_management.mjs';
+import {fold,dayVN,current} from './internal_management.mjs?v=90006';
 const bad=()=>{throw Object.assign(Error('invalid_directory'),{status:400});};
 export function normalizeDirectory(v){if(!v||typeof v!=='object'||Array.isArray(v)||Object.keys(v).some(k=>!['contractors','engineers'].includes(k)))bad();const out={};for(const k of ['contractors','engineers']){if(!Array.isArray(v[k])||v[k].length>100)bad();const names=[],seen=new Set();for(const raw of v[k]){if(typeof raw!=='string'||raw.length>100||/[\x00-\x1f\x7f]/.test(raw)||!raw.trim())bad();const n=raw.trim(),key=fold(n);if(seen.has(key))bad();seen.add(key);names.push(n);}out[k]=names;}return out;}
 export function directoryOf(p){return {version:p?.directoryVersion||0,contractors:p?.directory?.contractors||[],engineers:p?.directory?.engineers||[]};}

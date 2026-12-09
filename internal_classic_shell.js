@@ -16,7 +16,7 @@
  `;document.head.append(css);
  const toolbar=document.createElement('div');toolbar.id='classicPlanToolbar';
  const make=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;if(tag==='button')n.type='button';return n;};
- const back=make('button','‹ Camera'),title=make('strong','Mặt bằng · Firebase'),warning=make('button','Biên bản'),direct=make('a','↗');direct.href='/internal.html?v=90005';direct.target='_blank';direct.rel='noopener';direct.title='Mở mặt bằng riêng (không đóng phiên hiện tại)';toolbar.append(back,title,warning,direct);sheet.append(toolbar);
+ const back=make('button','‹ Camera'),title=make('strong','Mặt bằng · Firebase'),warning=make('button','Biên bản'),direct=make('a','↗');direct.href='/internal.html?v=90006';direct.target='_blank';direct.rel='noopener';direct.title='Mở mặt bằng riêng (không đóng phiên hiện tại)';toolbar.append(back,title,warning,direct);sheet.append(toolbar);
  const banner=document.createElement('div');banner.id='classicPinBanner';banner.hidden=true;const label=make('span',''),cancel=make('button','‹ Quay lại'),stamp=make('button','⚙ Dấu');stamp.title='Cài đặt dấu ảnh';stamp.id='classicPinStampSettings';stamp.onclick=()=>window.DHApp?.openSettings();banner.append(label,stamp,cancel);const stage=document.getElementById('stage');stage.before(banner);
  let frame=null,previousOverflow='',capture=null,externalFinish=null;
  const camera=()=>window.SiteCamClassicCamera;
@@ -24,7 +24,7 @@
  function show(){if(embedded)return false;if(!sheet.hidden)return true;if(capture)return false;if(!camera()?.canSwitch()){alert('Hãy lưu hoặc đóng ảnh đang chỉnh sửa trước khi chuyển mặt bằng.');return false;}
   window.SiteCamWarning?.close();window.fieldDrive?.close();window.fieldPlan?.close();document.getElementById('closeEditor')?.click();previousOverflow=document.body.style.overflow;
   sheet.hidden=false;sheet.classList.remove('hidden');document.body.style.overflow='hidden';
-  if(!frame){frame=document.createElement('iframe');frame.title='SiteCam – Mặt bằng đồng bộ tức thời';frame.allow='camera; microphone; clipboard-write; fullscreen';frame.allowFullscreen=true;frame.src='/internal.html?v=90005';sheet.append(frame);}
+  if(!frame){frame=document.createElement('iframe');frame.title='SiteCam – Mặt bằng đồng bộ tức thời';frame.allow='camera; microphone; clipboard-write; fullscreen';frame.allowFullscreen=true;frame.src='/internal.html?v=90006';sheet.append(frame);}
   return true;
  }
  function hide(){if(sheet.hidden)return;sheet.hidden=true;sheet.classList.add('hidden');document.body.style.overflow=previousOverflow;}

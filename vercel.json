@@ -123,13 +123,17 @@
         },
         {
           "key": "Cache-Control",
-          "value": "no-cache, must-revalidate"
+          "value": "no-store"
         }
       ]
     },
     {
       "source": "/internal.js",
       "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/javascript; charset=utf-8"
+        },
         {
           "key": "Cache-Control",
           "value": "no-store"
@@ -140,6 +144,10 @@
       "source": "/internal_assignment.mjs",
       "headers": [
         {
+          "key": "Content-Type",
+          "value": "text/javascript; charset=utf-8"
+        },
+        {
           "key": "Cache-Control",
           "value": "no-store"
         }
@@ -148,6 +156,10 @@
     {
       "source": "/internal_api_response.mjs",
       "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/javascript; charset=utf-8"
+        },
         {
           "key": "Cache-Control",
           "value": "no-store"
@@ -182,6 +194,71 @@
     },
     {
       "source": "/internal_legacy_report.mjs",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/javascript; charset=utf-8"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    },
+    {
+      "source": "/internal_offline.js",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/javascript; charset=utf-8"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    },
+    {
+      "source": "/internal_push_client.js",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/javascript; charset=utf-8"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    },
+    {
+      "source": "/internal_notifications.js",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/javascript; charset=utf-8"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    },
+    {
+      "source": "/company_bridge.js",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/javascript; charset=utf-8"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    },
+    {
+      "source": "/internal_classic_shell.js",
       "headers": [
         {
           "key": "Content-Type",

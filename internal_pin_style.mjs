@@ -1,4 +1,4 @@
-import {current,dayVN} from './internal_management.mjs';
+import {current,dayVN} from './internal_management.mjs?v=90006';
 export function normalizeStyle(p={}){return {shape:['severity','circle','rounded','outline','text'].includes(p.shape)?p.shape:'severity',criticalShape:p.criticalShape==='star'?'star':'triangle',size:Math.max(14,Math.min(56,Number(p.size)||24)),opacity:Math.max(20,Math.min(100,Number(p.opacity)||90))};}
 export function pinVisual(pin,style){const p=normalizeStyle(style),m=current(pin),color={safety:'#dc2626',quality:'#c45b08'}[m.issueType]||'#64748b';return {...p,color,shape:p.shape==='severity'?(m.severity==='critical'?p.criticalShape:m.severity==='high'?'square':'circle'):p.shape};}
 function pinIsOverdue(pin){return pin.status!=='closed'&&!!pin.deadline&&pin.deadline<dayVN();}

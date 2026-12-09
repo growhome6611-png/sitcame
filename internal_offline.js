@@ -1,4 +1,4 @@
-import {normalize} from '/internal_management.mjs?v=9050';
+import {normalize} from '/internal_management.mjs?v=90006';
 /* V8.8: local outbox. The server remains authoritative; no direct Firestore writes. */
 const DB='sitecam_v8_outbox', STORE='outbox';
 export const LIMIT=100;
