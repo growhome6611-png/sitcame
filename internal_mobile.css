@@ -111,3 +111,6 @@ header .accountIcon{display:none}@media(max-width:600px){body:has(#logout:not([h
 #personalPanel #personalPdf{width:20px;min-height:20px}
 
 #who,#projectRoleStatus:not(:empty){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+
+/* V9.1.8 roster */
+.rosterActions{display:grid;gap:8px;min-width:0}.rosterActions button,.rosterActions input{max-width:100%;min-width:0}.rosterRows{max-height:230px;overflow:auto;border:1px solid #bed0d9;border-radius:8px;padding:6px;overflow-wrap:anywhere}.rosterRows p{margin:0;padding:7px 3px;border-bottom:1px solid #d9e3e9;white-space:normal}#bulkRoster{min-width:0}#rosterStatus{overflow-wrap:anywhere}

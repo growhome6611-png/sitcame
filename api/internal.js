@@ -1,6 +1,6 @@
 'use strict';
 const crypto=require('node:crypto'), roles=require('../internal_roles.cjs'),company=require('../internal_company_roles.cjs');
-const RELEASE='9.1.7';
+const RELEASE='9.1.10';
 function loadModules(){return {reminders:require('../internal_reminders.cjs'),hist:require('../internal_history.cjs'),assignment:require('../internal_assignment.cjs'),push:require('../internal_push.cjs'),c:require('../internal_core.cjs'),d:require('../drawing_core_v7.cjs'),mig:require('../internal_migration_core.cjs')};}
 function config(){const e=process.env;if(!e.SITECAM_V8_WEB_CONFIG||!e.SITECAM_V8_SERVICE_ACCOUNT||!e.SITECAM_V8_ORIGIN||!e.SITECAM_V8_ADMIN)return null;const web=JSON.parse(e.SITECAM_V8_WEB_CONFIG),service=JSON.parse(e.SITECAM_V8_SERVICE_ACCOUNT);if(!web.apiKey||!web.authDomain||!web.appId||web.projectId!==service.project_id||!/^https:\/\/[^/]+$/.test(e.SITECAM_V8_ORIGIN))throw Error('configuration_invalid');if(e.SITECAM_V7_WEB_CONFIG&&JSON.parse(e.SITECAM_V7_WEB_CONFIG).projectId===web.projectId)throw Error('use_separate_pilot');return {web:Object.fromEntries(['apiKey','authDomain','projectId','appId','messagingSenderId'].filter(k=>typeof web[k]==='string').map(k=>[k,web[k]])),service,vapidKey:e.SITECAM_V8_VAPID_KEY||'',origin:e.SITECAM_V8_ORIGIN,admin:require('../internal_core.cjs').email(e.SITECAM_V8_ADMIN)};}
 function deps(cfg){const a=require('firebase-admin/app');const app=a.getApps().find(x=>x.name==='sitecam-v8-'+cfg.web.projectId)||a.initializeApp({credential:a.cert(cfg.service)},'sitecam-v8-'+cfg.web.projectId);return {auth:require('firebase-admin/auth').getAuth(app),db:require('firebase-admin/firestore').getFirestore(app),drive:require('../drawing_drive_v7.cjs'),messaging:require('firebase-admin/messaging').getMessaging(app)};}
@@ -39,7 +39,7 @@ if(b.op==='join'){
  const rate=db.collection('sitecamV8JoinRate').doc(uid);
  const permitted=await db.runTransaction(async t=>{const old=(await t.get(rate)).data()||{};const fresh=now-(old.start||0)>=600000;const count=fresh?0:old.count||0;if(count>=10)return false;t.set(rate,{start:fresh?now:old.start,count:count+1});return true;});
  if(!permitted)c.fail('join_rate',429);
- const code=String(b.code||'').trim().toUpperCase();if(company.codePattern.test(code))return reply(200,await company.redeem({db,uid,code,at,now}));if(companyRecord)c.fail('company_device_conflict',409);const personal=require('../internal_personal_codes.cjs');if(personal.codePattern.test(code))return reply(200,await personal.redeem({db,projects,uid,code,at,now}));const name=c.text(b.name,100,true);if(!/^SC-[A-F0-9]{32}$/.test(code))c.fail('invalid_code',403);
+ const code=String(b.code||'').trim().toUpperCase();if(company.codePattern.test(code))return reply(200,await company.redeem({db,uid,code,at,now}));if(companyRecord)c.fail('company_device_conflict',409);const personal=require('../internal_personal_codes.cjs');if(personal.codePattern.test(code))return reply(200,await personal.redeem({db,projects,uid,code,at,now}));if(!/^SC-[A-F0-9]{32}$/.test(code))c.fail('invalid_code',403);const name=c.text(b.name,100,true);
  const result=await db.runTransaction(async t=>{
   if((await t.get(company.grants(db).doc(uid))).exists)c.fail('company_device_conflict',409);
   const ref=codes.doc(hash(code)),entry=(await t.get(ref)).data();if(!entry||entry.expiresAt&&entry.expiresAt<=now)c.fail('invalid_code',403);
@@ -52,7 +52,7 @@ if(b.op==='join'){
  });return reply(200,result);
 }
 const pr=projects.doc(c.id(b.projectId)),mr=pr.collection('members').doc(uid);
-if(typeof b.op==='string'&&b.op.startsWith('personal'))return reply(200,await require('../internal_personal_codes.cjs').adminHandle({b,db,pr,isAdmin,at,now}));
+if(typeof b.op==='string'&&b.op.startsWith('personal'))return reply(200,await require('../internal_personal_codes.cjs').adminHandle({b,db,pr,isAdmin,at,now,actor}));
 async function access(t=null){const get=r=>t?t.get(r):r.get();const ps=await get(pr),proj=ps.data();if(!proj||proj.archived===true)c.fail('not_found',404);if(isAdmin)return {proj,name:cfg.admin,projectRole:'admin'};if(companyRecord){const g=(await get(company.grants(db).doc(uid))).data();if(proj.locked===true||!company.active(g))c.fail('project_forbidden',403);return {proj,name:g.name,projectRole:'company',title:g.title};}const m=(await get(mr)).data();if(proj.locked===true||!m||m.contractorPortal===true||m.active!==true||m.blocked===true||m.generation!==(proj.generation||0))c.fail('project_forbidden',403);return {proj,name:m.name,projectRole:roles.of(m),title:m.title||''};}
 async function txn(fn){return db.runTransaction(async t=>{const a=await access(t);return fn(t,a);});}
 if(b.op==='projectCreate'){requireAdmin();await db.runTransaction(async t=>{if((await t.get(pr)).exists)c.fail('id_used',409);t.set(pr,{id:pr.id,name:c.text(b.name,180,true),locked:false,generation:0,createdAt:at,createdBy:actor});});return reply(200,{ok:true});}
