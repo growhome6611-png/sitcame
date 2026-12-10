@@ -1738,3 +1738,9 @@ V9.1.5 - CT company leaders may create pins with notes/photos and update their o
 V9.1.6 - Project director (manager) can create/edit/approve/reopen issues and register warnings within assigned projects; unknown roles fail closed, deletion/admin safeguards unchanged.
 
 V9.1.7 - Camera: persistent watermark shortcut in black matte; smooth profile resolution cap with fallback; frame-aware compatibility renderer, lower preview pixel cost, serialized JPEG queue.
+
+V9.1.8 - Admin bulk .xlsx roster import, per-scope atomic issue of new codes, encrypted server vault and scoped XLSX code exports; preserve existing profiles and devices.
+
+V9.1.9 - Admin-defined unique code aliases with permanent activation by default, fixed random login secret, preserve existing credentials when removing expiry, Excel alias column, server-enforced cross-scope uniqueness.
+
+V9.1.10 - Automatic permanent ST/NT/CT codes only; mandatory encrypted vault for new issuance; one-profile view/copy/hide, explicit rotation/revoke; simplified seven-column roster. Existing codes and enrolled devices unchanged until admin action.
