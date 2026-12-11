@@ -1,5 +1,5 @@
 import {queueHealth,queueMessage,temporaryDownload} from '/internal_reliability.mjs?v=10000';
-import {readPdfChunks,putMediaLRU,getMediaLRU} from '/internal_perf.mjs?v=91010';
+import {readPdfChunks,putMediaLRU,getMediaLRU} from '/internal_perf.mjs?v=10100';
 import {normalizeStyle,drawPin} from '/internal_pin_style.mjs?v=91010';
 import {createClassicNote} from '/internal_classic_note.mjs?v=91010';
 import {readApiResponse,startupMessage} from '/internal_api_response.mjs?v=91010';
