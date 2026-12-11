@@ -16,7 +16,7 @@ jobs:
         with:
           node-version: '22'
       - run: npm install --no-save --ignore-scripts --package-lock=false fake-indexeddb@6.2.4
-      - run: node --test tests/v101-performance.test.mjs tests/v102-offline-grant.test.mjs tests/v102-offline-grant-store.test.mjs tests/v102-offline-cache.test.mjs tests/v102-offline-resume.test.mjs tests/v102-offline-key.test.mjs tests/v102-editor-scratch.test.mjs tests/v102-editor-photos.test.mjs
+      - run: node --test tests/v101-performance.test.mjs tests/v102-offline-grant.test.mjs tests/v102-offline-grant-store.test.mjs tests/v102-offline-cache.test.mjs tests/v102-offline-resume.test.mjs tests/v102-offline-key.test.mjs tests/v102-editor-scratch.test.mjs tests/v102-editor-photos.test.mjs tests/v102-pending-edit.test.mjs
       - run: node --check api/internal.js
       - run: node --check internal_offline_grant.cjs
       - run: node --check internal_offline_verify.mjs
