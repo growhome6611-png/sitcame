@@ -1,20 +1,20 @@
 /* Public, versioned application assets only. Never cache API or project data. */
 (() => {
- const CACHE='sitecamInternalShell-v102-stage4';
+ const CACHE='sitecamInternalShell-v102-stage5';
  const ASSETS=[
  '/internal.html','/company_portal.css?v=7230','/internal_mobile.css?v=10000',
- '/internal.webmanifest','/icons/sitecam-192.png','/internal.js?v=10202',
+ '/internal.webmanifest','/icons/sitecam-192.png','/internal.js?v=10203',
  '/internal_reliability.mjs?v=10000','/internal_perf.mjs?v=10100',
  '/internal_pin_style.mjs?v=91010','/internal_classic_note.mjs?v=91010',
  '/internal_api_response.mjs?v=91010','/internal_assignment.mjs?v=91010',
  '/internal_management.mjs?v=91010','/internal_management.mjs?v=90006',
  '/internal_offline.js?v=91010','/internal_push_client.js?v=10200',
  '/internal_notifications.js?v=91010','/company_bridge.js?v=91010',
- '/internal_offline_verify.mjs','/internal_offline_grant_store.mjs','/internal_offline_pin_cache.mjs','/internal_offline_photo_cache.mjs',
+ '/internal_offline_verify.mjs','/internal_offline_grant_store.mjs','/internal_offline_trust.mjs','/internal_offline_resume.mjs','/internal_offline_pin_cache.mjs','/internal_offline_photo_cache.mjs',
  '/sitecam-pdf.mjs?v=6231','/sitecam-pdf-worker.mjs?v=6231','/internal_camera.js?v=8200'
  ];
  const allowed=new Set(ASSETS);
- const marker='/__sitecam_internal_shell_ready_v102_stage4__';
+ const marker='/__sitecam_internal_shell_ready_v102_stage5__';
  let preparing=null;
  async function prepare(){
   if(preparing)return preparing;
