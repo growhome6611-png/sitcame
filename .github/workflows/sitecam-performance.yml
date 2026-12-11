@@ -15,7 +15,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/v101-performance.test.mjs tests/v102-offline-grant.test.mjs tests/v102-offline-grant-store.test.mjs
+      - run: node --test tests/v101-performance.test.mjs tests/v102-offline-grant.test.mjs tests/v102-offline-grant-store.test.mjs tests/v102-offline-cache.test.mjs
       - run: node --check api/internal.js
       - run: node --check internal_offline_grant.cjs
       - run: node --check internal_offline_verify.mjs
@@ -26,3 +26,5 @@ jobs:
       - run: node --check internal-push-sw.js
       - run: node --input-type=module --check < internal_push_client.js
       - run: node --check internal_offline_grant_store.mjs
+      - run: node --check internal_offline_pin_cache.mjs
+      - run: node --check internal_offline_photo_cache.mjs
