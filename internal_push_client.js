@@ -7,13 +7,18 @@ async function worker(){const r=await navigator.serviceWorker.register('/interna
 // Prepare public app resources without requesting notification permission.
 export async function shellStatus(prepare=false){
  if(!globalThis.isSecureContext||!navigator.serviceWorker||!globalThis.MessageChannel)throw Error('Thiết bị chưa hỗ trợ lưu chương trình ngoại tuyến.');
- const reg=await worker(),w=reg.active;
+ const reg=prepare?await worker():await navigator.serviceWorker.getRegistration('/internal.html');
+ if(!reg||reg.scope!==location.origin+'/internal.html')return {ok:false,error:'Chưa chuẩn bị bộ chương trình.'};
+ if(prepare&&navigator.onLine)await reg.update();
+ const pending=reg.installing||reg.waiting;
+ if(pending)await new Promise((resolve,reject)=>{const timer=setTimeout(()=>finish(Error('Bộ chương trình mới chưa kích hoạt. Thử lại.')),15000);function finish(err){clearTimeout(timer);pending.removeEventListener('statechange',check);err?reject(err):resolve();}function check(){if(pending.state==='activated')finish();else if(pending.state==='redundant')finish(Error('Không kích hoạt được bộ chương trình mới.'));}pending.addEventListener('statechange',check);check();});
+ const w=reg.active;
  if(!w)throw Error('Service Worker chưa hoạt động.');
  return new Promise((resolve,reject)=>{
   const channel=new MessageChannel();
   const finish=(err,result)=>{clearTimeout(timer);channel.port1.close();err?reject(err):resolve(result);};
   const timer=setTimeout(()=>finish(Error('Kiểm tra bộ chương trình quá thời gian. Thử lại khi có mạng.')),prepare?120000:15000);
-  channel.port1.onmessage=e=>{const result=e.data;finish(result&&typeof result.ok==='boolean'?null:Error('Phản hồi Service Worker không hợp lệ.'),result);};
+  channel.port1.onmessage=e=>{const result=e.data;finish(result&&result.version==='v102-stage2'&&typeof result.ok==='boolean'?null:Error('Phản hồi Service Worker không hợp lệ.'),result);};
   try{w.postMessage({type:prepare?'SITECAM_PREPARE_SHELL':'SITECAM_CHECK_SHELL'},[channel.port2]);}catch(e){finish(e);}
  });
 }
