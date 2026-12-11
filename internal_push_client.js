@@ -4,6 +4,19 @@ function save(x){if(x)localStorage.setItem(KEY,JSON.stringify(x));else localStor
 let sdkPromise;
 const sdk=()=>sdkPromise||(sdkPromise=import('https://www.gstatic.com/firebasejs/11.10.0/firebase-messaging.js').catch(e=>{sdkPromise=null;throw e;}));
 async function worker(){const r=await navigator.serviceWorker.register('/internal-push-sw.js',{scope:'/internal.html',updateViaCache:'none'});if(r.active)return r;const w=r.installing||r.waiting;if(!w)throw Error('Bộ nhận thông báo chưa sẵn sàng.');await new Promise((resolve,reject)=>{const timer=setTimeout(()=>done(Error('Bộ nhận thông báo chưa sẵn sàng. Thử lại.')),15000);function done(e){clearTimeout(timer);w.removeEventListener('statechange',check);e?reject(e):resolve();}function check(){if(w.state==='activated')done();else if(w.state==='redundant')done(Error('Không cài được bộ nhận thông báo.'));}w.addEventListener('statechange',check);check();});return r;}
+// Prepare public app resources without requesting notification permission.
+export async function shellStatus(prepare=false){
+ if(!globalThis.isSecureContext||!navigator.serviceWorker||!globalThis.MessageChannel)throw Error('Thiết bị chưa hỗ trợ lưu chương trình ngoại tuyến.');
+ const reg=await worker(),w=reg.active;
+ if(!w)throw Error('Service Worker chưa hoạt động.');
+ return new Promise((resolve,reject)=>{
+  const channel=new MessageChannel();
+  const finish=(err,result)=>{clearTimeout(timer);channel.port1.close();err?reject(err):resolve(result);};
+  const timer=setTimeout(()=>finish(Error('Kiểm tra bộ chương trình quá thời gian. Thử lại khi có mạng.')),prepare?120000:15000);
+  channel.port1.onmessage=e=>{const result=e.data;finish(result&&typeof result.ok==='boolean'?null:Error('Phản hồi Service Worker không hợp lệ.'),result);};
+  try{w.postMessage({type:prepare?'SITECAM_PREPARE_SHELL':'SITECAM_CHECK_SHELL'},[channel.port2]);}catch(e){finish(e);}
+ });
+}
 let stopMessage;
 export async function enable({app,api,uid,projects,vapidKey,alive=()=>true}){
  if(!vapidKey||!globalThis.isSecureContext||!globalThis.Notification||!navigator.serviceWorker||!globalThis.PushManager)throw Error('Thiết bị hoặc máy chủ chưa hỗ trợ thông báo đẩy.');
