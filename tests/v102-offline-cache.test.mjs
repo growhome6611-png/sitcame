@@ -1,0 +1,17 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {pinCacheRecord,validPinCacheRecord,PIN_CACHE_TTL,PIN_CACHE_BYTES} from '../internal_offline_pin_cache.mjs';
+import {photoRecord,readPhoto} from '../internal_offline_photo_cache.mjs';
+const now=1700000000000,scope={uid:'u',projectId:'p',drawingId:'d',page:2};
+const pin={id:'pin1',page:2,x:.25,y:.75,description:'Loi',version:1};
+const ps={uid:'u',projectId:'p',drawingId:'d',pinId:'pin1',version:1};
+const pic='data:image/jpeg;base64,/9j/2Q==';
+test('pin cache preserves normalized coordinates and note',()=>{const r=pinCacheRecord({...scope,rows:[pin],at:now});assert.deepEqual(validPinCacheRecord(r,scope,now+1),[pin]);});
+test('empty confirmed page is valid',()=>{const r=pinCacheRecord({...scope,rows:[],at:now});assert.deepEqual(validPinCacheRecord(r,scope,now),[]);});
+test('pin cache rejects other accounts, projects, drawings and pages',()=>{const r=pinCacheRecord({...scope,rows:[pin],at:now});for(const [k,v] of Object.entries({uid:'v',projectId:'q',drawingId:'x',page:1}))assert.equal(validPinCacheRecord(r,{...scope,[k]:v},now),null);});
+test('pin cache rejects expired and future records',()=>{const r=pinCacheRecord({...scope,rows:[pin],at:now});assert.equal(validPinCacheRecord(r,scope,now-1),null);assert.equal(validPinCacheRecord(r,scope,now+PIN_CACHE_TTL),null);});
+test('pin cache rejects pending, duplicate and invalid coordinates',()=>{for(const rows of [[{...pin,pending:true}],[pin,pin],[{...pin,x:1.2}],[{...pin,page:1}]])assert.throws(()=>pinCacheRecord({...scope,rows,at:now}));});
+test('pin cache rejects oversized records and malformed stored data',()=>{assert.throws(()=>pinCacheRecord({...scope,rows:[{...pin,description:'x'.repeat(PIN_CACHE_BYTES)}],at:now}));const r=pinCacheRecord({...scope,rows:[pin],at:now});assert.equal(validPinCacheRecord({...r,json:'{}'},scope,now),null);assert.equal(validPinCacheRecord({...r,bytes:0},scope,now),null);});
+test('photo cache restores both exact version photographs',()=>{const r=photoRecord(ps,{before:pic,after:pic},now);assert.deepEqual(readPhoto(r,ps,now),{before:pic,after:pic});});
+test('photo cache rejects different identity, drawing and version',()=>{const r=photoRecord(ps,{before:pic},now);for(const [k,v] of Object.entries({uid:'v',projectId:'q',drawingId:'x',pinId:'pin2',version:2}))assert.equal(readPhoto(r,{...ps,[k]:v},now),null);});
+test('photo cache rejects expired, future and malformed data',()=>{const r=photoRecord(ps,{before:pic},now);assert.equal(readPhoto(r,ps,now+PIN_CACHE_TTL),null);assert.equal(readPhoto(r,ps,now-1),null);assert.equal(readPhoto({...r,bytes:0},ps,now),null);assert.throws(()=>photoRecord(ps,{before:'https://example.com/photo'},now));});
