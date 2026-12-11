@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {generateKeyPairSync,webcrypto} from 'node:crypto';
+import signer from '../internal_offline_grant.cjs';
+import {createOfflineResume,RESUME_KEY} from '../internal_offline_resume.mjs';
+import {sameOfflineKey} from '../internal_offline_trust.mjs';
+const pair=generateKeyPairSync('ec',{namedCurve:'prime256v1'});
+const pem=pair.privateKey.export({type:'pkcs8',format:'pem'}),jwk=pair.publicKey.export({format:'jwk'});
+const start=1700000000000,scope={uid:'u',projectId:'p',drawingId:'d'},drawing={id:'d',name:'PDF',size:10};
+const grant=()=>signer.issueOfflineGrant({uid:'u',projectId:'p',role:'engineer',generation:1,now:start,privateKey:pem,drawing});
+function fixture(){const m=new Map();let now=start;const storage={get length(){return m.size},key:i=>[...m.keys()][i]??null,getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};const resume=createOfflineResume({storage,publicKey:jwk,clock:()=>now,cryptoProvider:webcrypto});return {resume,storage,m,setTime:t=>now=t};}
+const pdf=async()=>new Uint8Array(10);
+test('trusted key matches only public P256 coordinates',()=>{assert.ok(sameOfflineKey(jwk,jwk));assert.equal(sameOfflineKey(jwk,{...jwk,d:'private'}),false);assert.equal(sameOfflineKey(null,jwk),false);});
+test('recover exact signed PDF',async()=>{const {resume}=fixture();await resume.remember(grant(),scope,jwk);const r=await resume.restore('u',async(u,p,d)=>{assert.equal(u,'u');assert.equal(p,'p');assert.deepEqual(d,drawing);return pdf();});assert.equal(r.bytes.length,10);assert.equal(r.grant.role,'engineer');});
+test('reject untrusted server key',async()=>{const {resume,m}=fixture();await assert.rejects(resume.remember(grant(),scope,null));assert.equal(m.size,0);});
+test('reject different user before reading PDF',async()=>{const {resume}=fixture();await resume.remember(grant(),scope,jwk);assert.equal(await resume.restore('v',()=>{throw Error('must not read');}),null);});
+test('reject missing or truncated PDF',async()=>{const {resume}=fixture();await resume.remember(grant(),scope,jwk);assert.equal(await resume.restore('u',async()=>undefined),null);assert.equal(await resume.restore('u',async()=>new Uint8Array(9)),null);});
+test('reject expiration during PDF read',async()=>{const {resume,setTime}=fixture();await resume.remember(grant(),scope,jwk);assert.equal(await resume.restore('u',async()=>{setTime(start+8*3600000);return pdf();}),null);});
+test('reject revoked grant during PDF read',async()=>{const {resume}=fixture();await resume.remember(grant(),scope,jwk);assert.equal(await resume.restore('u',async()=>{resume.clear('u','p');return pdf();}),null);});
+test('reject changed selection during PDF read',async()=>{const {resume,storage}=fixture();await resume.remember(grant(),scope,jwk);assert.equal(await resume.restore('u',async()=>{storage.setItem(RESUME_KEY,JSON.stringify({...scope,drawingId:'other'}));return pdf();}),null);});
