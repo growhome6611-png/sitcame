@@ -141,7 +141,7 @@ function offlineAllowed(p){if(coldOfflineGrant)return !coldOfflineExpired&&!!ses
 function cacheDb(){return pdfCache||(pdfCache=new Promise((resolve,reject)=>{const req=indexedDB.open('sitecam_internal_pdf_v801',1);req.onupgradeneeded=()=>req.result.createObjectStore('pdf');req.onsuccess=()=>{const d=req.result;d.onversionchange=()=>{d.close();pdfCache=null;};resolve(d)};req.onerror=()=>reject(req.error);req.onblocked=()=>reject(Error('Kho PDF đang bị khóa.'));}).catch(e=>{pdfCache=null;throw e;}));}
 // Read one PDF at a time; do not enumerate other users or projects.
 let offlineScanRun=0,offlineMutation=false;
-function resetOfflineLibrary(){$('offlineBatchStatus').textContent='Lưu PDF, giấy phép và tối đa 30 trang ghim; ảnh chuẩn bị riêng.';$('offlineAutoStatus').textContent='Chuẩn bị bản vẽ đang mở khi có mạng.';readinessRun++;$('offlineReadinessStatus').textContent='';stopOfflinePhotos('Ảnh chuẩn bị được lưu trên thiết bị trong giới hạn dung lượng và thời hạn.');offlineScanRun++;$('offlineLibraryRows').replaceChildren();$('offlineLibraryStatus').textContent='Chọn công trình và kiểm tra bộ nhớ.';$('offlineLibrary').open=false;}
+function resetOfflineLibrary(){$('offlineBatchStatus').textContent='Lưu PDF, giấy phép, tối đa 30 trang ghim và ảnh của tối đa 24 ghim.';$('offlineAutoStatus').textContent='Chuẩn bị bản vẽ đang mở khi có mạng.';readinessRun++;$('offlineReadinessStatus').textContent='';stopOfflinePhotos('Ảnh chuẩn bị được lưu trên thiết bị trong giới hạn dung lượng và thời hạn.');offlineScanRun++;$('offlineLibraryRows').replaceChildren();$('offlineLibraryStatus').textContent='Chọn công trình và kiểm tra bộ nhớ.';$('offlineLibrary').open=false;}
 async function scanOfflineLibrary(){
   if(offlineMutation)return;
   const run=++offlineScanRun,p=needProject(),user=session?.uid,e=epoch,items=[...catalog],root=$('offlineLibraryRows'),status=$('offlineLibraryStatus');
@@ -277,7 +277,7 @@ async function prepareProjectPdfs(){
    }
   }
   // Inspect cached PDFs one at a time, then distribute the bounded page budget round-robin.
-  let pinReady=0,pinSkipped=0,pinTotal=0;
+  let pinReady=0,pinSkipped=0,pinTotal=0,photoReady=0,photoTotal=0,photoSkipped=0;
   if(alive()&&prepared.length){
    const candidates=[];const lib=await pdfLibrary();
    for(const r of prepared){
@@ -322,9 +322,39 @@ async function prepareProjectPdfs(){
     }catch(err){if(['permission-denied','project_forbidden','member_blocked'].includes(err.code||err.message))throw err;pinSkipped++;}
    }
    pinReady=0;
-   for(const key of retained){if(!alive())break;try{if(await bootDeadline(cache.load(key),'Kiểm tra ghim quá thời gian.',2500))pinReady++;}catch{}}
+   const groups=[];
+   for(const key of retained){
+    if(!alive())break;
+    try{
+     const rows=await bootDeadline(cache.load(key),'Kiểm tra ghim quá thời gian.',2500);
+     if(rows){pinReady++;const pins=rows.filter(x=>!x.deleted&&Number.isSafeInteger(x.version)&&x.version>0&&(x.hasBefore||x.hasAfter));photoTotal+=pins.length;if(pins.length)groups.push({key,pins});}
+    }catch{}
+   }
+   // Current page first, then round-robin across retained pages. Save priority photos last.
+   groups.sort((a,b)=>Number(b.key.drawingId===drawing&&b.key.page===page)-Number(a.key.drawingId===drawing&&a.key.page===page));
+   const chosen=[];
+   for(let i=0;i<24&&chosen.length<24;i++)for(const group of groups){if(chosen.length>=24)break;if(group.pins[i])chosen.push({key:group.key,pin:group.pins[i]});}
+   const photos=await photoCache(),saved=[];
+   const complete=(media,pin)=>media&&(!pin.hasBefore||!!media.before)&&(!pin.hasAfter||!!media.after);
+   for(const item of chosen.reverse()){
+    if(!alive()||!offlineAllowed(p))break;
+    const {key,pin}=item,scopeKey={uid:u,projectId:p,drawingId:key.drawingId,pinId:pin.id,version:pin.version};
+    if(!catalog.some(x=>x.id===key.drawingId)){photoSkipped++;continue;}
+    status.textContent='Chuẩn bị ảnh '+(saved.length+photoSkipped+1)+'/'+chosen.length+' ghim…';
+    try{
+     const cached=await bootDeadline(photos.load(scopeKey),'Kiểm tra ảnh quá thời gian.',3500);
+     if(!alive()||!offlineAllowed(p))break;
+     if(complete(cached,pin)){saved.push({scopeKey,pin});continue;}
+     const r=await bootDeadline(api('detail',{projectId:p,drawingId:key.drawingId,pinId:pin.id}),'Tải ảnh quá thời gian.',15000);
+     if(!alive()||!offlineAllowed(p))break;
+     if(r.pin?.id!==pin.id||r.pin?.version!==pin.version||!complete(r.media,pin)){photoSkipped++;continue;}
+     if(await bootDeadline(photos.save(scopeKey,r.media),'Lưu ảnh quá thời gian.',5000))saved.push({scopeKey,pin});else photoSkipped++;
+    }catch(err){if(['project_forbidden','member_blocked','permission-denied'].includes(err.code||err.message))throw err;photoSkipped++;}
+   }
+   for(const {scopeKey,pin} of saved){if(!alive()||!offlineAllowed(p))break;try{if(complete(await bootDeadline(photos.load(scopeKey),'Kiểm tra ảnh quá thời gian.',2500),pin))photoReady++;}catch{}}
+
   }
-  if(scope())status.textContent='Đã lưu '+results.ready+'/'+items.length+' PDF · '+(results.bytes/1048576).toFixed(1)+' MiB'+(results.failed?' · '+results.failed+' lỗi':'')+(!alive()?' · Đã dừng.':'')+' · '+results.grants+'/'+items.length+' giấy phép đã xác minh · '+pinReady+'/'+pinTotal+' trang ghim còn lưu'+(pinSkipped?' · '+pinSkipped+' lượt ghim không hoàn tất':'')+'. Giới hạn 30 trang/4 MiB; ảnh chuẩn bị riêng.';
+  if(scope())status.textContent='Đã lưu '+results.ready+'/'+items.length+' PDF · '+(results.bytes/1048576).toFixed(1)+' MiB'+(results.failed?' · '+results.failed+' lỗi':'')+(!alive()?' · Đã dừng.':'')+' · '+results.grants+'/'+items.length+' giấy phép đã xác minh · '+pinReady+'/'+pinTotal+' trang ghim còn lưu'+(pinSkipped?' · '+pinSkipped+' lượt ghim không hoàn tất':'')+' · '+photoReady+'/'+photoTotal+' ghim có đủ ảnh trên các trang đã kiểm tra'+(photoSkipped?' · '+photoSkipped+' lượt ảnh không hoàn tất':'')+'. Giới hạn ghim 30 trang/4 MiB, ảnh 24 ghim/24 MiB.';
  }catch(err){if(scope())status.textContent='Chưa hoàn tất: '+(labels[err.message]||err.message);}
  finally{offlineMutation=false;stop.hidden=true;button.disabled=false;$('offlineAutoPrepare').disabled=false;advanced.inert=false;}
  if(scope()&&navigator.onLine)await scanOfflineLibrary();
