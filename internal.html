@@ -8,6 +8,6 @@
   notice.textContent='Đang tải chương trình SiteCam V10.1.0…';
   let settled=false;
   const timer=setTimeout(function(){if(!settled)failed('Tải chương trình SiteCam quá thời gian. Kiểm tra mạng hoặc trình chặn nội dung.');},15000);
-  import('/internal.js?v=10202').then(function(mod){settled=true;clearTimeout(timer);retry.hidden=true;return mod.startSiteCam();}).catch(function(err){settled=true;clearTimeout(timer);console.error('SiteCam startup module:',err);failed('Không tải hoặc khởi tạo được chương trình SiteCam. Mở F12 → Console để xem lỗi kỹ thuật.');});
+  import('/internal.js?v=10203').then(function(mod){settled=true;clearTimeout(timer);retry.hidden=true;return mod.startSiteCam();}).catch(function(err){settled=true;clearTimeout(timer);console.error('SiteCam startup module:',err);failed('Không tải hoặc khởi tạo được chương trình SiteCam. Mở F12 → Console để xem lỗi kỹ thuật.');});
 })();
 </script></body></html>
