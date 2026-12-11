@@ -243,12 +243,18 @@ async function prepareProjectPdfs(){
  if(!u||!p||!items.length||session.role!=='member'||session.companyIdentity||coldOfflineGrant||!navigator.onLine){status.textContent='Chọn công trình bằng mã thành viên khi có mạng.';return;}
  const scope=()=>epoch===e&&session?.uid===u&&project===p;
  const alive=()=>scope()&&navigator.onLine&&!offlineBatchCancel;
- const results={ready:0,failed:0,bytes:0,grants:0};const prepared=[];
+ const results={ready:0,failed:0,bytes:0,grants:0};const prepared=[];const selectedId=drawing,selectedDoc=pdf;items.sort((a,b)=>Number(b.id===selectedId)-Number(a.id===selectedId));
  offlineMutation=true;offlineBatchCancel=false;stop.hidden=false;button.disabled=true;$('offlineAutoPrepare').disabled=true;advanced.inert=true;
  try{
   await api('projectAccess',{projectId:p});
   if(!alive())return;
   lastAccess={uid:u,p,at:Date.now()};
+  const {OFFLINE_TRUSTED_KEY,sameOfflineKey}=await import('/internal_offline_trust.mjs');
+  if(!alive())return;
+  if(!sameOfflineKey(OFFLINE_TRUSTED_KEY,grantPublicKey))throw Error('Chưa cấu hình khóa tin cậy ngoại tuyến.');
+  if(!await checkShell(false)&&!await checkShell(true))throw Error('Chưa lưu đủ chương trình ngoại tuyến.');
+  if(!alive())return;
+  const store=await offlineGrantStore();
   for(const r of items){
    if(!alive())break;
    const same=()=>alive()&&catalog.some(x=>x.id===r.id&&x.size===r.size);
@@ -262,14 +268,14 @@ async function prepareProjectPdfs(){
     if(!(bytes instanceof Uint8Array)||bytes.length!==r.size)throw Error('PDF chưa lưu đủ');
     results.ready++;results.bytes+=bytes.length;
     // A batch explicitly authorizes the prepared PDFs, but does not change the remembered drawing.
-    const {OFFLINE_TRUSTED_KEY,sameOfflineKey}=await import('/internal_offline_trust.mjs');
-    if(!same()||!sameOfflineKey(OFFLINE_TRUSTED_KEY,grantPublicKey))continue;
-    const store=await offlineGrantStore(),run=grantRequest;
+    if(!same())break;
+    const run=grantRequest;
+    // Always issue against the current server generation; do not reuse stale role grants.
     const g=await api('offlineGrant',{projectId:p,drawingId:r.id});
     if(!same()||run!==grantRequest)break;
     const verified=await store.save(g,u,p,r.id);
     if(!same()||run!==grantRequest){if(!scope()||run!==grantRequest)store.remove(u,p);break;}
-    if(verified.drawing?.size===r.size){results.grants++;prepared.push(r);}
+    if(verified.drawing?.size===r.size){results.grants++;prepared.push(r);if(r.id===selectedId&&drawing===selectedId&&pdf===selectedDoc&&pdf){await rememberOfflineSelection(g,u,p,r.id);if(!same()||run!==grantRequest){if(!scope()||run!==grantRequest)store.remove(u,p);break;}}}
    }catch(err){
     if(!alive())break;
     results.failed++;
@@ -282,8 +288,11 @@ async function prepareProjectPdfs(){
    const candidates=[];const lib=await pdfLibrary();
    for(const r of prepared){
     if(!alive())break;
+    // At most 30 drawings can contribute to a 30-page cache in one pass.
+    if(candidates.length>=30)break;
     let task;
     try{
+     if(r.id===selectedId&&pdf===selectedDoc&&selectedDoc?.numPages){candidates.push({r,count:selectedDoc.numPages});continue;}
      const bytes=await bootDeadline(cacheGet(u+':'+p+':'+r.id+':'+r.size),'Kho PDF phản hồi quá lâu.',5000);
      if(!alive()||!(bytes instanceof Uint8Array)||bytes.length!==r.size)continue;
      lib.GlobalWorkerOptions.workerSrc='/sitecam-pdf-worker.mjs?v=6231';
@@ -354,7 +363,7 @@ async function prepareProjectPdfs(){
    for(const {scopeKey,pin} of saved){if(!alive()||!offlineAllowed(p))break;try{if(complete(await bootDeadline(photos.load(scopeKey),'Kiểm tra ảnh quá thời gian.',2500),pin))photoReady++;}catch{}}
 
   }
-  if(scope())status.textContent='Đã lưu '+results.ready+'/'+items.length+' PDF · '+(results.bytes/1048576).toFixed(1)+' MiB'+(results.failed?' · '+results.failed+' lỗi':'')+(!alive()?' · Đã dừng.':'')+' · '+results.grants+'/'+items.length+' giấy phép đã xác minh · '+pinReady+'/'+pinTotal+' trang ghim còn lưu'+(pinSkipped?' · '+pinSkipped+' lượt ghim không hoàn tất':'')+' · '+photoReady+'/'+photoTotal+' ghim có đủ ảnh trên các trang đã kiểm tra'+(photoSkipped?' · '+photoSkipped+' lượt ảnh không hoàn tất':'')+'. Giới hạn ghim 30 trang/4 MiB, ảnh 24 ghim/24 MiB.';
+  if(scope())status.textContent='Đã lưu '+results.ready+'/'+items.length+' PDF · '+(results.bytes/1048576).toFixed(1)+' MiB'+(results.failed?' · '+results.failed+' lỗi':'')+(!alive()?' · Đã dừng.':'')+' · '+results.grants+'/'+items.length+' giấy phép đã xác minh · '+pinReady+'/'+pinTotal+' trang ghim còn lưu'+(pinSkipped?' · '+pinSkipped+' lượt ghim không hoàn tất':'')+' · '+photoReady+'/'+photoTotal+' ghim có đủ ảnh trên các trang đã kiểm tra'+(photoSkipped?' · '+photoSkipped+' lượt ảnh không hoàn tất':'')+'. Giới hạn ghim 30 trang/4 MiB, ảnh 24 ghim/24 MiB; số trang tính trên tối đa 30 PDF đã đọc.';
  }catch(err){if(scope())status.textContent='Chưa hoàn tất: '+(labels[err.message]||err.message);}
  finally{offlineMutation=false;stop.hidden=true;button.disabled=false;$('offlineAutoPrepare').disabled=false;advanced.inert=false;}
  if(scope()&&navigator.onLine)await scanOfflineLibrary();
