@@ -22,3 +22,7 @@ jobs:
       - run: node --input-type=module --check < internal.js
       - run: node --check internal_classic_shell.js
       - run: node --check service-worker.js
+      - run: node --check internal-shell-sw.js
+      - run: node --check internal-push-sw.js
+      - run: node --input-type=module --check < internal_push_client.js
+      - run: node --check internal_offline_grant_store.mjs
