@@ -17,15 +17,15 @@ test('PDF chunks preserve all bytes, offsets and tail',async()=>{
   assert.ok(progress.every((n,i)=>i===0||n>progress[i-1]));
 });
 test('rolling worker proceeds before slow sibling',async()=>{
-  let release,third=false;
+  let release,third=false,timedOut=false;
   const gate=new Promise(r=>release=r);
   const job=readPdfChunks({...options,fetchChunk:async offset=>{
     if(offset===0)await gate;
     if(offset===8){third=true;release();}
     return chunk(offset);
   }});
-  const timer=setTimeout(release,100);
-  try{await job;assert.equal(third,true);}finally{clearTimeout(timer);}
+  const timer=setTimeout(()=>{timedOut=true;release();},100);
+  try{await job;assert.equal(third,true);assert.equal(timedOut,false);}finally{clearTimeout(timer);}
 });
 test('reject wrong offset',async()=>{
   await assert.rejects(readPdfChunks({...options,fetchChunk:async o=>({...chunk(o),offset:o+1})}),/offset invalid/);
