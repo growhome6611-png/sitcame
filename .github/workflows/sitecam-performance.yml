@@ -1,0 +1,21 @@
+name: SiteCam performance regression
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [v10-1-performance]
+permissions:
+  contents: read
+jobs:
+  performance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/v101-performance.test.mjs
+      - run: node --input-type=module --check < internal.js
+      - run: node --check internal_classic_shell.js
+      - run: node --check service-worker.js
