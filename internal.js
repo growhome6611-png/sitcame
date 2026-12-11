@@ -141,7 +141,7 @@ function offlineAllowed(p){if(coldOfflineGrant)return !coldOfflineExpired&&!!ses
 function cacheDb(){return pdfCache||(pdfCache=new Promise((resolve,reject)=>{const req=indexedDB.open('sitecam_internal_pdf_v801',1);req.onupgradeneeded=()=>req.result.createObjectStore('pdf');req.onsuccess=()=>{const d=req.result;d.onversionchange=()=>{d.close();pdfCache=null;};resolve(d)};req.onerror=()=>reject(req.error);req.onblocked=()=>reject(Error('Kho PDF đang bị khóa.'));}).catch(e=>{pdfCache=null;throw e;}));}
 // Read one PDF at a time; do not enumerate other users or projects.
 let offlineScanRun=0,offlineMutation=false;
-function resetOfflineLibrary(){$('offlineBatchStatus').textContent='Tải PDF và cấp quyền từng bản vẽ; ghim và ảnh chuẩn bị riêng.';$('offlineAutoStatus').textContent='Chuẩn bị bản vẽ đang mở khi có mạng.';readinessRun++;$('offlineReadinessStatus').textContent='';stopOfflinePhotos('Ảnh chuẩn bị được lưu trên thiết bị trong giới hạn dung lượng và thời hạn.');offlineScanRun++;$('offlineLibraryRows').replaceChildren();$('offlineLibraryStatus').textContent='Chọn công trình và kiểm tra bộ nhớ.';$('offlineLibrary').open=false;}
+function resetOfflineLibrary(){$('offlineBatchStatus').textContent='Lưu PDF, giấy phép và tối đa 30 trang ghim; ảnh chuẩn bị riêng.';$('offlineAutoStatus').textContent='Chuẩn bị bản vẽ đang mở khi có mạng.';readinessRun++;$('offlineReadinessStatus').textContent='';stopOfflinePhotos('Ảnh chuẩn bị được lưu trên thiết bị trong giới hạn dung lượng và thời hạn.');offlineScanRun++;$('offlineLibraryRows').replaceChildren();$('offlineLibraryStatus').textContent='Chọn công trình và kiểm tra bộ nhớ.';$('offlineLibrary').open=false;}
 async function scanOfflineLibrary(){
   if(offlineMutation)return;
   const run=++offlineScanRun,p=needProject(),user=session?.uid,e=epoch,items=[...catalog],root=$('offlineLibraryRows'),status=$('offlineLibraryStatus');
@@ -243,7 +243,7 @@ async function prepareProjectPdfs(){
  if(!u||!p||!items.length||session.role!=='member'||session.companyIdentity||coldOfflineGrant||!navigator.onLine){status.textContent='Chọn công trình bằng mã thành viên khi có mạng.';return;}
  const scope=()=>epoch===e&&session?.uid===u&&project===p;
  const alive=()=>scope()&&navigator.onLine&&!offlineBatchCancel;
- const results={ready:0,failed:0,bytes:0,grants:0};
+ const results={ready:0,failed:0,bytes:0,grants:0};const prepared=[];
  offlineMutation=true;offlineBatchCancel=false;stop.hidden=false;button.disabled=true;$('offlineAutoPrepare').disabled=true;advanced.inert=true;
  try{
   await api('projectAccess',{projectId:p});
@@ -269,14 +269,62 @@ async function prepareProjectPdfs(){
     if(!same()||run!==grantRequest)break;
     const verified=await store.save(g,u,p,r.id);
     if(!same()||run!==grantRequest){if(!scope()||run!==grantRequest)store.remove(u,p);break;}
-    if(verified.drawing?.size===r.size)results.grants++;
+    if(verified.drawing?.size===r.size){results.grants++;prepared.push(r);}
    }catch(err){
     if(!alive())break;
     results.failed++;
     if(['project_forbidden','member_blocked','not_found'].includes(err.message))throw err;
    }
   }
-  if(scope())status.textContent='Đã lưu '+results.ready+'/'+items.length+' PDF · '+(results.bytes/1048576).toFixed(1)+' MiB'+(results.failed?' · '+results.failed+' lỗi':'')+(!alive()?' · Đã dừng.':'')+' · '+results.grants+'/'+items.length+' giấy phép đã xác minh. Ghim và ảnh cần chuẩn bị riêng.';
+  // Inspect cached PDFs one at a time, then distribute the bounded page budget round-robin.
+  let pinReady=0,pinSkipped=0,pinTotal=0;
+  if(alive()&&prepared.length){
+   const candidates=[];const lib=await pdfLibrary();
+   for(const r of prepared){
+    if(!alive())break;
+    let task;
+    try{
+     const bytes=await bootDeadline(cacheGet(u+':'+p+':'+r.id+':'+r.size),'Kho PDF phản hồi quá lâu.',5000);
+     if(!alive()||!(bytes instanceof Uint8Array)||bytes.length!==r.size)continue;
+     lib.GlobalWorkerOptions.workerSrc='/sitecam-pdf-worker.mjs?v=6231';
+     task=lib.getDocument({data:bytes,isEvalSupported:false});
+     const doc=await bootDeadline(task.promise,'Đọc số trang quá thời gian.',15000);
+     if(alive())candidates.push({r,count:doc.numPages});
+    }catch{pinSkipped++;}
+    finally{if(task)await task.destroy().catch(()=>{});}
+   }
+   pinTotal=candidates.reduce((sum,x)=>sum+x.count,0);
+   const plan=[];
+   // Reserve the currently visible page for last, so it is retained even if the cache evicts older entries.
+   const selected=drawing,n=page;
+   const current=candidates.find(x=>x.r.id===selected&&n<=x.count);
+   for(let i=1;i<=30&&plan.length<(current?29:30);i++){
+    for(const x of candidates){
+     if(plan.length>=(current?29:30))break;
+     if(i<=x.count&&!(x.r.id===selected&&i===n))plan.push({r:x.r,n:i});
+    }
+   }
+   if(current)plan.push({r:current.r,n});
+   const cache=await pinCache(),retained=[];
+   for(const item of plan){
+    if(!alive()||!offlineAllowed(p))break;
+    const {r,n}=item;
+    if(!catalog.some(x=>x.id===r.id&&x.size===r.size)){pinSkipped++;continue;}
+    status.textContent='Lưu ghim '+(pinReady+pinSkipped+1)+'/'+plan.length+' · '+r.name+' · trang '+n;
+    try{
+     const at=Date.now();
+     const q=F.query(F.collection(db,'sitecamV8Projects',p,'drawings',r.id,'pins'),F.where('page','==',n),F.limit(201));
+     const snap=await bootDeadline(F.getDocsFromServer(q),'Đọc ghim quá thời gian.',15000);
+     if(!alive()||!offlineAllowed(p))break;
+     if(snap.metadata.fromCache||snap.metadata.hasPendingWrites||snap.size>200){pinSkipped++;continue;}
+     const rows=snap.docs.map(x=>x.data());
+     if(await bootDeadline(cache.save({uid:u,projectId:p,drawingId:r.id,page:n,rows,at}),'Lưu ghim quá thời gian.',5000)){retained.push({uid:u,projectId:p,drawingId:r.id,page:n});pinReady++;}else pinSkipped++;
+    }catch(err){if(['permission-denied','project_forbidden','member_blocked'].includes(err.code||err.message))throw err;pinSkipped++;}
+   }
+   pinReady=0;
+   for(const key of retained){if(!alive())break;try{if(await bootDeadline(cache.load(key),'Kiểm tra ghim quá thời gian.',2500))pinReady++;}catch{}}
+  }
+  if(scope())status.textContent='Đã lưu '+results.ready+'/'+items.length+' PDF · '+(results.bytes/1048576).toFixed(1)+' MiB'+(results.failed?' · '+results.failed+' lỗi':'')+(!alive()?' · Đã dừng.':'')+' · '+results.grants+'/'+items.length+' giấy phép đã xác minh · '+pinReady+'/'+pinTotal+' trang ghim còn lưu'+(pinSkipped?' · '+pinSkipped+' lượt ghim không hoàn tất':'')+'. Giới hạn 30 trang/4 MiB; ảnh chuẩn bị riêng.';
  }catch(err){if(scope())status.textContent='Chưa hoàn tất: '+(labels[err.message]||err.message);}
  finally{offlineMutation=false;stop.hidden=true;button.disabled=false;$('offlineAutoPrepare').disabled=false;advanced.inert=false;}
  if(scope()&&navigator.onLine)await scanOfflineLibrary();
