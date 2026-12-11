@@ -1,0 +1,9 @@
+import assert from 'node:assert/strict';
+import {queueHealth,queueMessage,temporaryDownload} from './internal_reliability.mjs';
+const rows=[{operationId:'a',queuedAt:'2026-12-01T00:00:00Z'},{operationId:'b',afterOperationId:'a'},{operationId:'c',blocked:'member_blocked'},{operationId:'d',blocked:'stale_version',conflict:true},{operationId:'e',afterOperationId:'missing'}];
+const h=queueHealth(rows,{online:false,legacy:'checking',now:Date.parse('2026-12-11T00:00:00Z')});
+assert.deepEqual([h.total,h.ready,h.dependent,h.blocked,h.conflict],[5,2,1,1,1]);assert.equal(h.oldest,Date.parse(rows[0].queuedAt));assert.match(queueMessage(h),/Mất mạng/);assert.match(queueMessage(h),/chưa đầy đủ/);assert.doesNotMatch(queueMessage(queueHealth([],{legacy:'checking'})),/Không có bản nháp chờ/);assert.match(queueMessage(queueHealth([],{legacy:'IDB error'})),/IDB error/);assert.match(queueMessage(queueHealth([])),/không phải xác nhận/);
+let seq=0, revoked=[],timers=new Map(),calls=0;
+const link={hidden:true,removeAttribute(k){delete this[k]},click(){calls++;throw Error('mobile download blocked')}};const d=temporaryDownload(link,{urls:{createObjectURL:()=>`blob:test${++seq}`,revokeObjectURL:u=>revoked.push(u)},setTimer:f=>{timers.set(seq,f);return seq},clearTimer:n=>timers.delete(n)});
+d.show(new Blob(['test']),'test.json');assert.equal(link.hidden,false);assert.equal(link.href,'blob:test1');assert.equal(link.download,'test.json');assert.equal(calls,1);d.show(new Blob(['test2']),'test2.xlsx');assert.deepEqual(revoked,['blob:test1']);assert.equal(timers.size,1);timers.get(2)();assert.equal(link.hidden,true);assert.equal(link.href,undefined);assert.deepEqual(revoked,['blob:test1','blob:test2']);d.clear();assert.equal(revoked.length,2);
+console.log('PASS: queue classifications, uncertain old storage, offline, oldest, fallback link on failed click, replacement and expiry');
