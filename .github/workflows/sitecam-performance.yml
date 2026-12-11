@@ -30,3 +30,8 @@ jobs:
       - run: node --check internal_offline_photo_cache.mjs
       - run: node --check internal_offline_resume.mjs
       - run: node --check internal_offline_trust.mjs
+      - run: node --check scripts/prepare-offline-firebase.mjs
+      - run: node scripts/prepare-offline-firebase.mjs
+      - run: node --input-type=module --check < sitecam-firebase/firebase-app.js
+      - run: node --input-type=module --check < sitecam-firebase/firebase-auth.js
+      - run: node --input-type=module --check < sitecam-firebase/firebase-firestore.js
