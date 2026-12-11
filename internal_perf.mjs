@@ -3,19 +3,24 @@ export async function readPdfChunks({size,fetchChunk,alive,progress=()=>{},chunk
   if(!Number.isSafeInteger(size)||size<=0||!Number.isSafeInteger(chunkSize)||chunkSize<=0)throw Error('PDF size invalid');
   const result=new Uint8Array(size); let completed=0;
   const check=()=>{if(!alive())throw Error('Da doi cong trinh.');};
-  for(let start=0;start<size;start+=2*chunkSize){
-    check();
-    const offsets=[start,start+chunkSize].filter(offset=>offset<size);
-    const batch=await Promise.allSettled(offsets.map(async offset=>{
-      check(); const data=await fetchChunk(offset);check();
-      if(data.offset!==offset||typeof data.data!=='string')throw Error('PDF offset invalid');
-      const raw=atob(data.data),length=Math.min(chunkSize,size-offset);
-      if(raw.length!==length)throw Error('PDF khong day du');
-      for(let i=0;i<length;i++)result[offset+i]=raw.charCodeAt(i);
-      completed+=length;progress(completed,size);
-    }));
-    const fail=batch.find(r=>r.status==='rejected');if(fail)throw fail.reason;
+  // Two rolling workers: a fast chunk no longer waits for its slower sibling.
+  let next=0, failure=null;
+  async function worker(){
+    while(!failure && next<size){
+      try{
+        check();
+        const offset=next;next+=chunkSize;
+        const data=await fetchChunk(offset);check();
+        if(data.offset!==offset||typeof data.data!=='string')throw Error('PDF offset invalid');
+        const raw=atob(data.data),length=Math.min(chunkSize,size-offset);
+        if(raw.length!==length)throw Error('PDF khong day du');
+        for(let i=0;i<length;i++)result[offset+i]=raw.charCodeAt(i);
+        completed+=length;progress(completed,size);
+      }catch(err){failure={err};}
+    }
   }
+  await Promise.all([worker(),worker()]);
+  if(failure)throw failure.err;
   check();return result;
 }
 // Count base64 string lengths conservatively (2 bytes per UTF-16 code unit).
