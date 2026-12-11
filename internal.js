@@ -209,7 +209,7 @@ async function offlineGrantStore(){
 function forgetOfflineGrant(uid,p){
  grantRequest++;
  if(uid&&p){void pinCache().then(c=>c.removeUser(uid,p)).catch(()=>{});void photoCache().then(c=>c.removeUser(uid,p)).catch(()=>{});}
- if(uid&&p)try{grantStore?.remove(uid,p);localStorage.removeItem('sitecam:offline-grant:v1:'+JSON.stringify([uid,p]));}catch{}
+ if(uid&&p)try{grantStore?.remove(uid,p);const prefix='sitecam:offline-grant:v1:',keys=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k?.startsWith(prefix)){try{const a=JSON.parse(k.slice(prefix.length));if(Array.isArray(a)&&a[0]===uid&&a[1]===p)keys.push(k);}catch{}}}for(const k of keys)localStorage.removeItem(k);}catch{}
 }
 function forgetOfflineUser(uid){
  grantRequest++;
