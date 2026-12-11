@@ -201,18 +201,20 @@ async function checkOfflineReadiness(){
 }
 $('offlineReadiness').onclick=work(checkOfflineReadiness);
 let grantPublicKey=null,grantStore=null,grantRequest=0;
+async function rememberOfflineSelection(grant,uid,p,d){const {OFFLINE_TRUSTED_KEY,sameOfflineKey}=await import('/internal_offline_trust.mjs');if(!sameOfflineKey(OFFLINE_TRUSTED_KEY,grantPublicKey))return false;const {createOfflineResume}=await import('/internal_offline_resume.mjs');const resume=createOfflineResume({storage:localStorage});await resume.remember(grant,{uid,projectId:p,drawingId:d},grantPublicKey);return true;}
+function clearOfflineSelection(uid,p=null){try{const key='sitecam:offline-resume:v1',s=JSON.parse(localStorage.getItem(key));if(s?.uid===uid&&(p===null||s.projectId===p))localStorage.removeItem(key);}catch{}}
 async function offlineGrantStore(){
  if(!grantPublicKey)throw Error('Máy chủ chưa cấu hình quyền ngoại tuyến.');
  if(!grantStore){const m=await import('/internal_offline_grant_store.mjs');grantStore??=m.createOfflineGrantStore({storage:localStorage,publicKey:grantPublicKey});}
  return grantStore;
 }
 function forgetOfflineGrant(uid,p){
- grantRequest++;
+ grantRequest++;clearOfflineSelection(uid,p);
  if(uid&&p){void pinCache().then(c=>c.removeUser(uid,p)).catch(()=>{});void photoCache().then(c=>c.removeUser(uid,p)).catch(()=>{});}
  if(uid&&p)try{grantStore?.remove(uid,p);const prefix='sitecam:offline-grant:v1:',keys=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k?.startsWith(prefix)){try{const a=JSON.parse(k.slice(prefix.length));if(Array.isArray(a)&&a[0]===uid&&a[1]===p)keys.push(k);}catch{}}}for(const k of keys)localStorage.removeItem(k);}catch{}
 }
 function forgetOfflineUser(uid){
- grantRequest++;
+ grantRequest++;clearOfflineSelection(uid);
  if(uid){void pinCache().then(c=>c.removeUser(uid)).catch(()=>{});void photoCache().then(c=>c.removeUser(uid)).catch(()=>{});}
  if(!uid)return;
  try{grantStore?.clearUser(uid);const prefix='sitecam:offline-grant:v1:',keys=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k?.startsWith(prefix)){try{if(JSON.parse(k.slice(prefix.length))[0]===uid)keys.push(k);}catch{}}}for(const k of keys)localStorage.removeItem(k);}catch{}
@@ -229,7 +231,9 @@ $('offlineGrantPrepare').onclick=work(async()=>{
   if(!alive())return;
   const verified=await store.save(grant,uid,p,d);
   if(!alive()){store.remove(uid,p);return;}
-  status.textContent='Đã lưu giấy phép đến '+new Date(verified.exp).toLocaleString('vi-VN')+'. Chưa hỗ trợ khởi động lại offline.';
+  const remembered=await rememberOfflineSelection(grant,uid,p,d);
+  if(!alive()){clearOfflineSelection(uid,p);store.remove(uid,p);return;}
+  status.textContent='Đã lưu giấy phép đến '+new Date(verified.exp).toLocaleString('vi-VN')+(remembered?'. Đã ghi nhớ bản vẽ để khôi phục; đang thử nghiệm.':'. Chưa cấu hình khóa tin cậy để mở lại offline.');
  }catch(err){if(alive())status.textContent='Chưa cấp được giấy phép: '+(err.message||err);}
 });
 let shellBusy=false;
