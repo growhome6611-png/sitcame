@@ -369,6 +369,19 @@
           "value": "no-store"
         }
       ]
+    },
+    {
+      "source": "/internal_reliability.mjs",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/javascript; charset=utf-8"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
     }
   ],
   "crons": [
