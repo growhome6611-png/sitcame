@@ -19,3 +19,5 @@ test('tampered role',async()=>{const g=issue(),p=JSON.parse(Buffer.from(g.payloa
 test('untrusted signing key',async()=>{const other=generateKeyPairSync('ec',{namedCurve:'prime256v1'});await assert.rejects(verifyOfflineGrant(issue(),{...options,publicKey:other.publicKey.export({format:'jwk'})}));});
 test('reject admin and company grants',()=>{for(const role of ['admin','company'])assert.throws(()=>signer.issueOfflineGrant({...input,role}));});
 test('missing and malformed signature',async()=>{for(const signature of ['', 'abc', '***'])await assert.rejects(verifyOfflineGrant({...issue(),signature},options));});
+
+test('backdated issuance accepts a slow device without extending signed TTL',async()=>{const g=signer.issueOfflineGrant({...input,now:now-120000});const r=await verifyOfflineGrant(g,{...options,now:now-119999});assert.equal(r.exp,now-120000+TTL);await assert.rejects(verifyOfflineGrant(g,{...options,now:now-120001}));await assert.rejects(verifyOfflineGrant(g,{...options,now:r.exp}));});
