@@ -10,13 +10,13 @@ export async function readPdfChunks({size,fetchChunk,alive,progress=()=>{},chunk
       try{
         check();
         const offset=next;next+=chunkSize;
-        const data=await fetchChunk(offset);check();
+        const data=await fetchChunk(offset);check();if(failure)return;
         if(data.offset!==offset||typeof data.data!=='string')throw Error('PDF offset invalid');
         const raw=atob(data.data),length=Math.min(chunkSize,size-offset);
         if(raw.length!==length)throw Error('PDF khong day du');
         for(let i=0;i<length;i++)result[offset+i]=raw.charCodeAt(i);
         completed+=length;progress(completed,size);
-      }catch(err){failure={err};}
+      }catch(err){if(!failure)failure={err};}
     }
   }
   await Promise.all([worker(),worker()]);
