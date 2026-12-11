@@ -3,7 +3,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [v10-1-performance]
+    branches: [v10-1-performance, v10-2-offline]
 permissions:
   contents: read
 jobs:
