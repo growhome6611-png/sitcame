@@ -7,7 +7,7 @@ let historyCursor=null,historyRun=0;
 import * as Assignment from '/internal_assignment.mjs?v=91010';
 import * as Mg from '/internal_management.mjs?v=91010';
 import * as Offline from '/internal_offline.js?v=91010';
-import * as Push from '/internal_push_client.js?v=91010';
+import * as Push from '/internal_push_client.js?v=10200';
 import {mountNotifications,LIMIT as NOTICE_LIMIT} from '/internal_notifications.js?v=91010';
 import {thumbnail} from './company_bridge.js?v=91010';
 const $=id=>document.getElementById(id),say=t=>$('notice').textContent=t,uid=()=>crypto.randomUUID();
@@ -194,6 +194,21 @@ async function checkOfflineReadiness(){
   status.textContent=['PDF: '+pdfState,'Ghim lưu tạm: '+pages.length+'/'+doc.numPages+' trang','Trang hiện tại: '+(current?'Có bản ghim đã xác nhận':'Chưa có bản ghim lưu tạm'),'Ảnh trang này: '+(current?ready+'/'+targets.length+' ghim có đủ ảnh':'Chưa xác định'),'Hàng chờ công trình: '+(queueReady?pendingRows.filter(x=>x.projectId===p).length+' cập nhật':'Chưa kiểm tra được'),'Phiên ngoại tuyến còn khoảng '+remaining+' phút.','Không đóng hoặc tải lại ứng dụng khi mất mạng.'].join('\n');
 }
 $('offlineReadiness').onclick=work(checkOfflineReadiness);
+let shellBusy=false;
+async function checkShell(prepare){
+ if(shellBusy)return;
+ const status=$('offlineShellStatus'),a=$('offlineShellPrepare'),b=$('offlineShellCheck');
+ if(prepare&&!navigator.onLine){status.textContent='Cần kết nối mạng để chuẩn bị chương trình.';return;}
+ shellBusy=true;a.disabled=b.disabled=true;
+ status.textContent=prepare?'Đang lưu bộ chương trình…':'Đang kiểm tra bộ chương trình…';
+ try{
+  const r=await Push.shellStatus(prepare);
+  status.textContent=r.ok?'Đã lưu đủ '+r.count+' tài nguyên trong danh sách. Chưa hỗ trợ mở lại hoàn toàn offline.':(r.error||'Bộ chương trình chưa đầy đủ. Hãy chuẩn bị khi có mạng.');
+ }catch(err){status.textContent='Chưa xác nhận được bộ chương trình: '+(err.message||err);}
+ finally{shellBusy=false;a.disabled=b.disabled=false;}
+}
+$('offlineShellPrepare').onclick=()=>checkShell(true);
+$('offlineShellCheck').onclick=()=>checkShell(false);
 $('offlineScan').onclick=work(scanOfflineLibrary);
 $('offlinePreparePins').onclick=work(prepareOfflinePins);
 $('offlinePreparePhotos').onclick=work(prepareOfflinePhotos);
