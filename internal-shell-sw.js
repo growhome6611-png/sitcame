@@ -1,6 +1,6 @@
 /* Public, versioned application assets only. Never cache API or project data. */
 (() => {
- const CACHE='sitecamInternalShell-v102-stage6';
+ const CACHE='sitecamInternalShell-v102-stage7';
  const ASSETS=[
  '/internal.html','/company_portal.css?v=7230','/internal_mobile.css?v=10000',
  '/sitecam-firebase/firebase-app.js','/sitecam-firebase/firebase-auth.js','/sitecam-firebase/firebase-firestore.js',
@@ -11,11 +11,11 @@
  '/internal_management.mjs?v=91010','/internal_management.mjs?v=90006',
  '/internal_offline.js?v=91010','/internal_push_client.js?v=10200',
  '/internal_notifications.js?v=91010','/company_bridge.js?v=91010',
- '/internal_offline_verify.mjs','/internal_offline_grant_store.mjs','/internal_offline_trust.mjs','/internal_offline_resume.mjs','/internal_offline_pin_cache.mjs','/internal_offline_photo_cache.mjs',
+ '/internal_offline_verify.mjs','/internal_offline_grant_store.mjs','/internal_offline_trust.mjs','/internal_offline_public_key.mjs','/internal_offline_resume.mjs','/internal_offline_pin_cache.mjs','/internal_offline_photo_cache.mjs',
  '/sitecam-pdf.mjs?v=6231','/sitecam-pdf-worker.mjs?v=6231','/internal_camera.js?v=8200'
  ];
  const allowed=new Set(ASSETS);
- const marker='/__sitecam_internal_shell_ready_v102_stage6__';
+ const marker='/__sitecam_internal_shell_ready_v102_stage7__';
  let preparing=null;
  async function prepare(){
   if(preparing)return preparing;
