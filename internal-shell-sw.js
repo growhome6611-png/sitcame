@@ -1,20 +1,20 @@
 /* Public, versioned application assets only. Never cache API or project data. */
 (() => {
- const CACHE='sitecam-internal-shell-v102-stage1';
+ const CACHE='sitecam-internal-shell-v102-stage2';
  const ASSETS=[
  '/internal.html','/company_portal.css?v=7230','/internal_mobile.css?v=10000',
- '/internal.webmanifest','/icons/sitecam-192.png','/internal.js?v=10100',
+ '/internal.webmanifest','/icons/sitecam-192.png','/internal.js?v=10200',
  '/internal_reliability.mjs?v=10000','/internal_perf.mjs?v=10100',
  '/internal_pin_style.mjs?v=91010','/internal_classic_note.mjs?v=91010',
  '/internal_api_response.mjs?v=91010','/internal_assignment.mjs?v=91010',
  '/internal_management.mjs?v=91010','/internal_management.mjs?v=90006',
- '/internal_offline.js?v=91010','/internal_push_client.js?v=91010',
+ '/internal_offline.js?v=91010','/internal_push_client.js?v=10200',
  '/internal_notifications.js?v=91010','/company_bridge.js?v=91010',
  '/internal_offline_verify.mjs','/internal_offline_grant_store.mjs',
  '/sitecam-pdf.mjs?v=6231','/sitecam-pdf-worker.mjs?v=6231','/internal_camera.js?v=8200'
  ];
  const allowed=new Set(ASSETS);
- const marker='/__sitecam_internal_shell_ready_v102__';
+ const marker='/__sitecam_internal_shell_ready_v102_stage2__';
  let preparing=null;
  async function prepare(){
   if(preparing)return preparing;
@@ -43,8 +43,8 @@
   const port=event.ports[0];
   event.waitUntil((async()=>{try{
    if(event.data.type==='SITECAM_PREPARE_SHELL')await prepare();
-   port.postMessage({ok:await ready(),count:ASSETS.length});
-  }catch(e){port.postMessage({ok:false,error:String(e.message||e)});}})());
+   port.postMessage({ok:await ready(),version:'v102-stage2',count:ASSETS.length});
+  }catch(e){port.postMessage({ok:false,version:'v102-stage2',error:String(e.message||e)});}})());
  });
  self.addEventListener('fetch',event=>{
   const req=event.request,u=new URL(req.url);
