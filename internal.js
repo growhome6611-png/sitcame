@@ -218,16 +218,16 @@ function forgetOfflineUser(uid){
  try{grantStore?.clearUser(uid);const prefix='sitecam:offline-grant:v1:',keys=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k?.startsWith(prefix)){try{if(JSON.parse(k.slice(prefix.length))[0]===uid)keys.push(k);}catch{}}}for(const k of keys)localStorage.removeItem(k);}catch{}
 }
 $('offlineGrantPrepare').onclick=work(async()=>{
- const status=$('offlineGrantStatus'),uid=session?.uid,p=project,e=epoch,run=++grantRequest;
- const alive=()=>run===grantRequest&&e===epoch&&uid===session?.uid&&p===project;
- if(!uid||!p||session.role!=='member'||session.companyIdentity||!navigator.onLine){status.textContent='Chọn công trình bằng tài khoản thành viên và kết nối mạng.';return;}
+ const status=$('offlineGrantStatus'),uid=session?.uid,p=project,d=drawing,e=epoch,l=loadEpoch,run=++grantRequest;
+ const alive=()=>run===grantRequest&&e===epoch&&uid===session?.uid&&p===project&&d===drawing&&l===loadEpoch;
+ if(!uid||!p||!d||!pdf||session.role!=='member'||session.companyIdentity||!navigator.onLine){status.textContent='Chọn công trình bằng tài khoản thành viên và kết nối mạng.';return;}
  status.textContent='Đang xác nhận quyền với máy chủ…';
  try{
   const store=await offlineGrantStore();
   if(!alive())return;
-  const grant=await api('offlineGrant',{projectId:p});
+  const grant=await api('offlineGrant',{projectId:p,drawingId:d});
   if(!alive())return;
-  const verified=await store.save(grant,uid,p);
+  const verified=await store.save(grant,uid,p,d);
   if(!alive()){store.remove(uid,p);return;}
   status.textContent='Đã lưu giấy phép đến '+new Date(verified.exp).toLocaleString('vi-VN')+'. Chưa hỗ trợ khởi động lại offline.';
  }catch(err){if(alive())status.textContent='Chưa cấp được giấy phép: '+(err.message||err);}
