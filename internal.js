@@ -13,6 +13,8 @@ import {thumbnail} from './company_bridge.js?v=91010';
 const $=id=>document.getElementById(id),say=t=>$('notice').textContent=t,uid=()=>crypto.randomUUID();
 const verifiedPages=new Set();
 // Confirmed page snapshots, session only. Never store photo bodies or pending edits.
+let durablePinCache;
+async function pinCache(){if(!durablePinCache){const m=await import('/internal_offline_pin_cache.mjs');durablePinCache??=m.createPinCache();}return durablePinCache;}
 const offlinePinPages=new Map();let offlinePinRun=0,offlinePinBytes=0;
 function clearOfflinePinPages(){offlinePinRun++;offlinePinPages.clear();offlinePinBytes=0;}
 function keepOfflinePinPage(key,rows){
@@ -28,7 +30,7 @@ async function prepareOfflinePins(){
   const alive=()=>run===offlinePinRun&&e===epoch&&l===loadEpoch&&p===project&&d===drawing&&doc===pdf&&u===session?.uid;
   await api('projectAccess',{projectId:p});if(!alive())return;lastAccess={uid:u,p,at:Date.now()};
   const pages=[page,...Array.from({length:Math.min(doc.numPages,30)},(_,i)=>i+1).filter(n=>n!==page)].slice(0,30);
-  let done=0,skipped=0;
+  let done=0,skipped=0,durable=0;
   for(const n of pages){
     if(!alive()||!navigator.onLine||!offlineAllowed(p))return;
     status.textContent='Đang chuẩn bị ghim '+(done+skipped+1)+'/'+pages.length+' trang…';
@@ -39,9 +41,12 @@ async function prepareOfflinePins(){
     if(snap.metadata.fromCache||snap.metadata.hasPendingWrites||snap.size>200){skipped++;continue;}
     const rows=snap.docs.map(x=>x.data()).sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt))||String(a.id).localeCompare(String(b.id)));
     if(offlinePinPages.get(snapshotKey)!==previous&&offlinePinPages.has(snapshotKey)){done++;continue;}
-    if(keepOfflinePinPage(snapshotKey,rows))done++;else skipped++;
+    if(keepOfflinePinPage(snapshotKey,rows)){
+      done++;const record=offlinePinPages.get(snapshotKey);
+      try{const cache=await pinCache();if(!alive()||!offlineAllowed(p))return;if(await bootDeadline(cache.save({uid:u,projectId:p,drawingId:d,page:n,rows,at:record.at}),'Kho ghim phản hồi quá lâu.',5000))durable++;}catch(err){console.warn('SiteCam pin cache:',err.message);}
+    }else skipped++;
   }
-  if(alive()){const retained=pages.filter(n=>offlinePinPages.has(JSON.stringify([p,d,n]))).length;status.textContent=retained+'/'+doc.numPages+' trang ghim đang lưu tạm trong phiên · '+skipped+' trang bỏ qua; không gồm ảnh gốc.';}
+  if(alive()){const retained=pages.filter(n=>offlinePinPages.has(JSON.stringify([p,d,n]))).length;status.textContent=retained+'/'+doc.numPages+' trang trong phiên · '+durable+' lượt ghi IndexedDB thành công (có thể loại trang cũ khi đầy) · '+skipped+' trang bỏ qua; không gồm ảnh gốc.';}
 }
 
 let saveAttempt=null,autoPhotoDraft=null;
@@ -202,10 +207,12 @@ async function offlineGrantStore(){
 }
 function forgetOfflineGrant(uid,p){
  grantRequest++;
+ if(uid&&p)void pinCache().then(c=>c.removeUser(uid,p)).catch(()=>{});
  if(uid&&p)try{grantStore?.remove(uid,p);localStorage.removeItem('sitecam:offline-grant:v1:'+JSON.stringify([uid,p]));}catch{}
 }
 function forgetOfflineUser(uid){
  grantRequest++;
+ if(uid)void pinCache().then(c=>c.removeUser(uid)).catch(()=>{});
  if(!uid)return;
  try{grantStore?.clearUser(uid);const prefix='sitecam:offline-grant:v1:',keys=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k?.startsWith(prefix)){try{if(JSON.parse(k.slice(prefix.length))[0]===uid)keys.push(k);}catch{}}}for(const k of keys)localStorage.removeItem(k);}catch{}
 }
