@@ -104,7 +104,9 @@ if(b.op==='offlineGrant'){
  if(b.drawingId!==undefined){const dr=pr.collection('drawings').doc(c.id(b.drawingId));const snap=await dr.get(),row=snap.data();if(!snap.exists||row.active!==true||row.archived===true)c.fail('not_found',404);drawing={id:dr.id,name:row.name,size:row.size};}
  const current=await access();
  if(current.projectRole!==a.projectRole||(current.proj.generation||0)!==(a.proj.generation||0))c.fail('stale_project_role',409);
- const grant=issueOfflineGrant({uid,projectId:pr.id,role:current.projectRole,generation:current.proj.generation||0,privateKey:key,now:Date.now(),drawing});
+ // Backdate the signed validity window by two minutes for slow device clocks.
+ // Keep the signed eight-hour interval; never extend the server expiry.
+ const grant=issueOfflineGrant({uid,projectId:pr.id,role:current.projectRole,generation:current.proj.generation||0,privateKey:key,now:Date.now()-120000,drawing});
  return reply(200,grant);
 }
 const a=await access();
