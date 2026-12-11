@@ -141,7 +141,7 @@ function offlineAllowed(p){if(coldOfflineGrant)return !coldOfflineExpired&&!!ses
 function cacheDb(){return pdfCache||(pdfCache=new Promise((resolve,reject)=>{const req=indexedDB.open('sitecam_internal_pdf_v801',1);req.onupgradeneeded=()=>req.result.createObjectStore('pdf');req.onsuccess=()=>{const d=req.result;d.onversionchange=()=>{d.close();pdfCache=null;};resolve(d)};req.onerror=()=>reject(req.error);req.onblocked=()=>reject(Error('Kho PDF đang bị khóa.'));}).catch(e=>{pdfCache=null;throw e;}));}
 // Read one PDF at a time; do not enumerate other users or projects.
 let offlineScanRun=0,offlineMutation=false;
-function resetOfflineLibrary(){readinessRun++;$('offlineReadinessStatus').textContent='';stopOfflinePhotos('Ảnh chuẩn bị được lưu trên thiết bị trong giới hạn dung lượng và thời hạn.');offlineScanRun++;$('offlineLibraryRows').replaceChildren();$('offlineLibraryStatus').textContent='Chọn công trình và kiểm tra bộ nhớ.';$('offlineLibrary').open=false;}
+function resetOfflineLibrary(){$('offlineAutoStatus').textContent='Chuẩn bị bản vẽ đang mở khi có mạng.';readinessRun++;$('offlineReadinessStatus').textContent='';stopOfflinePhotos('Ảnh chuẩn bị được lưu trên thiết bị trong giới hạn dung lượng và thời hạn.');offlineScanRun++;$('offlineLibraryRows').replaceChildren();$('offlineLibraryStatus').textContent='Chọn công trình và kiểm tra bộ nhớ.';$('offlineLibrary').open=false;}
 async function scanOfflineLibrary(){
   if(offlineMutation)return;
   const run=++offlineScanRun,p=needProject(),user=session?.uid,e=epoch,items=[...catalog],root=$('offlineLibraryRows'),status=$('offlineLibraryStatus');
@@ -208,8 +208,32 @@ async function checkOfflineReadiness(){
   const remaining=grant?Math.max(0,Math.floor((grant.exp-Date.now())/60000)):0;
   const restartReady=shellReady&&!!grant&&grant.drawing?.size===r?.size&&pdfState==='Đã lưu đủ số byte'&&!!current;
   status.textContent=['PDF: '+pdfState,'Chương trình: '+(shellReady?'Đã lưu đủ':'Chưa xác nhận'),'Giấy phép mở lại: '+(grant?'Còn '+remaining+' phút':'Chưa có giấy phép xác minh được'),'Ghim lưu trên thiết bị: '+(pinError?'Chưa kiểm tra hết · ':'')+diskPages+' trang trong phạm vi kiểm tra (tối đa 30 trang đầu và trang hiện tại)','Trang hiện tại: '+(current?'Có ghim đã xác nhận':'Chưa có ghim lưu bền vững'),'Ảnh trang này: '+(current?ready+'/'+targets.length+' ghim có đủ ảnh'+(photoError?' · Kiểm tra chưa hoàn tất':''):'Chưa xác định'),'Hàng chờ công trình: '+(queueReady?pendingRows.filter(x=>x.projectId===p).length+' cập nhật':'Chưa kiểm tra được'),restartReady?'Đủ điều kiện lưu trữ và giấy phép để thử mở lại ngoại tuyến. Vẫn cần kiểm tra trên thiết bị.':'Chưa đủ điều kiện mở lại ngoại tuyến.'].join('\n');
+  return {restartReady,diskPages,ready,targets:targets.length};
 }
 $('offlineReadiness').onclick=work(checkOfflineReadiness);
+let offlineAutoBusy=false;
+async function prepareOfflineCurrent(){
+ if(offlineAutoBusy||offlineMutation||shellBusy||$('offlinePreparePhotos').disabled||$('offlinePreparePins').disabled||$('offlineGrantPrepare').disabled)return;
+ const status=$('offlineAutoStatus'),advanced=$('offlineAdvanced'),button=$('offlineAutoPrepare');
+ const u=session?.uid,p=project,d=drawing,n=page,e=epoch,l=loadEpoch,doc=pdf,r=catalog.find(x=>x.id===d);
+ if(!u||!r||!doc||session.role!=='member'||session.companyIdentity||coldOfflineGrant||!navigator.onLine){status.textContent='Mở bản vẽ bằng mã thành viên khi có mạng.';return;}
+ const alive=()=>navigator.onLine&&u===session?.uid&&p===project&&d===drawing&&n===page&&e===epoch&&l===loadEpoch&&doc===pdf;
+ const check=()=>{if(!alive())throw Error('Đã đổi trang, bản vẽ hoặc mất mạng. Hãy chuẩn bị lại.');};
+ offlineAutoBusy=true;button.disabled=true;advanced.inert=true;
+ try{
+  status.textContent='1/6 · Cấp quyền ngoại tuyến…';if(!await prepareOfflineGrant())throw Error($('offlineGrantStatus').textContent);check();
+  status.textContent='2/6 · Kiểm tra chương trình…';if(!await checkShell(false)&&!await checkShell(true))throw Error($('offlineShellStatus').textContent);check();
+  status.textContent='3/6 · Lưu PDF…';await getPdf(r,p,alive,true);check();
+  status.textContent='4/6 · Lưu ghim…';await prepareOfflinePins();check();
+  status.textContent='5/6 · Lưu ảnh trang hiện tại…';await prepareOfflinePhotos();check();
+  status.textContent='6/6 · Kiểm tra dữ liệu đã lưu…';const result=await checkOfflineReadiness();check();
+  if(!result?.restartReady)throw Error('Chưa đủ điều kiện mở lại ngoại tuyến. Xem kiểm tra chi tiết.');
+  status.textContent='Sẵn sàng thử mở lại ngoại tuyến · '+result.diskPages+'/'+doc.numPages+' trang ghim · '+result.ready+'/'+result.targets+' ghim có đủ ảnh trang này'+(result.diskPages!==doc.numPages||result.ready!==result.targets?' · Một phần dữ liệu chưa lưu.':'')+'.';
+  advanced.open=false;
+ }catch(err){if(u===session?.uid&&p===project&&d===drawing){status.textContent='Chưa hoàn tất: '+(labels[err.message]||err.message);advanced.open=true;}}
+ finally{offlineAutoBusy=false;button.disabled=false;advanced.inert=false;}
+}
+$('offlineAutoPrepare').onclick=work(prepareOfflineCurrent);
 let grantPublicKey=null,grantStore=null,grantRequest=0,coldOfflineGrant=null,coldOfflineTimer=0,coldOfflineExpired=false;
 const offlineConfigKey='sitecam:offline-firebase-public-config:v1';
 function rememberPublicFirebaseConfig(config){try{const clean={};for(const k of ['apiKey','authDomain','projectId','appId','storageBucket','messagingSenderId','measurementId','databaseURL'])if(typeof config?.[k]==='string'&&config[k].length<=500)clean[k]=config[k];if(clean.apiKey&&clean.projectId&&clean.appId)localStorage.setItem(offlineConfigKey,JSON.stringify(clean));}catch{}}
@@ -233,7 +257,7 @@ function forgetOfflineUser(uid){
  if(!uid)return;
  try{grantStore?.clearUser(uid);const prefix='sitecam:offline-grant:v1:',keys=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k?.startsWith(prefix)){try{if(JSON.parse(k.slice(prefix.length))[0]===uid)keys.push(k);}catch{}}}for(const k of keys)localStorage.removeItem(k);}catch{}
 }
-$('offlineGrantPrepare').onclick=work(async()=>{
+async function prepareOfflineGrant(){
  const status=$('offlineGrantStatus'),uid=session?.uid,p=project,d=drawing,e=epoch,l=loadEpoch,run=++grantRequest;
  const alive=()=>run===grantRequest&&e===epoch&&uid===session?.uid&&p===project&&d===drawing&&l===loadEpoch;
  if(!uid||!p||!d||!pdf||session.role!=='member'||session.companyIdentity||!navigator.onLine){status.textContent='Chọn công trình bằng tài khoản thành viên và kết nối mạng.';return;}
@@ -248,8 +272,10 @@ $('offlineGrantPrepare').onclick=work(async()=>{
   const remembered=await rememberOfflineSelection(grant,uid,p,d);
   if(!alive()){clearOfflineSelection(uid,p);store.remove(uid,p);return;}
   status.textContent='Đã lưu giấy phép đến '+new Date(verified.exp).toLocaleString('vi-VN')+(remembered?'. Đã ghi nhớ bản vẽ để khôi phục; đang thử nghiệm.':'. Chưa cấu hình khóa tin cậy để mở lại offline.');
- }catch(err){if(alive())status.textContent='Chưa cấp được giấy phép: '+(err.message||err);}
-});
+  return remembered;
+ }catch(err){if(alive())status.textContent='Chưa cấp được giấy phép: '+(err.message==='offline_grant_invalid'?'Giấy phép không hợp lệ. Kiểm tra ngày giờ tự động trên thiết bị và thử lại.':(err.message||err));return false;}
+}
+$('offlineGrantPrepare').onclick=work(prepareOfflineGrant);
 let shellBusy=false;
 async function checkShell(prepare){
  if(shellBusy)return;
@@ -259,7 +285,7 @@ async function checkShell(prepare){
  status.textContent=prepare?'Đang lưu bộ chương trình…':'Đang kiểm tra bộ chương trình…';
  try{
   const r=await Push.shellStatus(prepare);
-  status.textContent=r.ok?'Đã lưu đủ '+r.count+' tài nguyên trong danh sách. Cần thêm giấy phép hợp lệ và dữ liệu bản vẽ đã lưu.':(r.error||'Bộ chương trình chưa đầy đủ. Hãy chuẩn bị khi có mạng.');
+  status.textContent=r.ok?'Đã lưu đủ '+r.count+' tài nguyên chương trình.':(r.error||'Bộ chương trình chưa đầy đủ. Hãy chuẩn bị khi có mạng.');return !!r.ok;
  }catch(err){status.textContent='Chưa xác nhận được bộ chương trình: '+(err.message||err);}
  finally{shellBusy=false;a.disabled=b.disabled=false;}
 }
