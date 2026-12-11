@@ -196,12 +196,18 @@ async function checkOfflineReadiness(){
   const r=catalog.find(x=>x.id===d);let pdfState='Chưa xác định';
   if(r)try{const bytes=await bootDeadline(cacheGet(u+':'+p+':'+r.id+':'+r.size),'Kho PDF phản hồi quá lâu.',3500);pdfState=bytes instanceof Uint8Array&&bytes.length===r.size?'Đã lưu đủ số byte':'Chưa lưu đủ';}catch(_){}
   if(!alive()||!offlineAllowed(p))return;
-  const pages=[...offlinePinPages.entries()].filter(([k])=>{const [pr,dr]=JSON.parse(k);return pr===p&&dr===d;});
-  const current=offlinePinPages.get(JSON.stringify([p,d,n]));
-  const targets=(current?.rows||[]).filter(x=>!x.deleted&&(x.hasBefore||x.hasAfter));
-  const ready=targets.filter(x=>{const v=localMedia.get(localMediaKey(x,p,d));return v&&(!x.hasBefore||!!v.before)&&(!x.hasAfter||!!v.after);}).length;
-  const remaining=Math.max(0,Math.floor((8*60*60*1000-(Date.now()-lastAccess.at))/60000));
-  status.textContent=['PDF: '+pdfState,'Ghim lưu tạm: '+pages.length+'/'+doc.numPages+' trang','Trang hiện tại: '+(current?'Có bản ghim đã xác nhận':'Chưa có bản ghim lưu tạm'),'Ảnh trang này: '+(current?ready+'/'+targets.length+' ghim có đủ ảnh':'Chưa xác định'),'Hàng chờ công trình: '+(queueReady?pendingRows.filter(x=>x.projectId===p).length+' cập nhật':'Chưa kiểm tra được'),'Phiên ngoại tuyến còn khoảng '+remaining+' phút.','Không đóng hoặc tải lại ứng dụng khi mất mạng.'].join('\n');
+  let diskPages=0,current=null,ready=0,pinError=false,photoError=false,shellReady=false,grant=null;
+  try{const c=await pinCache();const limit=Math.min(doc.numPages,30);const numbers=[n,...Array.from({length:limit},(_,i)=>i+1).filter(i=>i!==n)];for(const i of numbers){if(!alive()||!offlineAllowed(p))return;const rows=await bootDeadline(c.load({uid:u,projectId:p,drawingId:d,page:i}),'Kho ghim phản hồi quá lâu.',2500);if(rows){diskPages++;if(i===n)current=rows;}}}catch{pinError=true;}
+  if(!alive()||!offlineAllowed(p))return;
+  const targets=(current||[]).filter(x=>!x.deleted&&(x.hasBefore||x.hasAfter));
+  try{if(current){const c=await photoCache();for(const x of targets.slice(0,24)){if(!alive()||!offlineAllowed(p))return;const v=await bootDeadline(c.load({uid:u,projectId:p,drawingId:d,pinId:x.id,version:x.version}),'Kho ảnh phản hồi quá lâu.',2500);if(v&&(!x.hasBefore||!!v.before)&&(!x.hasAfter||!!v.after))ready++;}}}catch{photoError=true;}
+  if(!alive()||!offlineAllowed(p))return;
+  try{shellReady=!!(await bootDeadline(Push.shellStatus(false),'Kiểm tra chương trình quá lâu.',5000)).ok;}catch{}
+  try{const {RESUME_KEY}=await import('/internal_offline_resume.mjs');const scope=JSON.parse(localStorage.getItem(RESUME_KEY));if(scope?.uid===u&&scope.projectId===p&&scope.drawingId===d){const {OFFLINE_TRUSTED_KEY}=await import('/internal_offline_trust.mjs');const {createOfflineGrantStore}=await import('/internal_offline_grant_store.mjs');if(OFFLINE_TRUSTED_KEY)grant=await createOfflineGrantStore({storage:localStorage,publicKey:OFFLINE_TRUSTED_KEY}).load(u,p,d);}}catch{}
+  if(!alive()||!offlineAllowed(p))return;
+  const remaining=grant?Math.max(0,Math.floor((grant.exp-Date.now())/60000)):0;
+  const restartReady=shellReady&&!!grant&&grant.drawing?.size===r?.size&&pdfState==='Đã lưu đủ số byte'&&!!current;
+  status.textContent=['PDF: '+pdfState,'Chương trình: '+(shellReady?'Đã lưu đủ':'Chưa xác nhận'),'Giấy phép mở lại: '+(grant?'Còn '+remaining+' phút':'Chưa có giấy phép xác minh được'),'Ghim lưu trên thiết bị: '+(pinError?'Chưa kiểm tra hết · ':'')+diskPages+' trang trong phạm vi kiểm tra (tối đa 30 trang đầu và trang hiện tại)','Trang hiện tại: '+(current?'Có ghim đã xác nhận':'Chưa có ghim lưu bền vững'),'Ảnh trang này: '+(current?ready+'/'+targets.length+' ghim có đủ ảnh'+(photoError?' · Kiểm tra chưa hoàn tất':''):'Chưa xác định'),'Hàng chờ công trình: '+(queueReady?pendingRows.filter(x=>x.projectId===p).length+' cập nhật':'Chưa kiểm tra được'),restartReady?'Đủ điều kiện lưu trữ và giấy phép để thử mở lại ngoại tuyến. Vẫn cần kiểm tra trên thiết bị.':'Chưa đủ điều kiện mở lại ngoại tuyến.'].join('\n');
 }
 $('offlineReadiness').onclick=work(checkOfflineReadiness);
 let grantPublicKey=null,grantStore=null,grantRequest=0,coldOfflineGrant=null,coldOfflineTimer=0,coldOfflineExpired=false;
@@ -253,7 +259,7 @@ async function checkShell(prepare){
  status.textContent=prepare?'Đang lưu bộ chương trình…':'Đang kiểm tra bộ chương trình…';
  try{
   const r=await Push.shellStatus(prepare);
-  status.textContent=r.ok?'Đã lưu đủ '+r.count+' tài nguyên trong danh sách. Chưa hỗ trợ mở lại hoàn toàn offline.':(r.error||'Bộ chương trình chưa đầy đủ. Hãy chuẩn bị khi có mạng.');
+  status.textContent=r.ok?'Đã lưu đủ '+r.count+' tài nguyên trong danh sách. Cần thêm giấy phép hợp lệ và dữ liệu bản vẽ đã lưu.':(r.error||'Bộ chương trình chưa đầy đủ. Hãy chuẩn bị khi có mạng.');
  }catch(err){status.textContent='Chưa xác nhận được bộ chương trình: '+(err.message||err);}
  finally{shellBusy=false;a.disabled=b.disabled=false;}
 }
