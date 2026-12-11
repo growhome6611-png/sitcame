@@ -28,6 +28,12 @@ export function createOfflineGrantStore({storage,publicKey,clock=()=>Date.now(),
         return result;
       }catch(_){if(storage.getItem(k)===raw)storage.removeItem(k);return null;}
     },
+    async listDrawings(uid,projectId){
+      key(uid,projectId);const run=revision,ids=[];
+      for(let i=0;i<storage.length;i++){const k=storage.key(i);if(!k?.startsWith(prefix))continue;try{const a=JSON.parse(k.slice(prefix.length));if(Array.isArray(a)&&a.length===3&&a[0]===uid&&a[1]===projectId&&typeof a[2]==='string'&&a[2]&&a[2].length<=150)ids.push(a[2]);}catch{}}
+      const rows=[];for(const id of ids){if(run!==revision)return [];const g=await this.load(uid,projectId,id);if(g?.drawing)rows.push(g);}
+      return run===revision?rows:[];
+    },
     remove(uid,projectId){revision++;key(uid,projectId);const keys=[];for(let i=0;i<storage.length;i++){const k=storage.key(i);if(!k?.startsWith(prefix))continue;try{const a=JSON.parse(k.slice(prefix.length));if(Array.isArray(a)&&a[0]===uid&&a[1]===projectId)keys.push(k);}catch{}}for(const k of keys)storage.removeItem(k);},
     clearUser(uid){
       revision++;
