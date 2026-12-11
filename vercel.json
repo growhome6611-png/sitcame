@@ -512,6 +512,19 @@
           "value": "no-store"
         }
       ]
+    },
+    {
+      "source": "/sitecam-firebase/:path*",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/javascript; charset=utf-8"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600"
+        }
+      ]
     }
   ],
   "crons": [
@@ -524,5 +537,7 @@
     "api/reminder-daily.js": {
       "maxDuration": 60
     }
-  }
+  },
+  "buildCommand": "node scripts/prepare-offline-firebase.mjs && node scripts/prepare-offline-key.mjs && node -e \"require('fs').copyFileSync(require.resolve('jsqr'),'sitecam-qr-decoder.js')\"",
+  "outputDirectory": "."
 }
