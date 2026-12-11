@@ -93,6 +93,16 @@ if(b.op==='reminderSave'){requireAdmin();return reply(200,await reminders.saveSe
 if(b.op==='reminderPreview'){requireAdmin();await access();const result=await reminders.preview(db,cfg,pr.id,require('../internal_management.cjs').dayVN(now),now);return reply(200,{...result,scheduler:require('../internal_reminder_schedule.cjs').status(pr.id),projectId:pr.id});}
 if(b.op==='directorySave'){requireAdmin();const result=await txn(async(t,{proj})=>{const patch=assignment.directoryUpdate(proj,b,actor,at);t.set(pr,patch,{merge:true});return assignment.directoryOf({...proj,...patch});});return reply(200,result);}
 if(b.op==='projectAccess'){const a=await access();return reply(200,{name:a.name,project:a.proj,projectRole:a.projectRole,title:a.title||''});}
+if(b.op==='offlineGrant'){
+ if(isAdmin||companyRecord||!anon)c.fail('role_read_only',403);
+ const a=await access();
+ const key=process.env.SITECAM_OFFLINE_SIGNING_PRIVATE_KEY;
+ if(!key)c.fail('offline_signing_not_configured',503);
+ const {issueOfflineGrant}=require('../internal_offline_grant.cjs');
+ const grant=issueOfflineGrant({uid,projectId:pr.id,role:a.projectRole,generation:a.proj.generation||0,privateKey:key,now:Date.now()});
+ await access();
+ return reply(200,grant);
+}
 const a=await access();
 if(b.op==='folderList'){requireAdmin();if(!/^[A-Za-z0-9_-]{10,150}$/.test(b.folderId||''))c.fail('invalid_folder');const list=await drive.listFolder(b.folderId);const registered=await db.collection('sitecamV8DrawingFiles').where('projectId','==',pr.id).get();const old=registered.docs.map(x=>x.data());const rows=list.files.map(f=>{const name=String(f.name||'PDF').slice(0,180),drawingId='drive_'+hash(JSON.stringify([f.id,f.version,f.md5Checksum])).slice(0,48);let status='new';try{c.drawingRecord({drawingId,name,fileId:f.id},f);}catch{status='invalid';}if(status!=='invalid'){const same=old.filter(x=>x.fileId===f.id);if(same.some(x=>x.driveVersion===f.version&&x.md5===f.md5Checksum))status='existing';else if(same.length)status='revision';}return {name,fileId:f.id,drawingId,status,version:f.version||'',md5:f.md5Checksum||''};});return reply(200,{files:rows,truncated:list.truncated});}
 if(b.op==='migrationDrawing'){
