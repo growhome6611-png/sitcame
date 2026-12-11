@@ -137,7 +137,7 @@ function offlineAllowed(p){const age=Date.now()-lastAccess?.at;return !!session&
 function cacheDb(){return pdfCache||(pdfCache=new Promise((resolve,reject)=>{const req=indexedDB.open('sitecam_internal_pdf_v801',1);req.onupgradeneeded=()=>req.result.createObjectStore('pdf');req.onsuccess=()=>{const d=req.result;d.onversionchange=()=>{d.close();pdfCache=null;};resolve(d)};req.onerror=()=>reject(req.error);req.onblocked=()=>reject(Error('Kho PDF đang bị khóa.'));}).catch(e=>{pdfCache=null;throw e;}));}
 // Read one PDF at a time; do not enumerate other users or projects.
 let offlineScanRun=0,offlineMutation=false;
-function resetOfflineLibrary(){readinessRun++;$('offlineReadinessStatus').textContent='';stopOfflinePhotos('Ảnh chỉ lưu tạm trong phiên đang mở.');offlineScanRun++;$('offlineLibraryRows').replaceChildren();$('offlineLibraryStatus').textContent='Chọn công trình và kiểm tra bộ nhớ.';$('offlineLibrary').open=false;}
+function resetOfflineLibrary(){readinessRun++;$('offlineReadinessStatus').textContent='';stopOfflinePhotos('Ảnh chuẩn bị được lưu trên thiết bị trong giới hạn dung lượng và thời hạn.');offlineScanRun++;$('offlineLibraryRows').replaceChildren();$('offlineLibraryStatus').textContent='Chọn công trình và kiểm tra bộ nhớ.';$('offlineLibrary').open=false;}
 async function scanOfflineLibrary(){
   if(offlineMutation)return;
   const run=++offlineScanRun,p=needProject(),user=session?.uid,e=epoch,items=[...catalog],root=$('offlineLibraryRows'),status=$('offlineLibraryStatus');
