@@ -6,7 +6,7 @@ function decode(s,max){
   const raw=atob(s.replace(/-/g,'+').replace(/_/g,'/'));
   return Uint8Array.from(raw,c=>c.charCodeAt(0));
 }
-export async function verifyOfflineGrant(grant,{publicKey,uid,projectId,now=Date.now(),cryptoProvider=globalThis.crypto}={}){
+export async function verifyOfflineGrant(grant,{publicKey,uid,projectId,drawingId=null,now=Date.now(),cryptoProvider=globalThis.crypto}={}){
   if(!publicKey||!cryptoProvider?.subtle||typeof uid!=='string'||!uid||typeof projectId!=='string'||!projectId||!Number.isSafeInteger(now))throw Error('offline_grant_invalid');
   const bytes=decode(grant?.payload,4096),sig=decode(grant?.signature,128);
   if(sig.length!==64)throw Error('offline_grant_invalid');
@@ -14,5 +14,8 @@ export async function verifyOfflineGrant(grant,{publicKey,uid,projectId,now=Date
   if(!await cryptoProvider.subtle.verify({name:'ECDSA',hash:'SHA-256'},key,sig,new TextEncoder().encode(grant.payload)))throw Error('offline_grant_signature');
   let p;try{p=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));}catch{throw Error('offline_grant_invalid');}
   if(!p||p.v!==1||p.aud!=='sitecam-offline'||p.uid!==uid||p.projectId!==projectId||!roles.has(p.role)||!Number.isSafeInteger(p.generation)||p.generation<0||!Number.isSafeInteger(p.iat)||!Number.isSafeInteger(p.exp)||p.iat<0||p.exp-p.iat!==TTL||now<p.iat||now>=p.exp)throw Error('offline_grant_invalid');
-  return Object.freeze({uid:p.uid,projectId:p.projectId,role:p.role,generation:p.generation,iat:p.iat,exp:p.exp});
+  const d=p.drawing;
+  if(d!==undefined&&(!d||typeof d.id!=='string'||!d.id||d.id.length>150||typeof d.name!=='string'||!d.name||d.name.length>180||!Number.isSafeInteger(d.size)||d.size<5||d.size>24*1024*1024))throw Error('offline_drawing_invalid');
+  if(drawingId!==null&&d?.id!==drawingId)throw Error('offline_drawing_invalid');
+  return Object.freeze({uid:p.uid,projectId:p.projectId,role:p.role,generation:p.generation,iat:p.iat,exp:p.exp,...(d?{drawing:Object.freeze({id:d.id,name:d.name,size:d.size})}:{})});
 }
