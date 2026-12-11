@@ -240,9 +240,10 @@ async function prepareProjectPdfs(){
  const status=$('offlineBatchStatus'),stop=$('offlineBatchStop'),advanced=$('offlineAdvanced'),button=$('offlineBatchPrepare');
  if(offlineAutoBusy||offlineMutation||grantBusy||autoGrantBusy||shellBusy)return;
  const u=session?.uid,p=project,e=epoch,items=[...catalog];
- if(!u||!p||!items.length||session.role!=='member'||session.companyIdentity||coldOfflineGrant||!navigator.onLine){status.textContent='Chọn công trình bằng mã thành viên khi có mạng.';return;}
+ if(!u||!p||!items.length||!pdf||!drawing||session.role!=='member'||session.companyIdentity||coldOfflineGrant||!navigator.onLine){status.textContent='Mở một bản vẽ của công trình bằng mã thành viên khi có mạng.';return;}
+ const initialDrawing=drawing,initialDoc=pdf,initialLoad=loadEpoch;
  const scope=()=>epoch===e&&session?.uid===u&&project===p;
- const alive=()=>scope()&&navigator.onLine&&!offlineBatchCancel;
+ const alive=()=>scope()&&navigator.onLine&&!offlineBatchCancel&&drawing===initialDrawing&&pdf===initialDoc&&loadEpoch===initialLoad;
  const results={ready:0,failed:0,bytes:0,grants:0};const prepared=[];const selectedId=drawing,selectedDoc=pdf;items.sort((a,b)=>Number(b.id===selectedId)-Number(a.id===selectedId));
  offlineMutation=true;offlineBatchCancel=false;stop.hidden=false;button.disabled=true;$('offlineAutoPrepare').disabled=true;advanced.inert=true;
  try{
@@ -394,7 +395,7 @@ async function switchColdDrawing(id){
   clearTimeout(coldOfflineTimer);clearPdf();clearOfflinePinPages();verifiedPages.clear();
   coldOfflineGrant=confirmed;coldOfflineExpired=false;drawing=id;lastAccess={uid:u,p,at:confirmed.iat};pdf=nextDoc;loading=nextLoading;nextDoc=null;nextLoading=null;page=1;zoom=1;select.value=id;roleUI();
   coldOfflineTimer=setTimeout(()=>{if(e===epoch&&coldOfflineGrant===confirmed)expireColdOffline();},Math.max(0,confirmed.exp-Date.now()));
-  await showPage(1);say('Đã mở bản vẽ lưu trên thiết bị. Chỉ sửa trang có ghim đã xác nhận.');
+  await showPage(1);if(e===epoch&&session?.uid===u&&project===p&&drawing===id&&coldOfflineGrant===confirmed&&offlineAllowed(p)){try{const {RESUME_KEY}=await import('/internal_offline_resume.mjs');if(e===epoch&&session?.uid===u&&project===p&&drawing===id&&coldOfflineGrant===confirmed&&offlineAllowed(p))localStorage.setItem(RESUME_KEY,JSON.stringify({uid:u,projectId:p,drawingId:id}));}catch{}say('Đã mở bản vẽ lưu trên thiết bị. Chỉ sửa trang có ghim đã xác nhận.');}
  }catch(err){if(e===epoch&&p===project){select.value=drawing;say(err.message);}}
  finally{if(nextLoading)await nextLoading.destroy().catch(()=>{});coldSwitchBusy=false;select.disabled=false;}
 }
