@@ -1,9 +1,9 @@
 /* Public, versioned application assets only. Never cache API or project data. */
 (() => {
- const CACHE='sitecam-internal-shell-v102-stage2';
+ const CACHE='sitecam-internal-shell-v102-stage3';
  const ASSETS=[
  '/internal.html','/company_portal.css?v=7230','/internal_mobile.css?v=10000',
- '/internal.webmanifest','/icons/sitecam-192.png','/internal.js?v=10200',
+ '/internal.webmanifest','/icons/sitecam-192.png','/internal.js?v=10201',
  '/internal_reliability.mjs?v=10000','/internal_perf.mjs?v=10100',
  '/internal_pin_style.mjs?v=91010','/internal_classic_note.mjs?v=91010',
  '/internal_api_response.mjs?v=91010','/internal_assignment.mjs?v=91010',
@@ -14,7 +14,7 @@
  '/sitecam-pdf.mjs?v=6231','/sitecam-pdf-worker.mjs?v=6231','/internal_camera.js?v=8200'
  ];
  const allowed=new Set(ASSETS);
- const marker='/__sitecam_internal_shell_ready_v102_stage2__';
+ const marker='/__sitecam_internal_shell_ready_v102_stage3__';
  let preparing=null;
  async function prepare(){
   if(preparing)return preparing;
