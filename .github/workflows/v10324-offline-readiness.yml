@@ -1,0 +1,47 @@
+name: V10.3.24 offline readiness
+on:
+  push:
+    branches: ['feature/v10.3.24-offline-readiness']
+  pull_request:
+    branches: [main]
+    paths:
+      - 'internal*'
+      - 'test_v10324*'
+      - 'tests/v10324*'
+      - 'package.json'
+      - '.github/workflows/v10324-offline-readiness.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: offline-readiness-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  readiness-and-grants:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Readiness and read-only signed permission checks
+        run: |
+          node --input-type=module --check < internal.js
+          node --check internal_offline_readiness.mjs
+          npm run test:readiness
+          node --test tests/v10322-shell.test.mjs
+  browser-offline-preparation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install browser tooling
+        run: |
+          python -m pip install playwright==1.62.0
+          python -m playwright install --with-deps chromium
+      - name: Explicit preparation, local checks and preserved manual sync
+        run: python test_v10324_offline_ui.py
