@@ -212,7 +212,7 @@ async function checkOfflineReadiness(){
 }
 $('offlineReadiness').onclick=work(checkOfflineReadiness);
 let offlineAutoBusy=false;
-async function prepareOfflineCurrent(){
+async function prepareOfflineCurrent(automatic=false){
  if(offlineAutoBusy||grantBusy||autoGrantBusy||offlineMutation||shellBusy||$('offlinePreparePhotos').disabled||$('offlinePreparePins').disabled||$('offlineGrantPrepare').disabled)return;
  const status=$('offlineAutoStatus'),advanced=$('offlineAdvanced'),button=$('offlineAutoPrepare');
  const u=session?.uid,p=project,d=drawing,n=page,e=epoch,l=loadEpoch,doc=pdf,r=catalog.find(x=>x.id===d);
@@ -229,11 +229,33 @@ async function prepareOfflineCurrent(){
   status.textContent='6/6 · Kiểm tra dữ liệu đã lưu…';const result=await checkOfflineReadiness();check();
   if(!result?.restartReady)throw Error('Chưa đủ điều kiện mở lại ngoại tuyến. Xem kiểm tra chi tiết.');
   status.textContent='Sẵn sàng thử mở lại ngoại tuyến · '+result.diskPages+'/'+doc.numPages+' trang ghim · '+result.ready+'/'+result.targets+' ghim có đủ ảnh trang này'+(result.diskPages!==doc.numPages||result.ready!==result.targets?' · Một phần dữ liệu chưa lưu.':'')+'.';
-  advanced.open=false;
- }catch(err){if(u===session?.uid&&p===project&&d===drawing){status.textContent='Chưa hoàn tất: '+(labels[err.message]||err.message);advanced.open=true;}}
+  if(!automatic)advanced.open=false;
+ }catch(err){if(u===session?.uid&&p===project&&d===drawing&&n===page&&l===loadEpoch){status.textContent='Chưa hoàn tất: '+(labels[err.message]||err.message);if(!automatic)advanced.open=true;}}
  finally{offlineAutoBusy=false;button.disabled=false;advanced.inert=false;}
 }
 $('offlineAutoPrepare').onclick=work(prepareOfflineCurrent);
+// Opt-in per device. Prepare only the visible drawing after a quiet period.
+let autoPrepareTimer=0,autoPrepareLast='',autoPrepareAt=0;
+const autoPrepareKey='sitecam:automatic-offline:v1';
+const autoPrepareEnabled=()=>{try{return localStorage.getItem(autoPrepareKey)==='1';}catch{return false;}};
+$('offlineAutomatic').checked=autoPrepareEnabled();
+$('offlineAutomatic').onchange=()=>{try{localStorage.setItem(autoPrepareKey,$('offlineAutomatic').checked?'1':'0');}catch{$('offlineAutomatic').checked=false;}scheduleAutomaticOffline();};
+function scheduleAutomaticOffline(){
+ clearTimeout(autoPrepareTimer);
+ if(!autoPrepareEnabled()||document.hidden||!navigator.onLine||coldOfflineGrant||!pdf||session?.role!=='member'||session.companyIdentity)return;
+ const u=session.uid,p=project,d=drawing,n=page,l=loadEpoch,e=epoch,doc=pdf;
+ const key=JSON.stringify([u,p,d,n]);
+ if(key===autoPrepareLast&&Date.now()-autoPrepareAt<15*60000)return;
+ autoPrepareTimer=setTimeout(async()=>{
+  if(!autoPrepareEnabled()||document.hidden||!navigator.onLine||coldOfflineGrant||e!==epoch||l!==loadEpoch||u!==session?.uid||p!==project||d!==drawing||n!==page||doc!==pdf)return;
+  if(draft||saveBusy||renderBusy||nativeStampPending||nativeTarget||!$('scCamera').hidden||offlineAutoBusy||offlineMutation||grantBusy||autoGrantBusy||shellBusy||$('offlinePreparePhotos').disabled||$('offlinePreparePins').disabled||$('offlineGrantPrepare').disabled){scheduleAutomaticOffline();return;}
+  autoPrepareLast=key;autoPrepareAt=Date.now();
+  await prepareOfflineCurrent(true);
+ },15000);
+}
+window.addEventListener('online',scheduleAutomaticOffline);
+document.addEventListener('visibilitychange',scheduleAutomaticOffline);
+
 let offlineBatchCancel=false;
 $('offlineBatchStop').onclick=()=>{offlineBatchCancel=true;$('offlineBatchStatus').textContent='Đang dừng tải PDF…';};
 async function prepareProjectPdfs(){
@@ -496,8 +518,8 @@ async function getPdf(r,p,alive,store=false,onProgress=null){const key=session.u
  say('Đang tải '+r.name+' 0%');bytes=await readPdfChunks({size:r.size,alive,fetchChunk:offset=>api('drawingChunk',{projectId:p,drawingId:r.id,offset}),progress:(done,size)=>{if(alive()){say('Đang tải '+r.name+' '+Math.round(done/size*100)+'%');onProgress?.(done,size);}}});
  if(!alive())throw Error('Đã đổi công trình.');if(!session.companyIdentity)try{await cachePut(key,bytes)}catch(err){if(store)throw err;}return bytes;}
 
-async function openPdf(){if(saveBusy)return;if(coldOfflineGrant)return switchColdDrawing($('drawings').value);const selected=$('drawings').value,r=catalog.find(x=>x.id===selected);if(!r)throw Error('Chọn bản vẽ.');clearPdf();drawing=selected;const n=loadEpoch,p=project,e=epoch;const alive=()=>e===epoch&&n===loadEpoch&&p===project&&drawing===selected;const [bytes,lib]=await Promise.all([getPdf(r,p,alive),pdfLibrary()]);if(!alive())return;lib.GlobalWorkerOptions.workerSrc='/sitecam-pdf-worker.mjs?v=6231';loading=lib.getDocument({data:bytes,isEvalSupported:false});const doc=await loading.promise;if(!alive()){doc.destroy().catch(()=>{});return}pdf=doc;page=1;zoom=1;await showPage(1);if(!alive())return;if(navigator.onLine&&!cameraModule)import('/internal_camera.js?v=8200').then(m=>cameraModule=m).catch(()=>{});try{localStorage.setItem('sitecam_v8_drawing_'+session.uid+':'+p,selected)}catch{}say('Chạm giữ vị trí để ghim · Chạm ghim để xem ảnh / ghi chú.');void refreshPreparedOfflineGrant();}
-async function showPage(n,anchor=null){if(saveBusy)return;if(!pdf||n<1||n>pdf.numPages)return;const change=n!==page||!stopPins;if(change){readinessRun++;$('offlineReadinessStatus').textContent='';stopOfflinePhotos('Đã chuyển trang; hãy chuẩn bị ảnh trang này.');cancelGesture();clearTimeout(resizeTimer);stopPins?.();stopPins=null;marks=[];renderMarks();closeEditor();}setPlacing(false);page=n;const r=++renderEpoch,doc=pdf;renderBusy=true;renderTask?.cancel();renderTask=null;let p;try{p=await doc.getPage(n)}catch(e){if(r===renderEpoch)renderBusy=false;throw e}if(r!==renderEpoch)return;const base=p.getViewport({scale:1});baseSize={width:base.width,height:base.height};layoutPaper(zoom,change?null:anchor);const size=paperSize(smoothView?3:zoom),ratio=Math.min(window.devicePixelRatio||1,2,Math.sqrt(10000000/(size.width*size.height)),4096/size.width,4096/size.height),v=p.getViewport({scale:size.width/base.width*ratio});const rasterKey=[doc,n,Math.ceil(v.width),Math.ceil(v.height)];if(!change&&lastRaster&&rasterKey.every((x,i)=>x===lastRaster[i])){renderBusy=false;return;}const cacheKey=JSON.stringify(rasterKey.slice(1)),cached=rasterHit(cacheKey);if(cached){const canvas=$('canvas');canvas.width=cached.width;canvas.height=cached.height;canvas.getContext('2d').drawImage(cached,0,0);lastRaster=rasterKey;renderBusy=false;$('page').textContent=page+'/'+pdf.numPages;if(change||!stopPins)watchPins();else renderMarks();return;}const scratch=document.createElement('canvas');scratch.width=Math.max(1,Math.ceil(v.width));scratch.height=Math.max(1,Math.ceil(v.height));const task=p.render({canvasContext:scratch.getContext('2d'),viewport:v});renderTask=task;try{await task.promise}catch(e){scratch.width=scratch.height=1;if(r!==renderEpoch||e.name==='RenderingCancelledException')return;throw e}finally{if(renderTask===task){renderTask=null;if(r===renderEpoch)renderBusy=false;}}if(r!==renderEpoch){scratch.width=scratch.height=1;return;}const canvas=$('canvas');canvas.width=scratch.width;canvas.height=scratch.height;canvas.getContext('2d').drawImage(scratch,0,0);lastRaster=rasterKey;if(!keepRaster(cacheKey,scratch))scratch.width=scratch.height=1;$('page').textContent=page+'/'+pdf.numPages;if(change||!stopPins)watchPins();else renderMarks();}
+async function openPdf(){if(saveBusy)return;if(coldOfflineGrant)return switchColdDrawing($('drawings').value);const selected=$('drawings').value,r=catalog.find(x=>x.id===selected);if(!r)throw Error('Chọn bản vẽ.');clearPdf();drawing=selected;const n=loadEpoch,p=project,e=epoch;const alive=()=>e===epoch&&n===loadEpoch&&p===project&&drawing===selected;const [bytes,lib]=await Promise.all([getPdf(r,p,alive),pdfLibrary()]);if(!alive())return;lib.GlobalWorkerOptions.workerSrc='/sitecam-pdf-worker.mjs?v=6231';loading=lib.getDocument({data:bytes,isEvalSupported:false});const doc=await loading.promise;if(!alive()){doc.destroy().catch(()=>{});return}pdf=doc;page=1;zoom=1;await showPage(1);if(!alive())return;if(navigator.onLine&&!cameraModule)import('/internal_camera.js?v=8200').then(m=>cameraModule=m).catch(()=>{});try{localStorage.setItem('sitecam_v8_drawing_'+session.uid+':'+p,selected)}catch{}say('Chạm giữ vị trí để ghim · Chạm ghim để xem ảnh / ghi chú.');void refreshPreparedOfflineGrant();scheduleAutomaticOffline();}
+async function showPage(n,anchor=null){if(saveBusy)return;if(!pdf||n<1||n>pdf.numPages)return;const change=n!==page||!stopPins;if(change){readinessRun++;$('offlineReadinessStatus').textContent='';stopOfflinePhotos('Đã chuyển trang; hãy chuẩn bị ảnh trang này.');cancelGesture();clearTimeout(resizeTimer);stopPins?.();stopPins=null;marks=[];renderMarks();closeEditor();}setPlacing(false);page=n;scheduleAutomaticOffline();const r=++renderEpoch,doc=pdf;renderBusy=true;renderTask?.cancel();renderTask=null;let p;try{p=await doc.getPage(n)}catch(e){if(r===renderEpoch)renderBusy=false;throw e}if(r!==renderEpoch)return;const base=p.getViewport({scale:1});baseSize={width:base.width,height:base.height};layoutPaper(zoom,change?null:anchor);const size=paperSize(smoothView?3:zoom),ratio=Math.min(window.devicePixelRatio||1,2,Math.sqrt(10000000/(size.width*size.height)),4096/size.width,4096/size.height),v=p.getViewport({scale:size.width/base.width*ratio});const rasterKey=[doc,n,Math.ceil(v.width),Math.ceil(v.height)];if(!change&&lastRaster&&rasterKey.every((x,i)=>x===lastRaster[i])){renderBusy=false;return;}const cacheKey=JSON.stringify(rasterKey.slice(1)),cached=rasterHit(cacheKey);if(cached){const canvas=$('canvas');canvas.width=cached.width;canvas.height=cached.height;canvas.getContext('2d').drawImage(cached,0,0);lastRaster=rasterKey;renderBusy=false;$('page').textContent=page+'/'+pdf.numPages;if(change||!stopPins)watchPins();else renderMarks();return;}const scratch=document.createElement('canvas');scratch.width=Math.max(1,Math.ceil(v.width));scratch.height=Math.max(1,Math.ceil(v.height));const task=p.render({canvasContext:scratch.getContext('2d'),viewport:v});renderTask=task;try{await task.promise}catch(e){scratch.width=scratch.height=1;if(r!==renderEpoch||e.name==='RenderingCancelledException')return;throw e}finally{if(renderTask===task){renderTask=null;if(r===renderEpoch)renderBusy=false;}}if(r!==renderEpoch){scratch.width=scratch.height=1;return;}const canvas=$('canvas');canvas.width=scratch.width;canvas.height=scratch.height;canvas.getContext('2d').drawImage(scratch,0,0);lastRaster=rasterKey;if(!keepRaster(cacheKey,scratch))scratch.width=scratch.height=1;$('page').textContent=page+'/'+pdf.numPages;if(change||!stopPins)watchPins();else renderMarks();}
 // Bounded, memory-only detail reuse. No persistent copy, no use for reports.
 const pinMedia=new Map(),localMedia=new Map();let mediaGeneration=0;
 function localMediaKey(p,projectId=project,drawingId=drawing){return JSON.stringify([session?.uid,projectId,drawingId,p.id,p.version]);}
