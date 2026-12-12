@@ -10,6 +10,17 @@ if(touch){
  const mobileStyle=document.createElement('style');mobileStyle.id='sitecam-touch-camera-layout';
  mobileStyle.textContent='html.sitecam-handheld,html.sitecam-handheld body{width:100%;max-width:none;margin:0;}html.sitecam-handheld .app{width:100%!important;max-width:none!important;margin:0!important;}html.sitecam-handheld .desktop-manager{display:none!important;}';
  document.head.append(mobileStyle);
+ const scale=()=>{const w=document.documentElement.clientWidth;const logical=Math.min(screen.width,screen.height);const baseline=logical>=280&&logical<=600?logical:390;document.documentElement.style.setProperty('--sc-touch-unit',Math.max(1,Math.min(3,w/baseline)).toFixed(3)+'px');};scale();window.addEventListener('resize',scale,{passive:true});
+ const controls=document.createElement('style');controls.textContent=`
+ html.sitecam-handheld .app>.camera-main-actions{grid-template-columns:1fr calc(84 * var(--sc-touch-unit,1px)) 1fr!important;padding:calc(8 * var(--sc-touch-unit,1px)) calc(12 * var(--sc-touch-unit,1px)) 0!important}
+ html.sitecam-handheld .app>.camera-main-actions #capture{width:calc(64 * var(--sc-touch-unit,1px))!important;height:calc(64 * var(--sc-touch-unit,1px))!important;border-width:calc(4 * var(--sc-touch-unit,1px))!important}
+ html.sitecam-handheld .app>.camera-main-actions .camera-side-icon{width:calc(48 * var(--sc-touch-unit,1px))!important;height:calc(48 * var(--sc-touch-unit,1px))!important}
+ html.sitecam-handheld .camera-side-icon svg{width:calc(28 * var(--sc-touch-unit,1px));height:calc(28 * var(--sc-touch-unit,1px))}
+ html.sitecam-handheld .camera-mode-labels{grid-template-columns:1fr calc(84 * var(--sc-touch-unit,1px)) 1fr!important;padding-bottom:calc(8 * var(--sc-touch-unit,1px))!important}
+ html.sitecam-handheld .camera-mode-labels button{font-size:calc(15 * var(--sc-touch-unit,1px))!important;min-height:calc(44 * var(--sc-touch-unit,1px));white-space:normal!important}
+ html.sitecam-handheld #stampSettingsQuick{width:calc(44 * var(--sc-touch-unit,1px));height:calc(44 * var(--sc-touch-unit,1px))}
+ html.sitecam-handheld #stampSettingsQuick svg{width:calc(24 * var(--sc-touch-unit,1px));height:calc(24 * var(--sc-touch-unit,1px))}
+ `;document.head.append(controls);
  return;
 }
 const isDesktop=()=>matchMedia('(min-width: 900px)').matches;
