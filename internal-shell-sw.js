@@ -1,8 +1,8 @@
 /* Public, versioned application assets only. Never cache API or project data. */
 (() => {
- const CACHE='sitecamInternalShell-v102-stage43';
+ const CACHE='sitecamInternalShell-v102-stage44';
  const ASSETS=[
- '/internal.html','/company_portal.css?v=7230','/internal_mobile.css?v=10315',
+ '/internal.html','/company_portal.css?v=7230','/internal_mobile.css?v=10316',
  '/sitecam-firebase/firebase-app.js','/sitecam-firebase/firebase-auth.js','/sitecam-firebase/firebase-firestore.js',
  '/internal.webmanifest','/icons/sitecam-192.png','/dong_hui_logo.png','/internal.js?v=10308','/internal_preview_cache.mjs?v=10302',
  '/internal_reliability.mjs?v=10000','/internal_perf.mjs?v=10308',
@@ -16,7 +16,7 @@
  ];
  const allowed=new Set(ASSETS);
  const navigationPath=u=>u.pathname==='/internal.html'&&(u.search===''||/^\?v=\d{5}$/.test(u.search)||/^\?p=[A-Za-z0-9_-]{1,100}&d=[A-Za-z0-9_-]{1,100}&pin=[A-Za-z0-9_-]{1,100}&page=\d{1,5}$/.test(u.search))?'/internal.html':null;
- const marker='/__sitecam_internal_shell_ready_v102_stage43__';
+ const marker='/__sitecam_internal_shell_ready_v102_stage44__';
  // Use a complete earlier release if an update has activated before its new shell is prepared.
  async function previousNavigation(){const keys=(await caches.keys()).filter(k=>/^sitecamInternalShell-v102-stage\d+$/.test(k)&&k!==CACHE).sort((a,b)=>Number(b.split('stage').pop())-Number(a.split('stage').pop()));for(const key of keys){const c=await caches.open(key),stage=key.split('stage').pop();if(await c.match('/__sitecam_internal_shell_ready_v102_stage'+stage+'__')){const hit=await c.match('/internal.html');if(hit)return hit;}}return null;}
  async function previousAsset(path){if(!/^\/internal(?:[_.-][A-Za-z0-9_-]+)*\.(?:js|mjs|css)(?:\?v=\d+)?$/.test(path))return null;const keys=(await caches.keys()).filter(k=>/^sitecamInternalShell-v102-stage\d+$/.test(k)&&k!==CACHE).sort((a,b)=>Number(b.split('stage').pop())-Number(a.split('stage').pop()));for(const key of keys){const c=await caches.open(key),stage=key.split('stage').pop();if(await c.match('/__sitecam_internal_shell_ready_v102_stage'+stage+'__')){const hit=await c.match(path);if(hit)return hit;}}return null;}
