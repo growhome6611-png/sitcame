@@ -42,12 +42,19 @@ if(['multiStatus','multiIssue','multiRevoke'].includes(b.op)){
 }
 if(['peopleList','peopleSave','peopleLink'].includes(b.op)){requireAdmin();return reply(200,await require('../internal_people.cjs').handle({b,db,projects,at,actor}));}
 if(b.op==='catalogProjects'){requireAdmin();const rows=await projects.limit(301).get();if(rows.size>300)c.fail('catalog_limit',409);return reply(200,{items:rows.docs.map(r=>{const x=r.data();return {id:r.id,name:x.name,archived:x.archived===true};})});}
-if(b.op==='join'){
+if(b.op==='join'||b.op==='multiPreflight'){
  if(!anon)c.fail('anonymous_required',403);
  // Failed attempts must commit before the code is checked. Limit per Firebase UID.
  const rate=db.collection('sitecamV8JoinRate').doc(uid);
  const permitted=await db.runTransaction(async t=>{const old=(await t.get(rate)).data()||{};const fresh=now-(old.start||0)>=600000;const count=fresh?0:old.count||0;if(count>=10)return false;t.set(rate,{start:fresh?now:old.start,count:count+1});return true;});
  if(!permitted)c.fail('join_rate',429);
+ if(b.op==='multiPreflight'){
+  if(process.env.VERCEL_ENV!=='preview'||process.env.SITECAM_MULTI_ADMIN_PILOT!=='1')c.fail('multi_pilot_disabled',403);
+  if(companyRecord)c.fail('company_device_conflict',409);
+  const code=String(b.code||'').trim().toUpperCase();
+  const result=await require('../internal_multi_enrollment.cjs').inspect({db,projects,uid,code,now});
+  return reply(200,{eligibleCount:result.eligible.length,excludedCount:result.excluded.length,deviceCount:result.deviceCount,maxDevices:3});
+ }
  const code=String(b.code||'').trim().toUpperCase();if(company.codePattern.test(code))return reply(200,await company.redeem({db,uid,code,at,now}));if(companyRecord)c.fail('company_device_conflict',409);const personal=require('../internal_personal_codes.cjs');if(personal.codePattern.test(code))return reply(200,await personal.redeem({db,projects,uid,code,at,now}));if(!/^SC-[A-F0-9]{32}$/.test(code))c.fail('invalid_code',403);const name=c.text(b.name,100,true);
  const result=await db.runTransaction(async t=>{
   if((await t.get(company.grants(db).doc(uid))).exists)c.fail('company_device_conflict',409);
