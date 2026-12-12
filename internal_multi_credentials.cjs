@@ -5,7 +5,7 @@ const scope='multi-project';
 const codePattern=/^ST-[A-F0-9]{32}$/;
 function refs(db,personId){return {person:db.collection('sitecamV8People').doc(personId),credential:db.collection('sitecamV8MultiCredentials').doc(personId),codes:db.collection('sitecamV8MultiCodes')};}
 function status(record){return {enabled:record?.enabled===true,deviceCount:Array.isArray(record?.uids)?record.uids.length:0,maxDevices:3,revision:record?.revision||0};}
-async function manage({db,b,isAdmin,actor,at,now}){
+async function manage({db,b,isAdmin,actor,at,now,liveRevocationReady=false}){
  if(isAdmin!==true)c.fail('admin_required',403);
  if(!['multiStatus','multiIssue','multiRevoke'].includes(b.op))c.fail('unknown_action');
  const id=c.id(b.personId),r=refs(db,id);
@@ -16,8 +16,9 @@ async function manage({db,b,isAdmin,actor,at,now}){
   const old=snap.data(),current=status(old);
   if(b.op==='multiStatus')return current;
   if(!Number.isSafeInteger(b.revision)||b.revision!==current.revision)c.fail('multi_stale_revision',409);
-  // Until live membership revocation is integrated, never mutate an enrolled credential.
-  if(current.deviceCount!==0||old?.activated===true)c.fail('multi_activation_pending',409);
+  // Revision invalidation is safe only when every live access path checks the credential.
+  // Keep the guard enabled by default; never accept this switch from the request body.
+  if((current.deviceCount!==0||old?.activated===true)&&liveRevocationReady!==true)c.fail('multi_activation_pending',409);
   if(b.op==='multiRevoke'){
    if(!current.enabled)c.fail('multi_not_active',409);
    if(old.hash)t.delete(r.codes.doc(old.hash));
