@@ -17,3 +17,5 @@ export function createPreviewCache({indexedDB=globalThis.indexedDB,clock=Date.no
  async removeUser(uid,projectId=null){return tx('readwrite',(s,done)=>{const r=s.getAllKeys();r.onsuccess=()=>{for(const k of r.result)if(Array.isArray(k)&&k[0]===uid&&(projectId===null||k[1]===projectId))s.delete(k);done(true);};});}
  };
 }
+
+export function adjacentPages(page,total){if(!Number.isSafeInteger(page)||!Number.isSafeInteger(total)||page<1||page>total)return [];return [page+1,page-1].filter(n=>n>=1&&n<=total);}
