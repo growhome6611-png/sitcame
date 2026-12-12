@@ -18,7 +18,7 @@ export async function shellStatus(prepare=false){
   const channel=new MessageChannel();
   const finish=(err,result)=>{clearTimeout(timer);channel.port1.close();err?reject(err):resolve(result);};
   const timer=setTimeout(()=>finish(Error('Kiểm tra bộ chương trình quá thời gian. Thử lại khi có mạng.')),prepare?120000:15000);
-  channel.port1.onmessage=e=>{const result=e.data;if(result?.version==='v102-stage2'&&result.release!=='v102-stage56'){finish(null,{ok:false,error:'Bộ chương trình ngoại tuyến chưa cập nhật phiên bản mới.'});return;}finish(result&&result.version==='v102-stage2'&&typeof result.ok==='boolean'?null:Error('Phản hồi Service Worker không hợp lệ.'),result);};
+  channel.port1.onmessage=e=>{const result=e.data;if(result?.version==='v102-stage2'&&result.release!=='v102-stage57'){finish(null,{ok:false,error:'Bộ chương trình ngoại tuyến chưa cập nhật phiên bản mới.'});return;}finish(result&&result.version==='v102-stage2'&&typeof result.ok==='boolean'?null:Error('Phản hồi Service Worker không hợp lệ.'),result);};
   try{w.postMessage({type:prepare?'SITECAM_PREPARE_SHELL':'SITECAM_CHECK_SHELL'},[channel.port2]);}catch(e){finish(e);}
  });
 }

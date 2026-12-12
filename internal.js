@@ -13,7 +13,7 @@ import * as Assignment from '/internal_assignment.mjs?v=91010';
 import * as Mg from '/internal_management.mjs?v=91010';
 import * as Offline from '/internal_offline.js?v=10329';
 import {createSyncPolicy,createSyncRunner} from '/internal_sync_mode.mjs?v=10329';
-import * as Push from '/internal_push_client.js?v=10328';
+import * as Push from '/internal_push_client.js?v=10329';
 import {mountNotifications,LIMIT as NOTICE_LIMIT} from '/internal_notifications.js?v=10329';
 import {thumbnail} from './company_bridge.js?v=91010';
 const $=id=>document.getElementById(id),say=t=>$('notice').textContent=t,uid=()=>crypto.randomUUID();

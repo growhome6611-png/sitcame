@@ -9,7 +9,7 @@
  '/internal_pin_style.mjs?v=91010','/internal_classic_note.mjs?v=91010',
  '/internal_api_response.mjs?v=91010','/internal_assignment.mjs?v=91010',
  '/internal_management.mjs?v=91010','/internal_management.mjs?v=90006',
- '/internal_offline.js?v=10329','/internal_sync_mode.mjs?v=10329','/internal_push_client.js?v=10328',
+ '/internal_offline.js?v=10329','/internal_sync_mode.mjs?v=10329','/internal_push_client.js?v=10329',
  '/internal_notifications.js?v=10329','/company_bridge.js?v=91010',
  '/internal_editor_scratch.mjs','/internal_editor_photos.mjs','/internal_offline_verify.mjs','/internal_offline_grant_store.mjs','/internal_offline_trust.mjs','/internal_offline_public_key.mjs','/internal_offline_resume.mjs','/internal_offline_pin_cache.mjs','/internal_offline_photo_cache.mjs',
  '/sitecam-pdf.mjs?v=6231','/sitecam-pdf-worker.mjs?v=6231','/internal_camera.js?v=10224','/internal_report.js?v=10323','/internal_legacy_report.mjs?v=9083','/internal_pin_style.mjs?v=9083','/internal_pin_style.mjs','/internal_management.mjs','/sitecam-pdf-lib.js?v=6232','/contractor_stats.js'
