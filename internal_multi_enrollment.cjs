@@ -32,7 +32,7 @@ async function enroll({db,projects,uid,code,now=Date.now(),activate=false}){
   }));
   const result=P.plan({person:{...person.data(),id:personId},links,profiles,now});
   // Do not overwrite any existing legacy membership in this first rollout.
-  const eligible=result.eligible.filter(x=>{const p=profiles.find(p=>p.projectId===x.projectId);const own=v=>v&&v.multiPersonId===personId&&v.multiInviteId===x.inviteId&&v.multiRevision===r.revision&&v.uid===uid&&v.active===true&&v.blocked===false;return !p.occupied||(own(p.member)&&own(p.device));});
+  const eligible=result.eligible.filter(x=>{const p=profiles.find(p=>p.projectId===x.projectId);const own=v=>v&&v.multiPersonId===personId&&v.multiInviteId===x.inviteId&&Number.isSafeInteger(v.multiRevision)&&v.multiRevision<=r.revision&&v.uid===uid&&v.active===true&&v.blocked===false;return !p.occupied||(own(p.member)&&own(p.device));});
   const excluded=[...result.excluded,...result.eligible.filter(x=>!eligible.includes(x)).map(x=>({projectId:x.projectId,reason:'existing_membership'}))];
   if(!eligible.length)c.fail('multi_no_eligible_projects',403);
   if(activate===true){
