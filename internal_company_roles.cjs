@@ -38,8 +38,9 @@ async function redeem({db,uid,code,at,now}){
  const digest=hash(code),grant=grants(db).doc(uid),mine=db.collection('sitecamV8Devices').doc(uid).collection('projects');
  return db.runTransaction(async t=>{
   const entry=(await t.get(codes(db).doc(digest))).data();if(!entry)c.fail('invalid_code',403);
-  const ref=profiles(db).doc(c.id(entry.profileId)),[ps,gs,ms]=await Promise.all([t.get(ref),t.get(grant),t.get(mine.limit(1))]),p=ps.data(),old=gs.data();
+  const ref=profiles(db).doc(c.id(entry.profileId)),[ps,gs,ms,shared]=await Promise.all([t.get(ref),t.get(grant),t.get(mine.limit(1)),t.get(db.collection('sitecamV8MultiDevices').doc(uid))]),p=ps.data(),old=gs.data();
   if(!p||!p.enabled||p.hash!==digest||K.expired(p,now))c.fail('invalid_code',403);
+  if(shared.exists)c.fail('multi_device_conflict',409);
   // Separate identities: no existing project/contractor grant can accidentally give write access.
   if(ms.size||old?.active&&old.profileId!==p.id)c.fail('company_device_conflict',409);
   const uids=[...new Set(p.uids||[])];if(!uids.includes(uid)&&uids.length>=maxDevices)c.fail('personal_used',409);

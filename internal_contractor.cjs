@@ -3,7 +3,8 @@
 const c=require('./internal_core.cjs');
 const mg=require('./internal_management.cjs');
 const crypto=require('node:crypto');
-function grantValid(p,m){return !!p&&p.archived!==true&&p.locked!==true&&!!m&&m.contractorPortal===true&&m.portalEnabled===true&&m.active===false&&m.blocked===true&&m.generation===(p.generation||0)&&typeof m.contractorName==='string'&&m.contractorName.length>0&&Array.isArray(p.directory?.contractors)&&p.directory.contractors.includes(m.contractorName);}
+const sharedMember=m=>!!m&&['multiPersonId','multiInviteId','multiRevision','multiLinkKey'].some(k=>Object.hasOwn(m,k));
+function grantValid(p,m){return !!p&&p.archived!==true&&p.locked!==true&&!!m&&!sharedMember(m)&&m.contractorPortal===true&&m.portalEnabled===true&&m.active===false&&m.blocked===true&&m.generation===(p.generation||0)&&typeof m.contractorName==='string'&&m.contractorName.length>0&&Array.isArray(p.directory?.contractors)&&p.directory.contractors.includes(m.contractorName);}
 function allowedPin(p,m){return !!p&&p.deleted!==true&&mg.current(p).contractor===m.contractorName;}
 function compact(code){const s=String(code||''),m=/^(\d{1,9})-([A-Z0-9]{1,11})$/.exec(s);if(!m)return s;let h=2166136261;for(const a of m[2])h=Math.imul(h^a.charCodeAt(0),16777619)>>>0;const n=h%702;return m[1]+(n<26?String.fromCharCode(65+n):String.fromCharCode(65+Math.floor((n-26)/26),65+(n-26)%26));}
 function view(p){const a=mg.current(p);return {id:p.id,page:p.page,code:p.pinCode?compact(p.pinCode):null,description:p.description,state:p.state,version:p.version,createdAt:p.createdAt,resolvedAt:p.resolvedAt||'',deadline:a.deadline,contractor:a.contractor,issueType:a.issueType,severity:a.severity,hasBefore:!!p.hasBefore,hasAfter:!!p.hasAfter};}
@@ -18,8 +19,8 @@ async function handle({b,db,uid,isAdmin,anon,at,projects,mine,drive,cfg,messagin
  async function access(t){member();const get=r=>t?t.get(r):r.get();const [ps,ms]=await Promise.all([get(pr),get(mr)]);if(!grantValid(ps.data(),ms.data()))c.fail('portal_forbidden',403);return ms.data();}
  if(b.op==='contractorGrant'||b.op==='contractorRevoke'){
   admin();const target=c.id(b.uid),mref=pr.collection('members').doc(target),uref=db.collection('sitecamV8Devices').doc(target).collection('projects').doc(pr.id);
-  return db.runTransaction(async t=>{const [ps,ms,us,cs]=await Promise.all([t.get(pr),t.get(mref),t.get(uref),t.get(db.collection('sitecamV8CompanyDevices').doc(target))]),p=ps.data(),old=ms.data();if(cs.exists)c.fail('company_device_conflict',409);if(!p||p.archived===true)c.fail('not_found',404);
-   if(old?.personalId||us.data()?.personalId)c.fail('personal_manage_code',409);
+  return db.runTransaction(async t=>{const [ps,ms,us,cs,shared]=await Promise.all([t.get(pr),t.get(mref),t.get(uref),t.get(db.collection('sitecamV8CompanyDevices').doc(target)),t.get(db.collection('sitecamV8MultiDevices').doc(target))]),p=ps.data(),old=ms.data();if(cs.exists)c.fail('company_device_conflict',409);if(shared.exists)c.fail('multi_device_conflict',409);if(!p||p.archived===true)c.fail('not_found',404);
+   if(old?.personalId||us.data()?.personalId||sharedMember(old)||sharedMember(us.data()))c.fail('personal_manage_code',409);
    if((old&&old.contractorPortal!==true)||(us.exists&&us.data().contractorPortal!==true))c.fail('portal_fresh_device_required',409);
    if(b.op==='contractorRevoke'){if(!old?.contractorPortal)c.fail('not_found',404);const patch={portalEnabled:false,active:false,blocked:true,updatedAt:at};t.set(mref,patch,{merge:true});t.set(uref,patch,{merge:true});return {ok:true};}
    const name=c.text(b.name,100,true),contractorName=c.text(b.contractor,100,true);if(!p.directory?.contractors?.includes(contractorName))c.fail('portal_invalid_contractor',400);if(p.locked===true)c.fail('project_forbidden',403);if(old?.contractorName&&old.contractorName!==contractorName)c.fail('portal_fresh_device_required',409);

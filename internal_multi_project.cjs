@@ -1,6 +1,5 @@
 'use strict';
-// V10.3.21 foundation: validate explicitly linked staff profiles.
-// No writes to project memberships, no authentication activation.
+// Pure validation shared by administration, enrollment and refresh.
 const c=require('./internal_core.cjs'),roles=require('./internal_roles.cjs');
 const MAX_PROJECTS=30,MAX_DEVICES=3;
 function plan({person,links,profiles,now=Date.now()}){
@@ -29,7 +28,8 @@ function plan({person,links,profiles,now=Date.now()}){
 function reserveDevice(existing,uid){
  uid=c.id(uid);
  if(!Array.isArray(existing)||existing.some(x=>typeof x!=='string'))c.fail('multi_device_invalid',409);
- const devices=[...new Set(existing.map(c.id))];
+ const devices=existing.map(c.id);
+ if(new Set(devices).size!==devices.length)c.fail('multi_device_invalid',409);
  if(devices.length>MAX_DEVICES||(!devices.includes(uid)&&devices.length>=MAX_DEVICES))c.fail('personal_used',409);
  return devices.includes(uid)?devices:[...devices,uid];
 }
