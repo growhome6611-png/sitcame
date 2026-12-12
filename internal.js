@@ -12,7 +12,7 @@ let historyCursor=null,historyRun=0;
 import * as Assignment from '/internal_assignment.mjs?v=91010';
 import * as Mg from '/internal_management.mjs?v=91010';
 import * as Offline from '/internal_offline.js?v=10218';
-import * as Push from '/internal_push_client.js?v=10326';
+import * as Push from '/internal_push_client.js?v=10327';
 import {mountNotifications,LIMIT as NOTICE_LIMIT} from '/internal_notifications.js?v=91010';
 import {thumbnail} from './company_bridge.js?v=91010';
 const $=id=>document.getElementById(id),say=t=>$('notice').textContent=t,uid=()=>crypto.randomUUID();
@@ -887,7 +887,14 @@ async function loadCompany(){const run=++companyRun,e=epoch;const r=await api('c
 let rosterReview=null,rosterRun=0,rosterBusy=false;
 const rosterModule=()=>bootDeadline(import('/internal_roster_excel.mjs?v=10326'),'Không tải được bộ đọc Excel sau 15 giây. Kiểm tra mạng rồi thử lại.',15000);
 const rosterAdmin=()=>{if(session?.role!=='admin')throw Error('admin_required');};
-function rosterClear(){invalidateRosterDownload();rosterRun++;rosterReview=null;$('rosterReview').hidden=true;$('rosterRows').replaceChildren();$('rosterStatus').textContent='';$('rosterFile').value='';}
+let peopleData={items:[],links:[]},peopleProject='';
+function showPerson(){const id=$('peopleSelect').value,v=peopleData.items.find(x=>x.id===id);$('peopleName').value=v?.name||'';$('peopleUnit').value=v?.unit||'';const root=$('peopleLinks');root.replaceChildren();for(const l of peopleData.links.filter(x=>x.personId===id)){const row=document.createElement('p');row.textContent=(joinedRows.find(x=>x.id===l.projectId)?.name||l.projectId)+' · Hồ sơ '+l.inviteId.slice(0,10);root.append(row);}if(v)$('peopleStatus').textContent='Mã định danh: '+v.id+' · '+root.childElementCount+' hồ sơ đã liên kết. Không thay đổi quyền đăng nhập.';}
+async function loadPeople(selected=''){rosterAdmin();const e=epoch,p=project;const [data,invites]=await Promise.all([api('peopleList'),p?api('personalList',{projectId:p}):Promise.resolve({items:[]})]);if(e!==epoch||p!==project||session?.role!=='admin')return;peopleData=data;peopleProject=p;options($('peopleSelect'),data.items.map(x=>({id:x.id,name:x.name+' · '+x.unit})),selected,'Tạo người mới');options($('peopleInvite'),invites.items.map(x=>({id:x.id,name:x.name+' · '+(x.contractor||x.title||x.role)})),'','Chọn hồ sơ hiện có');showPerson();if(!selected)$('peopleStatus').textContent=data.items.length+' định danh · '+data.links.length+' liên kết. Chọn hoặc tạo nhân sự.';}
+$('peopleLoad').onclick=work(()=>loadPeople());
+$('peopleSelect').onchange=showPerson;
+$('peopleSave').onclick=work(async()=>{rosterAdmin();const e=epoch,id=$('peopleSelect').value;const r=await api('peopleSave',{personId:id||null,name:$('peopleName').value.trim(),unit:$('peopleUnit').value.trim()});if(e===epoch)await loadPeople(r.id);});
+$('peopleLink').onclick=work(async()=>{rosterAdmin();const e=epoch,personId=$('peopleSelect').value,inviteId=$('peopleInvite').value,p=project;if(!personId||!inviteId||!p||peopleProject!==p)throw Error('Chọn nhân sự, tải và chọn hồ sơ công trình hiện tại.');if(!confirm('Xác nhận hai hồ sơ thuộc cùng một người? Liên kết không thay đổi mã hoặc quyền.'))return;await api('peopleLink',{personId,projectId:p,inviteId});if(e===epoch&&p===project)await loadPeople(personId);});
+function rosterClear(){peopleData={items:[],links:[]};peopleProject='';$('peopleSelect').replaceChildren(new Option('Tạo người mới',''));$('peopleInvite').replaceChildren(new Option('Tải hồ sơ công trình',''));$('peopleName').value=$('peopleUnit').value=$('peopleStatus').textContent='';$('peopleLinks').replaceChildren();invalidateRosterDownload();rosterRun++;rosterReview=null;$('rosterReview').hidden=true;$('rosterRows').replaceChildren();$('rosterStatus').textContent='';$('rosterFile').value='';}
 const rosterStatus=s=>$('rosterStatus').textContent=s;
 const rosterLabels={engineer:'Kỹ sư',supervisor:'Chỉ huy trưởng',manager:'Giám đốc hạng mục',support:'Nhân sự hỗ trợ',contractor:'Nhà thầu',company:'Cấp công ty'};
 function rosterDownload(blob,name){rosterFileDownload.show(blob,name);}

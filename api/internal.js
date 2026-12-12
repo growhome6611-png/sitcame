@@ -34,6 +34,7 @@ if(b.op==='session'){
 if(b.op==='pushRegister'){if(!push.enabled(cfg))c.fail('push_not_configured',503);return reply(200,await push.register(db,{uid,admin:isAdmin},b,now));}
 if(b.op==='pushUnregister')return reply(200,await push.unregister(db,uid,b.token));
 if(typeof b.op==='string'&&b.op.startsWith('contractor'))return reply(200,await require('../internal_contractor.cjs').handle({b,db,uid,isAdmin,anon,at,projects,mine,drive,cfg,messaging,now}));
+if(['peopleList','peopleSave','peopleLink'].includes(b.op)){requireAdmin();return reply(200,await require('../internal_people.cjs').handle({b,db,projects,at,actor}));}
 if(b.op==='catalogProjects'){requireAdmin();const rows=await projects.limit(301).get();if(rows.size>300)c.fail('catalog_limit',409);return reply(200,{items:rows.docs.map(r=>{const x=r.data();return {id:r.id,name:x.name,archived:x.archived===true};})});}
 if(b.op==='join'){
  if(!anon)c.fail('anonymous_required',403);
