@@ -156,3 +156,8 @@ html.sitecam-handheld .viewerstatus{flex-wrap:wrap;gap:4px}
 html.sitecam-handheld .viewerstatus #sync{flex:1 0 100%;font-size:12px}
 html.sitecam-handheld .viewerstatus .iconbtn{width:36px;min-height:38px}
 html.sitecam-handheld #admin[open],html.sitecam-handheld #editor,html.sitecam-handheld #reportPanel,html.sitecam-handheld #dashPanel{left:0;right:0;transform:none;width:auto;max-width:none;box-sizing:border-box}
+
+/* Keep touch controls readable and reduce stacked toolbar height. */
+html.sitecam-handheld header strong{font-size:14px}html.sitecam-handheld #notice,html.sitecam-handheld #who{font-size:13px}
+html.sitecam-handheld .viewerstatus{justify-content:flex-end}html.sitecam-handheld .viewerstatus #sync{flex:1 1 100%}
+html.sitecam-handheld .selector select{font-size:15px;min-height:40px}html.sitecam-handheld .planbar button{min-height:40px}

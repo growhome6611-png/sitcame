@@ -6,10 +6,10 @@ const touch=handheld();
 if(touch){
  const style=document.getElementById('desktop-manager-style');if(style)style.media='not all';
  document.documentElement.classList.add('sitecam-handheld');
- // Recover the normal viewport when a browser exposes a smaller logical screen.
- const w=screen.width;if(Number.isFinite(w)&&w>=280&&w<=600&&innerWidth>w*1.3){
-  const meta=document.querySelector('meta[name="viewport"]');if(meta)meta.content='width='+w+',initial-scale=1,viewport-fit=cover';
- }
+ // Keep the original viewport and camera crop geometry. Remove only desktop width constraints.
+ const mobileStyle=document.createElement('style');mobileStyle.id='sitecam-touch-camera-layout';
+ mobileStyle.textContent='html.sitecam-handheld,html.sitecam-handheld body{width:100%;max-width:none;margin:0;}html.sitecam-handheld .app{width:100%!important;max-width:none!important;margin:0!important;}html.sitecam-handheld .desktop-manager{display:none!important;}';
+ document.head.append(mobileStyle);
  return;
 }
 const isDesktop=()=>matchMedia('(min-width: 900px)').matches;
