@@ -100,6 +100,7 @@ function drawReportPage(ctx,rows,projectName,pageIndex,pageCount,pictures){
   });
  }
  reportInline(ctx,`${reportNameLabel()}: ${reportOptions?.author||'—'}`,left,2300,990,24);
+ if(meta.localCount>0)reportInline(ctx,'本机数据未同步 / Có dữ liệu trên máy chưa đồng bộ',left,2338,1584,20);
  reportText(ctx,`${t.page} ${pageIndex+1}/${pageCount} · ${new Date(meta.at).toLocaleDateString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})}`,1050,2300,584,70,{size:28,align:'right'});
 }
 
@@ -107,5 +108,5 @@ function drawReportPage(ctx,rows,projectName,pageIndex,pageCount,pictures){
 function canvas(){const c=document.createElement('canvas');c.width=Math.round(REPORT_PAGE_W*profile.scale);c.height=Math.round(REPORT_PAGE_H*profile.scale);const ctx=c.getContext('2d');ctx.scale(profile.scale,profile.scale);return {c,ctx};}
 function rows(items){const ctx=document.createElement('canvas').getContext('2d'),out=[];for(let i=0;i<items.length;i++){const pin=items[i];ctx.font=`400 ${REPORT_DESC_SIZE}px 'Noto Sans','DejaVu Sans','Noto Sans CJK SC',sans-serif`;const lines=reportWrap(ctx,reportIssueDescription(pin),352,100000);let offset=0;do{const capacity=Math.floor(reportLayout(out.length).descH/REPORT_DESC_LINE);out.push({pin,index:i+1,description:lines.slice(offset,offset+capacity).join('\n'),continued:offset>0});offset+=capacity;}while(offset<lines.length);}return out;}
 function render(row,number,total,pictures){const {c,ctx}=canvas();drawReportPage(ctx,[row],meta.project,number,total,[pictures]);return c;}
-async function stats(items,emit,alive){if(!options.includeStats)return;await import('./contractor_stats.js');const S=window.ContractorStats,L=S.labels('zh','vi',t),groups=S.aggregate(items,L.unknown),pages=S.chunks(groups);if(items.some(p=>!p.severity))L.note+=' · 未评级按 B 统计 / Lỗi chưa có mức độ được tính vào B theo mẫu cũ.';for(let i=0;i<pages.length;i++){if(!alive())throw Error('Đã hủy báo cáo.');const {c,ctx}=canvas();S.drawPage(ctx,pages[i],L,{company:'DONG HUI',project:meta.project,plan:meta.drawing,date:date(meta.at),author:reportNameLabel()+': '+(options.author||'—')},i,pages.length,groups);try{await emit(c);}finally{c.width=c.height=1;}}}
+async function stats(items,emit,alive){if(!options.includeStats)return;await import('./contractor_stats.js');const S=window.ContractorStats,L=S.labels('zh','vi',t),groups=S.aggregate(items,L.unknown),pages=S.chunks(groups);if(items.some(p=>!p.severity))L.note+=' · 未评级按 B 统计 / Lỗi chưa có mức độ được tính vào B theo mẫu cũ.';for(let i=0;i<pages.length;i++){if(!alive())throw Error('Đã hủy báo cáo.');const {c,ctx}=canvas();S.drawPage(ctx,pages[i],L,{company:'DONG HUI',project:meta.project,plan:meta.drawing,date:date(meta.at),author:reportNameLabel()+': '+(options.author||'—')},i,pages.length,groups);if(meta.localCount>0)reportInline(ctx,'本机数据未同步 / Có dữ liệu trên máy chưa đồng bộ',50,2280,1584,20);try{await emit(c);}finally{c.width=c.height=1;}}}
 return {rows,render,stats,profile};}

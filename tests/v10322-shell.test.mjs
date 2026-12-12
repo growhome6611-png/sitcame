@@ -41,7 +41,7 @@ test('the current client accepts the actual worker preparation and subsequent ch
  await withBrowser(registration,async()=>{
   const first=await client.shellStatus(true);
   assert.equal(first.ok,true);
-  assert.equal(first.release,'v102-stage57');
+  assert.equal(first.release,'v102-stage58');
   assert.equal(first.count,requested.length);
   assert.ok(first.count>30);
   const count=requested.length;
@@ -52,10 +52,10 @@ test('the current client accepts the actual worker preparation and subsequent ch
  });
 });
 
-test('the prepared shell contains the exact app imports for changed sync modules',async()=>{
+test('the prepared shell contains the exact app imports for sync and local report modules',async()=>{
  const {registration,requested}=workerFixture();
  await withBrowser(registration,()=>client.shellStatus(true));
- for(const name of ['internal_push_client.js','internal_sync_mode.mjs','internal_offline.js','internal_notifications.js']){
+ for(const name of ['internal_push_client.js','internal_sync_mode.mjs','internal_offline.js','internal_notifications.js','internal_report_preferences.mjs','internal_report_snapshot.mjs','internal_report.js','internal_offline_pin_cache.mjs','internal_offline_photo_cache.mjs']){
   const path=appSource.match(new RegExp("['\"](/"+name.replaceAll('.','\\.')+"\\?v=\\d+)['\"]"))?.[1];
   assert.ok(path,'missing app import: '+name);
   assert.ok(requested.includes(path),'shell omitted the exact app import '+path);
