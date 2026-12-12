@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readPdfChunks,readPdfChunkResponse,putMediaLRU,getMediaLRU,detailRegion,normalizeQuality,qualityProfile,nextQuality,retryPdfError,pdfWorkerCount} from '../internal_perf.mjs';
+import {readPdfChunks,readPdfChunkResponse,putMediaLRU,getMediaLRU,detailRegion,normalizeQuality,qualityProfile,nextQuality,retryPdfError,pdfWorkerCount,combinePdfSignals} from '../internal_perf.mjs';
 
 const source=Uint8Array.from({length:23},(_,i)=>i);
 const chunk=(offset)=>({offset,data:Buffer.from(source.slice(offset,offset+4)).toString('base64')});
@@ -136,4 +136,18 @@ test('retry ceiling and cancellation during backoff',async()=>{
 test('network and quality choose bounded worker count',async()=>{
  assert.equal(pdfWorkerCount(undefined,'balanced'),2);assert.equal(pdfWorkerCount({effectiveType:'3g'},'hd'),1);assert.equal(pdfWorkerCount({saveData:true},'balanced'),1);assert.equal(pdfWorkerCount({effectiveType:'4g'},'turbo'),1);
  let active=0,max=0;await readPdfChunks({...options,workers:1,fetchChunk:async o=>{active++;max=Math.max(max,active);await Promise.resolve();active--;return chunk(o);}});assert.equal(max,1);
+});
+
+test('external cancellation aborts active PDF requests and prevents further chunks',async()=>{
+ const controller=new AbortController();let calls=0;
+ const job=readPdfChunks({...options,signal:controller.signal,workers:1,fetchChunk:async(o,signal)=>{calls++;return new Promise((resolve,reject)=>{signal.addEventListener('abort',()=>reject(new DOMException('Aborted','AbortError')),{once:true});});}});
+ controller.abort();await assert.rejects(job,/Da doi cong trinh/);assert.equal(calls,1);
+});
+test('first fatal chunk aborts its active sibling and preserves original error',async()=>{
+ let aborted=false;
+ await assert.rejects(readPdfChunks({...options,fetchChunk:async(o,signal)=>{if(o===0){await Promise.resolve();throw Error('drawing_changed');}return new Promise((resolve,reject)=>signal.addEventListener('abort',()=>{aborted=true;reject(Error('aborted'));},{once:true}));}}),/drawing_changed/);
+ assert.equal(aborted,true);
+});
+test('combined request signal responds to cancellation and timeout',()=>{
+ for(const cancel of [0,1]){const pair=[new AbortController(),new AbortController()];const signal=combinePdfSignals(pair[0].signal,pair[1].signal);assert.equal(signal.aborted,false);pair[cancel].abort();assert.equal(signal.aborted,true);}
 });

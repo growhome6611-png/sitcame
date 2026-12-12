@@ -1,8 +1,11 @@
 // Bounded parallel PDF reads. Preserve offsets, byte counts and access checks at caller.
-export async function readPdfChunks({size,fetchChunk,alive,progress=()=>{},chunkSize=2*1024*1024,workers=2,retries=0,retryable=()=>false,wait=ms=>new Promise(r=>setTimeout(r,ms)),onRetry=()=>{}}) {
+export async function readPdfChunks({size,fetchChunk,alive,progress=()=>{},chunkSize=2*1024*1024,workers=2,retries=0,retryable=()=>false,wait=ms=>new Promise(r=>setTimeout(r,ms)),onRetry=()=>{},signal}) {
   if(!Number.isSafeInteger(size)||size<=0||!Number.isSafeInteger(chunkSize)||chunkSize<=0)throw Error('PDF size invalid');
   const result=new Uint8Array(size); let completed=0;
-  const check=()=>{if(!alive())throw Error('Da doi cong trinh.');};
+  const controller=new AbortController();
+  const abort=()=>controller.abort();
+  const check=()=>{if(signal?.aborted||!alive())throw Error('Da doi cong trinh.');};
+  check();signal?.addEventListener('abort',abort,{once:true});
   // Two rolling workers: a fast chunk no longer waits for its slower sibling.
   let next=0, failure=null;
   async function worker(){
@@ -12,7 +15,7 @@ export async function readPdfChunks({size,fetchChunk,alive,progress=()=>{},chunk
         const offset=next;next+=chunkSize;
         let data;for(let attempt=0;;attempt++){
           check();if(failure)return;
-          try{data=await fetchChunk(offset);break;}catch(err){
+          try{data=await fetchChunk(offset,controller.signal);break;}catch(err){
             check();if(failure)return;
             if(attempt>=retries||!retryable(err))throw err;
             onRetry(offset,attempt+1);await wait(Math.min(4000,500*2**attempt));
@@ -31,10 +34,10 @@ export async function readPdfChunks({size,fetchChunk,alive,progress=()=>{},chunk
           for(let i=0;i<length;i++)result[offset+i]=raw.charCodeAt(i);
         }
         completed+=length;progress(completed,size);
-      }catch(err){if(!failure)failure={err};}
+      }catch(err){if(!failure){failure={err};abort();}}
     }
   }
-  await Promise.all(Array.from({length:workers===1?1:2},()=>worker()));
+  try{await Promise.all(Array.from({length:workers===1?1:2},()=>worker()));}finally{signal?.removeEventListener('abort',abort);}
   if(failure)throw failure.err;
   check();return result;
 }
@@ -85,4 +88,14 @@ export function retryPdfError(err){
 }
 export function pdfWorkerCount(connection,quality){
  return quality==='turbo'||connection?.saveData===true||['slow-2g','2g','3g'].includes(connection?.effectiveType)?1:2;
+}
+
+// Native composition when available; fallback covers older mobile browsers.
+export function combinePdfSignals(signal,timeout){
+ if(!signal)return timeout;
+ if(typeof AbortSignal.any==='function')return AbortSignal.any([signal,timeout]);
+ const c=new AbortController();
+ const stop=()=>{c.abort();signal.removeEventListener('abort',stop);timeout.removeEventListener('abort',stop);};
+ if(signal.aborted||timeout.aborted)stop();else{signal.addEventListener('abort',stop,{once:true});timeout.addEventListener('abort',stop,{once:true});}
+ return c.signal;
 }
