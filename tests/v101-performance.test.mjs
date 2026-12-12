@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readPdfChunks,readPdfChunkResponse,putMediaLRU,getMediaLRU,detailRegion,normalizeQuality,qualityProfile,nextQuality,retryPdfError,pdfWorkerCount,combinePdfSignals} from '../internal_perf.mjs';
+import {readPdfChunks,readPdfChunkResponse,putMediaLRU,getMediaLRU,detailRegion,normalizeQuality,qualityProfile,nextQuality,retryPdfError,pdfWorkerCount,combinePdfSignals,sortDrawings,normalizeDrawingOrder} from '../internal_perf.mjs';
 
 const source=Uint8Array.from({length:23},(_,i)=>i);
 const chunk=(offset)=>({offset,data:Buffer.from(source.slice(offset,offset+4)).toString('base64')});
@@ -151,3 +151,6 @@ test('first fatal chunk aborts its active sibling and preserves original error',
 test('combined request signal responds to cancellation and timeout',()=>{
  for(const cancel of [0,1]){const pair=[new AbortController(),new AbortController()];const signal=combinePdfSignals(pair[0].signal,pair[1].signal);assert.equal(signal.aborted,false);pair[cancel].abort();assert.equal(signal.aborted,true);}
 });
+
+test('drawing sort natural order handles numeric suffixes and leaves original unchanged',()=>{const names=['A06_BV_4.pdf','A06_BV_10.pdf','A06_BV_2.pdf','A06_BV_1.pdf'];const rows=names.map((name,i)=>({name,id:String(i)}));assert.deepEqual(sortDrawings(rows).map(x=>x.name),[names[3],names[2],names[0],names[1]]);assert.deepEqual(sortDrawings(rows,'natural-desc').map(x=>x.name),[names[1],names[0],names[2],names[3]]);assert.deepEqual(rows.map(x=>x.name),names);assert.deepEqual(sortDrawings(rows,'original'),rows);});
+test('drawing sort alphabetical options and invalid preference',()=>{const rows=['Z','A10','A2'].map(name=>({name,id:name}));assert.deepEqual(sortDrawings(rows,'name').map(x=>x.name),['A10','A2','Z']);assert.deepEqual(sortDrawings(rows,'name-desc').map(x=>x.name),['Z','A2','A10']);assert.equal(normalizeDrawingOrder('bad'),'natural');});

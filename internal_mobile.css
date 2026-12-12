@@ -141,3 +141,8 @@ header .accountIcon{display:none}@media(max-width:600px){body:has(#logout:not([h
 
 /* RC3: compact camera controls, same capture/review semantics. */
 #scCameraControls button svg,#scCameraReview button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}#scCameraControls button,#scCameraReview button{min-height:48px}#scCameraReview[hidden],#scCameraControls[hidden]{display:none!important}
+
+/* Compact drawing sort control. */
+.selector,.plan-full .selector{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) auto auto auto auto}
+#drawingSortPanel:not([hidden]){display:flex;align-items:center;gap:8px;padding:5px 0;flex-wrap:wrap}#drawingSortPanel select{max-width:100%;min-width:0;flex:1}#drawingSortPanel[hidden]{display:none!important}
+@media(max-width:600px){.selector,.plan-full .selector{grid-template-columns:minmax(0,1fr) auto auto auto auto;grid-template-rows:auto auto}.selector #projects{grid-column:1/-1}.selector #drawings{grid-column:1}}

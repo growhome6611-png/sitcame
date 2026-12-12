@@ -99,3 +99,13 @@ export function combinePdfSignals(signal,timeout){
  if(signal.aborted||timeout.aborted)stop();else{signal.addEventListener('abort',stop,{once:true});timeout.addEventListener('abort',stop,{once:true});}
  return c.signal;
 }
+
+// Natural name order (BV_2 before BV_10), with stable tie-breaking.
+const drawingNatural=new Intl.Collator('vi',{numeric:true,sensitivity:'base'});
+const drawingAlpha=new Intl.Collator('vi',{numeric:false,sensitivity:'base'});
+export function normalizeDrawingOrder(value){return ['natural','natural-desc','name','name-desc','original'].includes(value)?value:'natural';}
+export function sortDrawings(rows,order='natural'){
+ order=normalizeDrawingOrder(order);if(order==='original')return [...rows];
+ const collator=order.startsWith('natural')?drawingNatural:drawingAlpha,dir=order.endsWith('-desc')?-1:1;
+ return [...rows].sort((a,b)=>dir*(collator.compare(String(a.name||''),String(b.name||''))||drawingAlpha.compare(String(a.name||''),String(b.name||''))||String(a.id).localeCompare(String(b.id))));
+}
