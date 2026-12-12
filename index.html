@@ -3954,3 +3954,14 @@ function init(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
 </script>
+<style id="sc-camera-bottom-10314">
+/* V10.3.7 camera-only: use actual available width as a floor, and system-relative text for accessibility. */
+@media (orientation:portrait){
+html.sitecam-handheld .app>.camera-main-actions{padding-top:1.5vw!important;grid-template-columns:repeat(3,minmax(0,1fr))!important}
+html.sitecam-handheld .app>.camera-main-actions #capture{width:max(4.5rem,18vw)!important;height:max(4.5rem,18vw)!important;border-width:max(.25rem,1vw)!important}
+html.sitecam-handheld .app>.camera-main-actions .camera-side-icon{width:max(3rem,13vw)!important;height:max(3rem,13vw)!important;padding:0!important}
+html.sitecam-handheld .app>.camera-main-actions .camera-side-icon svg{width:max(2rem,9vw)!important;height:max(2rem,9vw)!important;flex:none}
+html.sitecam-handheld .app>.camera-mode-labels{grid-template-columns:repeat(3,minmax(0,1fr))!important;padding:0 0 1.5vw!important}
+html.sitecam-handheld .app>.camera-mode-labels button{font-family:system-ui,sans-serif!important;font-size:max(.9375rem,3.85vw)!important;line-height:1.25!important;font-weight:600!important;min-height:max(2.5rem,8vw)!important;color:#333!important;padding:0 .2em!important}
+}
+</style>
