@@ -9,7 +9,7 @@ export async function shellStatus(prepare=false){
  if(!globalThis.isSecureContext||!navigator.serviceWorker||!globalThis.MessageChannel)throw Error('Thiết bị chưa hỗ trợ lưu chương trình ngoại tuyến.');
  const reg=prepare?await worker():await navigator.serviceWorker.getRegistration('/internal.html');
  if(!reg||reg.scope!==location.origin+'/internal.html')return {ok:false,error:'Chưa chuẩn bị bộ chương trình.'};
- if(prepare&&navigator.onLine)await reg.update();
+ if(prepare&&navigator.onLine)await reg.update().catch(()=>{});
  const pending=reg.installing||reg.waiting;
  if(pending)await new Promise((resolve,reject)=>{const timer=setTimeout(()=>finish(Error('Bộ chương trình mới chưa kích hoạt. Thử lại.')),15000);function finish(err){clearTimeout(timer);pending.removeEventListener('statechange',check);err?reject(err):resolve();}function check(){if(pending.state==='activated')finish();else if(pending.state==='redundant')finish(Error('Không kích hoạt được bộ chương trình mới.'));}pending.addEventListener('statechange',check);check();});
  const w=reg.active;
