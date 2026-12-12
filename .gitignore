@@ -1,0 +1,5 @@
+node_modules/
+__pycache__/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log

@@ -10,10 +10,53 @@ service cloud.firestore {
     function anonymous() {
       return request.auth != null && request.auth.token.firebase.sign_in_provider == 'anonymous';
     }
+    function identifier(value) {
+      return value is string && value.matches('^[A-Za-z0-9_-]{1,100}$');
+    }
+    function revision(value) {
+      return value is int && value > 0 && value <= 9007199254740991;
+    }
+    function sharedDevices(uids) {
+      return uids is list && uids.size() > 0 && uids.size() <= 3
+        && uids.toSet().size() == uids.size()
+        && identifier(uids[0])
+        && (uids.size() < 2 || identifier(uids[1]))
+        && (uids.size() < 3 || identifier(uids[2]))
+        && request.auth.uid in uids;
+    }
+    // Shared credentials are server-only; rules consult the current grant on each read.
+    function multiJoined(project, p, m) {
+      let personId = m.multiPersonId;
+      let inviteId = m.multiInviteId;
+      let credential = get(/databases/$(database)/documents/sitecamV8MultiCredentials/$(personId)).data;
+      let link = get(/databases/$(database)/documents/sitecamV8PeopleLinks/$(m.multiLinkKey)).data;
+      let invite = get(/databases/$(database)/documents/sitecamV8Projects/$(project)/personalInvites/$(inviteId)).data;
+      return m.uid == request.auth.uid && m.id == project
+        && m.get('contractorPortal',false) == false
+        && p.get('archived',false) == false
+        && credential.id == personId && credential.enabled == true
+        && revision(credential.revision) && revision(m.multiRevision)
+        && credential.revision == m.multiRevision
+        && sharedDevices(credential.uids)
+        && link.personId == personId && link.projectId == project && link.inviteId == inviteId
+        && invite.id == inviteId && invite.enabled == true
+        && invite.generation == p.get('generation',0)
+        && (invite.get('permanent',false) == true ||
+          (invite.get('expiresAt',0) is number && invite.expiresAt - invite.expiresAt == 0
+            && invite.expiresAt > request.time.toMillis()))
+        && invite.role in ['engineer','supervisor','manager','support']
+        && invite.role == m.projectRole;
+    }
     function joined(project) {
       let p = get(/databases/$(database)/documents/sitecamV8Projects/$(project)).data;
       let m = get(/databases/$(database)/documents/sitecamV8Projects/$(project)/members/$(request.auth.uid)).data;
-      return m.active == true && m.blocked == false && p.get('locked',false) == false && m.generation == p.get('generation',0);
+      return m.active == true && m.blocked == false
+        && m.get('contractorPortal',false) == false
+        && p.get('locked',false) == false && p.get('archived',false) == false
+        && m.generation == p.get('generation',0)
+        && (!m.keys().hasAny(['multiPersonId','multiInviteId','multiLinkKey','multiRevision']) ||
+          (identifier(m.get('multiPersonId','')) && identifier(m.get('multiInviteId',''))
+            && identifier(m.get('multiLinkKey','')) && multiJoined(project,p,m)));
     }
     function companyIdentity() {
       return anonymous() && exists(/databases/$(database)/documents/sitecamV8CompanyDevices/$(request.auth.uid));

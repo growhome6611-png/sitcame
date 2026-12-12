@@ -1,0 +1,74 @@
+name: V10.3.21 multi-project tests
+on:
+  push:
+    branches: ['feature/v10.3.21-multi-project']
+  pull_request:
+    branches: [main]
+    paths:
+      - 'internal*'
+      - 'api/internal.js'
+      - 'firestore.rules'
+      - 'firebase.v10321-test.json'
+      - 'test_v10321*'
+      - 'tests/v10321*'
+      - '.github/workflows/v10321-multi-test.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: multi-project-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate changed runtime syntax
+        run: |
+          for f in internal_multi_*.cjs internal_people.cjs internal_personal_codes.cjs internal_company_roles.cjs internal_contractor.cjs internal_push.cjs internal_reminders.cjs api/internal.js internal-shell-sw.js test_v10321_multi.cjs tests/v10321-*.cjs; do node --check "$f" || exit 1; done
+          node --input-type=module --check < internal.js
+          node --input-type=module --check < internal_push_client.js
+      - name: Shared access and notification tests
+        run: npm run test:multi
+      - name: Existing push and reminder regression
+        run: |
+          node test_v913_push.cjs
+          node test_v9012_reminders.cjs
+  firestore-emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install isolated test tooling
+        run: npm install --prefix "$RUNNER_TEMP/sitecam-test-tools" --ignore-scripts --no-package-lock firebase-tools@15.39.0 @firebase/rules-unit-testing@6.0.0 firebase@13.5.0 firebase-admin@13.10.0
+      - name: Rules, atomic lifecycle and concurrent-device tests
+        env:
+          FIREBASE_CLI_DISABLE_UPDATE_CHECK: '1'
+        run: |
+          export NODE_PATH="$RUNNER_TEMP/sitecam-test-tools/node_modules"
+          "$RUNNER_TEMP/sitecam-test-tools/node_modules/.bin/firebase" emulators:exec --config firebase.v10321-test.json --project demo-sitecam-v10321-rules --only firestore 'npm run test:multi:emulator'
+  browser-ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install browser test tooling
+        run: |
+          python -m pip install playwright==1.62.0
+          python -m playwright install --with-deps chromium
+      - name: Shared login, admin actions, response races and draft retention
+        run: python test_v10321_ui.py
