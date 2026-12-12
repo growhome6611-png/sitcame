@@ -3,7 +3,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [v10-1-performance]
+    branches: [v10-1-performance, v10-2-offline]
 permissions:
   contents: read
 jobs:
@@ -15,7 +15,45 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/v101-performance.test.mjs
+      - run: npm install --no-save --ignore-scripts --package-lock=false fake-indexeddb@6.2.4
+      - run: node --test tests/v101-performance.test.mjs tests/v102-offline-grant.test.mjs tests/v102-offline-grant-store.test.mjs tests/v102-offline-cache.test.mjs tests/v102-offline-resume.test.mjs tests/v102-offline-key.test.mjs tests/v102-editor-scratch.test.mjs tests/v102-editor-photos.test.mjs tests/v102-pending-edit.test.mjs
+      - run: node --check api/internal.js
+      - run: node --check internal_offline_grant.cjs
+      - run: node --check internal_offline_verify.mjs
       - run: node --input-type=module --check < internal.js
       - run: node --check internal_classic_shell.js
       - run: node --check service-worker.js
+      - run: node --check internal-shell-sw.js
+      - run: node --check internal-push-sw.js
+      - run: node --input-type=module --check < internal_push_client.js
+      - run: node --check internal_offline_grant_store.mjs
+      - run: node --check internal_offline_pin_cache.mjs
+      - run: node --check internal_offline_photo_cache.mjs
+      - run: node --check internal_offline_resume.mjs
+      - run: node --check internal_offline_trust.mjs
+      - run: node --check scripts/prepare-offline-firebase.mjs
+      - run: node scripts/prepare-offline-firebase.mjs
+      - run: node --input-type=module --check < sitecam-firebase/firebase-app.js
+      - run: node --input-type=module --check < sitecam-firebase/firebase-auth.js
+      - run: node --input-type=module --check < sitecam-firebase/firebase-firestore.js
+      - run: node --check scripts/prepare-offline-key.mjs
+      - run: node --check internal_offline_public_key.mjs
+      - run: node --input-type=module --check < internal_camera.js
+      - run: node --check internal_editor_scratch.mjs
+      - run: node --check internal_editor_photos.mjs
+      - name: PDF identity regression
+        run: |
+          node <<'NODE'
+          const assert = require('node:assert/strict');
+          const {checkMeta} = require('./drawing_core_v7.cjs');
+          const hash = 'a'.repeat(32);
+          const d = {size:1024,driveVersion:'1',md5:hash};
+          const m = {mimeType:'application/pdf',trashed:false,capabilities:{canDownload:true},size:'1024',version:'2',md5Checksum:hash};
+          assert.doesNotThrow(()=>checkMeta(d,m));
+          assert.doesNotThrow(()=>checkMeta(d,{...m,md5Checksum:hash.toUpperCase()}));
+          for(const bad of [{size:'1025'},{md5Checksum:'b'.repeat(32)},{md5Checksum:undefined},{trashed:true},{mimeType:'text/plain'},{capabilities:{canDownload:false}}]){
+            assert.throws(()=>checkMeta(d,{...m,...bad}),/drawing_changed/);
+          }
+          assert.throws(()=>checkMeta({...d,md5:undefined},m),/drawing_changed/);
+          console.log('9 PDF identity checks passed');
+          NODE

@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+const source=(await readFile(new URL('../internal_offline.js',import.meta.url),'utf8')).replace("import {normalize} from '/internal_management.mjs?v=90006';","const normalize=x=>x;");
+const Offline=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+test('offline create then edit note and after photo in ordered queue',async()=>{
+ const m=new Map();globalThis.localStorage={get length(){return m.size},key:i=>[...m.keys()][i]??null,getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};
+ const base={projectId:'p',drawingId:'d',pinId:'pin',page:1,x:.2,y:.3,state:'open',description:'First',before:'',after:'',queuedAt:'2026-12-12T00:00:00Z'};
+ let rows=Offline.add('u',{...base,operationId:'one',version:0});
+ let pin=Offline.visiblePins([],rows,'p','d',1)[0],next=Offline.pendingEdit(pin,rows,'p','d',1);
+ assert.equal(next.version,1);assert.equal(next.afterOperationId,'one');
+ rows=Offline.add('u',{...base,operationId:'two',version:1,afterOperationId:'one',description:'Edited'});
+ pin=Offline.visiblePins([],rows,'p','d',1)[0];next=Offline.pendingEdit(pin,rows,'p','d',1);
+ assert.equal(next.version,2);assert.equal(next.afterOperationId,'two');
+ rows=Offline.add('u',{...base,operationId:'three',version:2,afterOperationId:'two',description:'Improved',state:'progress'});
+ assert.equal(Offline.visiblePins([],rows,'p','d',1)[0].description,'Improved');
+ assert.equal(Offline.parseBackup(Offline.backup('u',rows),'u').length,3);
+ assert.throws(()=>Offline.add('u',{...base,operationId:'bad',version:3,afterOperationId:'one'}));
+ await Offline.mark('u','one','stale_version');rows=Offline.list('u');
+ assert.equal(Offline.pendingEdit(Offline.visiblePins([],rows,'p','d',1)[0],rows,'p','d',1),null);
+});

@@ -11,6 +11,6 @@
     "jsqr": "1.4.0"
   },
   "scripts": {
-    "postinstall": "node -e \"require('fs').copyFileSync(require.resolve('jsqr'),'sitecam-qr-decoder.js')\""
+    "postinstall": "node -e \"require('fs').copyFileSync(require.resolve('jsqr'),'sitecam-qr-decoder.js')\" && node scripts/prepare-offline-firebase.mjs && node scripts/prepare-offline-key.mjs"
   }
 }

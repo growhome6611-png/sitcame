@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {IDBFactory} from 'fake-indexeddb';
+import {createDraftPhotos,draftPhotoRecord,draftPhotoKey} from '../internal_editor_photos.mjs';
+const scope={uid:'u',projectId:'p',drawingId:'d',pinId:'a',version:0};
+const photo=(s='jpeg test')=>new Blob([s],{type:'image/jpeg'});
+const fixture=()=>{const indexedDB=new IDBFactory();return {indexedDB,store:createDraftPhotos({indexedDB})};};
+test('photo persists across store instances',async()=>{const {indexedDB,store}=fixture();assert.equal(await store.save(scope,'before',photo()),true);const r=await createDraftPhotos({indexedDB}).load(scope,'before');assert.equal(await r.text(),'jpeg test');});
+test('before and after stay separate',async()=>{const {store}=fixture();await store.save(scope,'before',photo('first'));await store.save(scope,'after',photo('second'));assert.equal(await (await store.load(scope,'before')).text(),'first');assert.equal(await (await store.load(scope,'after')).text(),'second');});
+test('photo cannot cross user project drawing pin or version',async()=>{const {store}=fixture();await store.save(scope,'before',photo());for(const k of ['uid','projectId','drawingId','pinId','version'])assert.equal(await store.load({...scope,[k]:k==='version'?1:'other'},'before'),null);});
+test('cleanup isolates other versions and pins',async()=>{const {store}=fixture();await store.save(scope,'before',photo());await store.save(scope,'after',photo());await store.save({...scope,version:1},'before',photo());await store.save({...scope,pinId:'b'},'after',photo());await store.remove(scope);assert.equal(await store.load(scope,'before'),null);assert.equal(await store.load(scope,'after'),null);assert.ok(await store.load({...scope,version:1},'before'));assert.ok(await store.load({...scope,pinId:'b'},'after'));});
+test('older write cannot replace newer photo',async()=>{const indexedDB=new IDBFactory();const a=createDraftPhotos({indexedDB,clock:()=>200}),b=createDraftPhotos({indexedDB,clock:()=>100});await a.save(scope,'before',photo('new'));assert.equal(await b.save(scope,'before',photo('old')),false);assert.equal(await (await a.load(scope,'before')).text(),'new');});
+test('reject malformed record and oversized photo',()=>{assert.throws(()=>draftPhotoKey({...scope,version:-1},'before'));assert.throws(()=>draftPhotoKey(scope,'other'));assert.throws(()=>draftPhotoRecord(scope,'before',new Blob(['x'],{type:'text/plain'})));assert.throws(()=>draftPhotoRecord(scope,'before',new Blob([new Uint8Array(16*1024*1024+1)],{type:'image/jpeg'})));});
