@@ -57,6 +57,9 @@ export function createPhotoCache({indexedDB=globalThis.indexedDB,clock=()=>Date.
  return tx('readwrite',(s,done)=>{const r=s.getAll();r.onsuccess=()=>{const now=clock(),keep=[];if(now<at||now-at>=TTL){done(false);return;}for(const x of r.result){if(JSON.stringify(x.key)===JSON.stringify(record.key)){if(x.at>at){done(false);return;}continue;}if(!Number.isSafeInteger(x.at)||now<x.at||now-x.at>=TTL||!Number.isSafeInteger(x.bytes)||x.bytes<1||x.bytes>LIMIT){s.delete(x.key);continue;}keep.push(x);}keep.sort((a,b)=>a.at-b.at);let bytes=keep.reduce((n,x)=>n+x.bytes,record.bytes);while(keep.length>=COUNT||bytes>LIMIT){const x=keep.shift();s.delete(x.key);bytes-=x.bytes;}s.put(record);done(true);};});
  },
  async load(scope){return tx('readonly',(s,done)=>{const r=s.get(keyOf(scope));r.onsuccess=()=>done(readPhoto(r.result,scope,clock()));});},
+ // Read media and its expiry from the same record/transaction. This never
+ // renews timestamps or removes expired entries; load() keeps its old shape.
+ async inspect(scope){return tx('readonly',(s,done)=>{const r=s.get(keyOf(scope));r.onsuccess=()=>{const media=readPhoto(r.result,scope,clock()),expiresAt=media?r.result.at+TTL:null;done(media&&Number.isSafeInteger(expiresAt)?{media,expiresAt}:null);};});},
  async removeUser(uid,projectId=null){return tx('readwrite',(s,done)=>{const r=s.getAllKeys();r.onsuccess=()=>{for(const k of r.result)if(Array.isArray(k)&&k[0]===uid&&(projectId===null||k[1]===projectId))s.delete(k);done(true);};});}
  };
 }

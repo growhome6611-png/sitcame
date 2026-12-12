@@ -94,3 +94,59 @@ test('metadata-only entries retain the 24-entry cap and older-version timestamps
  assert.deepEqual(await cache.load({...scope,pinId:'pin-24'}),{legacy});
  await cache.removeUser(scope.uid,scope.projectId);assert.equal(await cache.load({...scope,pinId:'pin-24'}),null);
 });
+
+test('readiness inspection returns exact expiry with validated media while load retains its original shape',async()=>{
+ let time=now;
+ const indexedDB=new IDBFactory(),cache=createPhotoCache({indexedDB,clock:()=>time}),at=now-ttl+60000;
+ const media={before:picture,after:picture,legacy};
+ await cache.save(scope,media,at);
+ const inspected=await cache.inspect(scope);
+ assert.deepEqual(inspected,{media,expiresAt:at+ttl});
+ assert.deepEqual(await cache.load(scope),media);
+ assert.equal('expiresAt' in await cache.load(scope),false);
+ inspected.media.legacy.engineer='Mutated consumer';
+ time++;
+ assert.deepEqual(await cache.inspect(scope),{media,expiresAt:at+ttl});
+});
+
+test('readiness expiry is exclusive at exactly eight hours and never renews or removes a record',async()=>{
+ let time=now;
+ const indexedDB=new IDBFactory(),cache=createPhotoCache({indexedDB,clock:()=>time}),media={legacy};
+ await cache.save(scope,media,now);
+ time=now+ttl-1;assert.deepEqual(await cache.inspect(scope),{media,expiresAt:now+ttl});
+ for(const checkAt of [now+ttl,now+ttl+1,now-1]){
+  time=checkAt;assert.equal(await cache.inspect(scope),null);assert.equal(await cache.load(scope),null);
+ }
+ // Going back to the record's valid interval proves inspection did not delete
+ // expired entries or replace their original creation time.
+ time=now;assert.deepEqual(await cache.inspect(scope),{media,expiresAt:now+ttl});
+});
+
+test('readiness inspection cannot reveal an expiry for another identity, drawing or version',async()=>{
+ const indexedDB=new IDBFactory(),cache=createPhotoCache({indexedDB,clock:()=>now});
+ await cache.save(scope,{legacy},now);
+ for(const [key,value] of Object.entries({uid:'two',projectId:'project-b',drawingId:'drawing-b',pinId:'other',version:3}))assert.equal(await cache.inspect({...scope,[key]:value}),null);
+ assert.deepEqual(await cache.inspect(scope),{media:{legacy},expiresAt:now+ttl});
+});
+
+test('readiness inspection performs one read-only record read without a second load or write',async()=>{
+ const factory=new IDBFactory(),transactions=[],reads=[];
+ const indexedDB={open(...args){
+  const request=factory.open(...args);
+  request.addEventListener('success',()=>{
+   const db=request.result,transaction=db.transaction.bind(db);
+   db.transaction=(...args)=>{
+    transactions.push(args[1]||'readonly');
+    const tx=transaction(...args),objectStore=tx.objectStore.bind(tx);
+    tx.objectStore=(...names)=>{const store=objectStore(...names),get=store.get.bind(store);store.get=key=>{reads.push(key);return get(key);};return store;};
+    return tx;
+   };
+  });
+  return request;
+ }};
+ const cache=createPhotoCache({indexedDB,clock:()=>now});
+ await cache.save(scope,{before:picture},now);
+ transactions.length=0;reads.length=0;
+ assert.deepEqual(await cache.inspect(scope),{media:{before:picture},expiresAt:now+ttl});
+ assert.deepEqual(transactions,['readonly']);assert.deepEqual(reads,[Object.values(scope)]);
+});
