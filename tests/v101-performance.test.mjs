@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readPdfChunks,readPdfChunkResponse,putMediaLRU,getMediaLRU} from '../internal_perf.mjs';
+import {readPdfChunks,readPdfChunkResponse,putMediaLRU,getMediaLRU,detailRegion} from '../internal_perf.mjs';
 
 const source=Uint8Array.from({length:23},(_,i)=>i);
 const chunk=(offset)=>({offset,data:Buffer.from(source.slice(offset,offset+4)).toString('base64')});
@@ -83,4 +83,20 @@ test('binary responses without valid offset are rejected',async()=>{
     if(offset!==null)headers['X-SiteCam-PDF-Offset']=offset;
     await assert.rejects(readPdfChunkResponse(new Response(source,{headers}),()=>{}),/offset invalid/);
   }
+});
+
+test('deep zoom clips visible region without changing page coordinates',()=>{
+ const r=detailRegion({left:-100,top:-200,width:2000,height:3000},{left:0,top:0,width:400,height:600},2);
+ assert.deepEqual(r,{x:100,y:200,w:400,h:600,width:800,height:1200,sx:2,sy:2});
+});
+test('deep zoom clips centered page edges',()=>{
+ const r=detailRegion({left:20,top:30,width:100,height:200},{left:0,top:0,width:80,height:100},1);
+ assert.equal(r.x,0);assert.equal(r.y,0);assert.equal(r.w,60);assert.equal(r.h,70);
+});
+test('deep zoom bounds raster size and rejects invisible or invalid inputs',()=>{
+ const p={left:0,top:0,width:10000,height:10000};
+ const r=detailRegion(p,p,3);
+ assert.ok(r.width*r.height<=3000000);assert.ok(r.width<=2048&&r.height<=2048);
+ assert.equal(detailRegion(p,{...p,left:10001},2),null);
+ assert.equal(detailRegion({...p,width:NaN},p),null);
 });

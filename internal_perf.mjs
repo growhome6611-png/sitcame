@@ -47,3 +47,15 @@ export async function readPdfChunkResponse(response,readJson){
   if(offset===null||! /^(0|[1-9][0-9]*)$/.test(offset)||!Number.isSafeInteger(Number(offset)))throw Error('PDF offset invalid');
   return {offset:Number(offset),bytes:new Uint8Array(await response.arrayBuffer())};
 }
+
+// Viewport-only raster geometry, independent of PDF page rotation and pin coordinates.
+export function detailRegion(paper,view,dpr=1,maxPixels=3000000){
+  if(![paper.left,paper.top,paper.width,paper.height,view.left,view.top,view.width,view.height,dpr,maxPixels].every(Number.isFinite)||paper.width<=0||paper.height<=0||view.width<=0||view.height<=0||dpr<=0||maxPixels<4)return null;
+  const x=Math.max(0,view.left-paper.left),y=Math.max(0,view.top-paper.top);
+  const w=Math.min(paper.width,view.left+view.width-paper.left)-x,h=Math.min(paper.height,view.top+view.height-paper.top)-y;
+  if(w<=0||h<=0)return null;
+  const ratio=Math.min(dpr,2,Math.sqrt(maxPixels/(w*h)),2048/w,2048/h);
+  const width=Math.max(1,Math.floor(w*ratio)),height=Math.max(1,Math.floor(h*ratio));
+  if(width*height>maxPixels)return null;
+  return {x,y,w,h,width,height,sx:width/w,sy:height/h};
+}
