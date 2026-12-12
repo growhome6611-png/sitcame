@@ -18,7 +18,7 @@ function plan({person,links,profiles,now=Date.now()}){
   const {project:p,invite:r}=matches[0];
   let reason='';
   if(!p||!r||p.archived===true||p.locked===true)reason='project_unavailable';
-  else if(r.enabled!==true||r.generation!==(p.generation||0)||(!r.permanent&&r.expiresAt>0&&r.expiresAt<=now))reason='profile_inactive';
+  else if(r.enabled!==true||r.generation!==(p.generation||0)||(r.permanent!==true&&(!Number.isFinite(r.expiresAt)||r.expiresAt<=now)))reason='profile_inactive';
   else if(!roles.assignable.includes(r.role))reason='unsupported_role';
   else if(r.id!==inviteId)reason='profile_mismatch';
   if(reason){excluded.push({projectId,reason});continue;}
