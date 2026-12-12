@@ -5,13 +5,13 @@ export function stampLines(meta,now=new Date(),native=false){return [
   'DONG HUI · '+(meta.kind==='after'?'KHẮC PHỤC':'HIỆN TRẠNG'),
   'Công trình: '+text(meta.project),
   'Bản vẽ: '+text(meta.drawing)+' · T'+meta.page,
-  'Tên hiển thị: '+text(meta.person)+' · #'+text(meta.pin).slice(0,8),
+  'Tên hiển thị: '+text(meta.person)+' · #'+text(meta.code||meta.pin).slice(0,32),
   (native?'Ghi dấu: ':'Chụp: ')+now.toLocaleString('vi-VN',{hour12:false})
 ];}
 export function outputSize(w,h,edge=1440){if(!(w>0&&h>0))throw Error('Camera chưa sẵn sàng.');const k=Math.min(1,edge/Math.max(w,h));return [Math.max(1,Math.round(w*k)),Math.max(1,Math.round(h*k))];}
 function fit(ctx,s,max){if(ctx.measureText(s).width<=max)return s;let a=Array.from(s);while(a.length&&ctx.measureText(a.join('')+'…').width>max)a.pop();return a.join('')+'…';}
 let logoPromise;
-function logo(){return logoPromise||(logoPromise=new Promise(resolve=>{const i=new Image();const timer=setTimeout(()=>resolve(null),1500);i.onload=()=>{clearTimeout(timer);resolve(i)};i.onerror=()=>{clearTimeout(timer);resolve(null)};i.src='/dong_hui_logo.png';}));}
+function logo(){return logoPromise||(logoPromise=new Promise(resolve=>{const i=new Image();const timer=setTimeout(()=>resolve(null),1500);i.onload=()=>{clearTimeout(timer);resolve(i)};i.onerror=()=>{clearTimeout(timer);resolve(null)};i.src='/dong_hui_logo.png';}).then(image=>{if(!image)logoPromise=null;return image;}));}
 export async function stampedBlob(source,w,h,meta,now=new Date(),native=false){const [cw,ch]=outputSize(w,h),c=document.createElement('canvas');c.width=cw;c.height=ch;const g=c.getContext('2d',{alpha:false});if(!g)throw Error('Không tạo được ảnh.');g.drawImage(source,0,0,cw,ch);const fs=Math.max(8,Math.min(Math.round(Math.min(cw,ch)*.038),Math.floor(ch/9))),pad=Math.max(3,Math.round(fs*.45)),lh=Math.ceil(fs*1.2),lines=stampLines(meta,now,native),height=lh*lines.length+pad*2,y=ch-height;
  g.fillStyle='rgba(10,24,38,.78)';g.fillRect(0,y,cw,height);g.fillStyle='#18577c';g.fillRect(0,y,cw,lh+pad);g.textBaseline='middle';g.font='bold '+fs+'px Arial,sans-serif';const im=await logo();let left=pad;if(im&&im.naturalWidth&&im.naturalHeight){const ih=lh*.85,iw=Math.min(ih*im.naturalWidth/im.naturalHeight,cw*.18);g.fillStyle='#fff';g.fillRect(pad,y+pad/2,iw,ih);g.drawImage(im,pad,y+pad/2,iw,ih);left+=iw+pad;}g.fillStyle='#fff';g.fillText(fit(g,lines[0],cw-left-pad),left,y+pad+lh/2);g.font=fs+'px Arial,sans-serif';for(let i=1;i<lines.length;i++)g.fillText(fit(g,lines[i],cw-2*pad),pad,y+pad+lh*(i+.5));return new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(Error('Không tạo được JPEG.')),'image/jpeg',.88));}
 export async function stampNative(file,meta){const url=URL.createObjectURL(file);try{const im=new Image();im.src=url;await im.decode();return await stampedBlob(im,im.naturalWidth,im.naturalHeight,meta,new Date(),true);}finally{URL.revokeObjectURL(url);}}
@@ -30,4 +30,4 @@ $('scCameraShutter').onclick=async()=>{const c=current,g=generation,v=$('scCamer
 $('scCameraRetake').onclick=()=>{if(!busy)void start();};
 $('scCameraUse').onclick=()=>{const c=current,b=shot;if(!b||!c?.valid())return;closeCamera();c.accept(b);};
 $('scCameraDownload').onclick=()=>{if(!shot||!current?.valid())return;const a=document.createElement('a');a.href=previewUrl;a.download='SiteCam-'+current.meta.pin.slice(0,8)+'-'+Date.now()+'.jpg';document.body.append(a);a.click();a.remove();};
-window.addEventListener('pagehide',closeCamera);document.addEventListener('visibilitychange',()=>{if(document.hidden&&current)closeCamera();});
+window.addEventListener('pagehide',closeCamera);document.addEventListener('visibilitychange',()=>{if(document.hidden&&current){const c=current;if(shot){stop();return;}closeCamera();if(c.valid())c.cancel?.();}});
