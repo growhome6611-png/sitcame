@@ -240,3 +240,6 @@ html.sitecam-handheld #viewer #reportImageToggle{display:none!important}
 .offline-progress-label span{min-width:0;overflow-wrap:anywhere}
 .offline-progress progress{display:block;width:100%;height:5px;accent-color:#176384;margin:2px 0}
 .offline-progress[data-ready="true"] progress{accent-color:#16834b}
+
+.offline-progress[data-ready="true"] .offline-progress-label{color:#146c38;font-weight:700}
+.offline-progress[data-ready="true"]{background:#e9f7ed;border-radius:4px}
