@@ -1,7 +1,7 @@
 'use strict';
 const crypto=require('node:crypto');
 const TTL=8*60*60*1000;
-const roles=new Set(['legacy','engineer','supervisor','manager','support']);
+const roles=new Set(['legacy','engineer','supervisor','manager','support','admin']);
 function issueOfflineGrant({uid,projectId,role,generation,now=Date.now(),privateKey,drawing=null}){
   if(!privateKey)throw Error('offline_signing_not_configured');
   const key=crypto.createPrivateKey(privateKey);

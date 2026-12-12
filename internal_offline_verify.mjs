@@ -1,6 +1,6 @@
 // Verify only with a trusted, independently provisioned P-256 public key.
 export const TTL=8*60*60*1000;
-const roles=new Set(['legacy','engineer','supervisor','manager','support']);
+const roles=new Set(['legacy','engineer','supervisor','manager','support','admin']);
 function decode(s,max){
   if(typeof s!=='string'||!s.length||s.length>max||!/^[A-Za-z0-9_-]+$/.test(s)||s.length%4===1)throw Error('offline_grant_invalid');
   const raw=atob(s.replace(/-/g,'+').replace(/_/g,'/'));

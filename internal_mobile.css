@@ -228,3 +228,8 @@ html.sitecam-handheld #viewer .planbar.compact-pager-moved{display:none}
 html.sitecam-handheld #viewer .pinFooter{gap:.25rem;padding:0;margin:0}
 html.sitecam-handheld #viewer .pinFooter #count{margin:0;flex:none}
 @media(min-width:440px){html.sitecam-handheld #viewer .viewerstatus.compact-action-bar button{min-height:2.5rem;height:2.5rem;min-width:2.5rem}html.sitecam-handheld #viewer .viewerstatus.compact-action-bar .iconbtn{width:2.5rem;height:2.5rem;min-height:2.5rem}}
+
+/* V10.3.14: offline tools scroll independently, without shrinking the map permanently. */
+#offlineLibrary[open]{flex:0 1 auto;min-height:0;max-height:56dvh;overflow-y:auto;overscroll-behavior-y:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;padding:0 .25rem .75rem}
+#offlineLibrary[open]>summary{position:sticky;top:0;z-index:2;background:#eef4f8;padding:.375rem 0;cursor:pointer}
+#offlineLibrary[open] #offlineAdvanced{min-height:0;overflow:visible;touch-action:pan-y}

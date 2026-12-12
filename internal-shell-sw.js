@@ -1,22 +1,22 @@
 /* Public, versioned application assets only. Never cache API or project data. */
 (() => {
- const CACHE='sitecamInternalShell-v102-stage48';
+ const CACHE='sitecamInternalShell-v102-stage49';
  const ASSETS=[
- '/internal.html','/company_portal.css?v=7230','/internal_mobile.css?v=10316',
+ '/internal.html','/company_portal.css?v=7230','/internal_mobile.css?v=10321',
  '/sitecam-firebase/firebase-app.js','/sitecam-firebase/firebase-auth.js','/sitecam-firebase/firebase-firestore.js',
- '/internal.webmanifest','/icons/sitecam-192.png','/dong_hui_logo.png','/internal.js?v=10320','/internal_preview_cache.mjs?v=10302',
+ '/internal.webmanifest','/icons/sitecam-192.png','/dong_hui_logo.png','/internal.js?v=10321','/internal_preview_cache.mjs?v=10302',
  '/internal_reliability.mjs?v=10000','/internal_perf.mjs?v=10308',
  '/internal_pin_style.mjs?v=91010','/internal_classic_note.mjs?v=91010',
  '/internal_api_response.mjs?v=91010','/internal_assignment.mjs?v=91010',
  '/internal_management.mjs?v=91010','/internal_management.mjs?v=90006',
- '/internal_offline.js?v=10218','/internal_push_client.js?v=10320',
+ '/internal_offline.js?v=10218','/internal_push_client.js?v=10321',
  '/internal_notifications.js?v=91010','/company_bridge.js?v=91010',
  '/internal_editor_scratch.mjs','/internal_editor_photos.mjs','/internal_offline_verify.mjs','/internal_offline_grant_store.mjs','/internal_offline_trust.mjs','/internal_offline_public_key.mjs','/internal_offline_resume.mjs','/internal_offline_pin_cache.mjs','/internal_offline_photo_cache.mjs',
  '/sitecam-pdf.mjs?v=6231','/sitecam-pdf-worker.mjs?v=6231','/internal_camera.js?v=10224','/internal_report.js?v=91010','/internal_legacy_report.mjs?v=9083','/internal_pin_style.mjs?v=9083','/internal_pin_style.mjs','/internal_management.mjs','/sitecam-pdf-lib.js?v=6232'
  ];
  const allowed=new Set(ASSETS);
  const navigationPath=u=>u.pathname==='/internal.html'&&(u.search===''||/^\?v=\d{5}$/.test(u.search)||/^\?p=[A-Za-z0-9_-]{1,100}&d=[A-Za-z0-9_-]{1,100}&pin=[A-Za-z0-9_-]{1,100}&page=\d{1,5}$/.test(u.search))?'/internal.html':null;
- const marker='/__sitecam_internal_shell_ready_v102_stage48__';
+ const marker='/__sitecam_internal_shell_ready_v102_stage49__';
  // Use a complete earlier release if an update has activated before its new shell is prepared.
  async function previousNavigation(){const keys=(await caches.keys()).filter(k=>/^sitecamInternalShell-v102-stage\d+$/.test(k)&&k!==CACHE).sort((a,b)=>Number(b.split('stage').pop())-Number(a.split('stage').pop()));for(const key of keys){const c=await caches.open(key),stage=key.split('stage').pop();if(await c.match('/__sitecam_internal_shell_ready_v102_stage'+stage+'__')){const hit=await c.match('/internal.html');if(hit)return hit;}}return null;}
  async function previousAsset(path){if(!/^\/internal(?:[_.-][A-Za-z0-9_-]+)*\.(?:js|mjs|css)(?:\?v=\d+)?$/.test(path))return null;const keys=(await caches.keys()).filter(k=>/^sitecamInternalShell-v102-stage\d+$/.test(k)&&k!==CACHE).sort((a,b)=>Number(b.split('stage').pop())-Number(a.split('stage').pop()));for(const key of keys){const c=await caches.open(key),stage=key.split('stage').pop();if(await c.match('/__sitecam_internal_shell_ready_v102_stage'+stage+'__')){const hit=await c.match(path);if(hit)return hit;}}return null;}
@@ -48,7 +48,7 @@
   const port=event.ports[0];
   event.waitUntil((async()=>{try{
    if(event.data.type==='SITECAM_PREPARE_SHELL')await prepare();
-   port.postMessage({ok:await ready(),version:'v102-stage2',release:'v102-stage48',count:ASSETS.length});
+   port.postMessage({ok:await ready(),version:'v102-stage2',release:'v102-stage49',count:ASSETS.length});
   }catch(e){port.postMessage({ok:false,version:'v102-stage2',error:String(e.message||e)});}})());
  });
  self.addEventListener('fetch',event=>{

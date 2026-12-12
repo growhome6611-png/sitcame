@@ -95,7 +95,7 @@ if(b.op==='reminderPreview'){requireAdmin();await access();const result=await re
 if(b.op==='directorySave'){requireAdmin();const result=await txn(async(t,{proj})=>{const patch=assignment.directoryUpdate(proj,b,actor,at);t.set(pr,patch,{merge:true});return assignment.directoryOf({...proj,...patch});});return reply(200,result);}
 if(b.op==='projectAccess'){const a=await access();return reply(200,{name:a.name,project:a.proj,projectRole:a.projectRole,title:a.title||''});}
 if(b.op==='offlineGrant'){
- if(isAdmin||companyRecord||!anon)c.fail('role_read_only',403);
+ if(companyRecord||(!isAdmin&&!anon))c.fail('role_read_only',403);
  const a=await access();
  const key=process.env.SITECAM_OFFLINE_SIGNING_PRIVATE_KEY;
  if(!key)c.fail('offline_signing_not_configured',503);

@@ -12,7 +12,7 @@ let historyCursor=null,historyRun=0;
 import * as Assignment from '/internal_assignment.mjs?v=91010';
 import * as Mg from '/internal_management.mjs?v=91010';
 import * as Offline from '/internal_offline.js?v=10218';
-import * as Push from '/internal_push_client.js?v=10320';
+import * as Push from '/internal_push_client.js?v=10321';
 import {mountNotifications,LIMIT as NOTICE_LIMIT} from '/internal_notifications.js?v=91010';
 import {thumbnail} from './company_bridge.js?v=91010';
 const $=id=>document.getElementById(id),say=t=>$('notice').textContent=t,uid=()=>crypto.randomUUID();
@@ -84,7 +84,7 @@ function resetInvite(){resetPersonal();resetCatalogManage();clearFolder(); $('in
 let joinedRows=[],desiredProject='',stopCompany=null,projectWatchRun=0;
 const roleNames={company:'Quản lý cấp công ty · ghi nhận lỗi',admin:'Quản trị viên / 管理员',legacy:'Thành viên cũ / 原成员',engineer:'Kỹ sư / 工程师',supervisor:'Chỉ huy trưởng / 项目负责人',manager:'Giám đốc hạng mục / 项目经理',support:'Nhân sự hỗ trợ · chỉ xem / 现场支持（只读）'};
 function projectRole(){if(coldOfflineGrant)return offlineAllowed(project)?coldOfflineGrant.role:'support';if(session?.role==='admin')return 'admin';if(session?.companyIdentity)return session.company&&joinedRows.some(x=>x.id===project)?'company':'support';const row=joinedRows.find(x=>x.id===project);return !row?'support':row.projectRole===undefined?'legacy':['engineer','supervisor','manager','support'].includes(row.projectRole)?row.projectRole:'support';}
-function canChangePin(p){if(coldOfflineGrant&&(!offlineAllowed(project)||!verifiedPages.has(JSON.stringify([project,drawing,page]))||p&&(p.page!==page||p.projectId&&p.projectId!==project||p.drawingId&&p.drawingId!==drawing)))return false;const role=projectRole();if(role==='company')return !p||p.state!=='closed'&&p.createdById===session.uid;return ['admin','legacy','manager','supervisor','engineer'].includes(role)&&!(role==='engineer'&&p?.state==='closed');}
+function canChangePin(p){if(coldOfflineGrant?.role==='admin'&&p?.state==='closed')return false;if(coldOfflineGrant&&(!offlineAllowed(project)||!verifiedPages.has(JSON.stringify([project,drawing,page]))||p&&(p.page!==page||p.projectId&&p.projectId!==project||p.drawingId&&p.drawingId!==drawing)))return false;const role=projectRole();if(role==='company')return !p||p.state!=='closed'&&p.createdById===session.uid;return ['admin','legacy','manager','supervisor','engineer'].includes(role)&&!(role==='engineer'&&p?.state==='closed');}
 function canApprove(){if(coldOfflineGrant)return false;return ['admin','legacy','manager','supervisor'].includes(projectRole());}
 function roleUI(){renderCompactConnection();const role=projectRole();const person=joinedRows.find(x=>x.id===project);const company=session?.company;const label=company?'Cấp công ty · ghi nhận lỗi':roleNames[role];$('projectRoleStatus').textContent=project&&session?.role!=='admin'?[person?.title||company?.title,label,person?.category||company?.department].filter(Boolean).join(' · '):'';if(session?.role==='member')$('who').textContent=company?[company.name,company.title,company.department].filter(Boolean).join(' · '):person?.memberName?[person.memberName,person.title||roleNames[role]].filter(Boolean).join(' · '):'Thành viên · '+session.uid;$('newPin').disabled=!canChangePin(null);if(!canChangePin(null))setPlacing(false);if(draft){const locked=!canChangePin(draft);for(const el of $('editor').querySelectorAll('input,textarea,select'))el.disabled=locked;for(const id of ['mgCalcDeadline','mgCopyLegacy','beforeCamera','beforeGallery','afterCamera','afterGallery'])$(id).disabled=locked;$('save').disabled=locked||saveBusy;const closed=$('state').querySelector('option[value=closed]');if(closed)closed.disabled=!canApprove();$('roleEditStatus').textContent=locked?'Chỉ xem · không có quyền sửa lỗi này':!canApprove()?(role==='company'?'Cấp công ty ghi nhận lỗi; giám đốc hạng mục hoặc chỉ huy trưởng xác nhận hoàn thành.':'Kỹ sư cập nhật; giám đốc hạng mục hoặc chỉ huy trưởng xác nhận hoàn thành.'):'';}if(quickPin)hideQuick();if(reportCtx)reportCount();}
 
@@ -288,7 +288,7 @@ async function prepareOfflineCurrent(automatic=false){
  if(offlineAutoBusy||grantBusy||autoGrantBusy||offlineMutation||shellBusy||$('offlinePreparePhotos').disabled||$('offlinePreparePins').disabled||$('offlineGrantPrepare').disabled)return;
  const status=$('offlineAutoStatus'),advanced=$('offlineAdvanced'),button=$('offlineAutoPrepare');
  const u=session?.uid,p=project,d=drawing,n=page,e=epoch,l=loadEpoch,doc=pdf,r=catalog.find(x=>x.id===d);
- if(!u||!r||!doc||session.role!=='member'||session.companyIdentity||coldOfflineGrant||!navigator.onLine){status.textContent='Mở bản vẽ bằng mã thành viên khi có mạng.';return;}
+ if(!u||!r||!doc||!['member','admin'].includes(session.role)||session.companyIdentity||coldOfflineGrant||!navigator.onLine){status.textContent='Mở bản vẽ bằng tài khoản được cấp quyền khi có mạng.';return;}
  const alive=()=>navigator.onLine&&u===session?.uid&&p===project&&d===drawing&&n===page&&e===epoch&&l===loadEpoch&&doc===pdf&&(!automatic||autoPrepareEnabled()&&!document.hidden);
  const check=()=>{if(!alive())throw Error('Đã đổi trang, bản vẽ hoặc mất mạng. Hãy chuẩn bị lại.');};
  offlineAutoBusy=true;button.disabled=true;advanced.inert=true;
@@ -317,7 +317,7 @@ $('offlineAutomatic').checked=autoPrepareEnabled();
 $('offlineAutomatic').onchange=()=>{try{localStorage.setItem(autoPrepareKey,$('offlineAutomatic').checked?'1':'0');}catch{$('offlineAutomatic').checked=false;}scheduleAutomaticOffline();};
 function scheduleAutomaticOffline(){
  clearTimeout(autoPrepareTimer);
- if(!autoPrepareEnabled()||document.hidden||!navigator.onLine||coldOfflineGrant||!pdf||session?.role!=='member'||session.companyIdentity)return;
+ if(!autoPrepareEnabled()||document.hidden||!navigator.onLine||coldOfflineGrant||!pdf||!['member','admin'].includes(session?.role)||session.companyIdentity)return;
  const u=session.uid,p=project,d=drawing,n=page,l=loadEpoch,e=epoch,doc=pdf;
  const key=JSON.stringify([u,p,d,n]);
  const signature=JSON.stringify(marks.map(x=>[x.id,x.version,!!x.deleted]).sort((a,b)=>String(a[0]).localeCompare(String(b[0]))));
@@ -338,7 +338,7 @@ let offlineBatchCancel=false;
 let projectAutoTimer=0,projectAutoKey='',projectAutoAt=0;
 function scheduleProjectOffline(){
  clearTimeout(projectAutoTimer);
- if(!autoPrepareEnabled()||!navigator.onLine||document.hidden||!pdf||session?.role!=='member'||session.companyIdentity||coldOfflineGrant)return;
+ if(!autoPrepareEnabled()||!navigator.onLine||document.hidden||!pdf||!['member','admin'].includes(session?.role)||session.companyIdentity||coldOfflineGrant)return;
  const u=session.uid,p=project,e=epoch,l=loadEpoch,key=JSON.stringify([u,p,catalog.map(r=>[r.id,r.size]).sort()]);
  if(key===projectAutoKey&&Date.now()-projectAutoAt<30*60000)return;
  projectAutoTimer=setTimeout(async()=>{
@@ -363,7 +363,7 @@ async function prepareProjectPdfs(){
  const status=$('offlineBatchStatus'),stop=$('offlineBatchStop'),advanced=$('offlineAdvanced'),button=$('offlineBatchPrepare');
  if(offlineAutoBusy||offlineMutation||grantBusy||autoGrantBusy||shellBusy)return;
  const u=session?.uid,p=project,e=epoch,items=[...catalog];
- if(!u||!p||!items.length||!pdf||!drawing||session.role!=='member'||session.companyIdentity||coldOfflineGrant||!navigator.onLine){status.textContent='Mở một bản vẽ của công trình bằng mã thành viên khi có mạng.';return;}
+ if(!u||!p||!items.length||!pdf||!drawing||!['member','admin'].includes(session.role)||session.companyIdentity||coldOfflineGrant||!navigator.onLine){status.textContent='Mở một bản vẽ của công trình khi có mạng.';return;}
  const initialDrawing=drawing,initialDoc=pdf,initialLoad=loadEpoch;
  const scope=()=>epoch===e&&session?.uid===u&&project===p;
  const alive=()=>scope()&&navigator.onLine&&!offlineBatchCancel&&drawing===initialDrawing&&pdf===initialDoc&&loadEpoch===initialLoad;
@@ -546,7 +546,7 @@ async function loadColdDrawingCatalog(u,e,p){
   }
  }catch(err){console.warn('SiteCam offline catalog:',err?.name||'Error');}
 }
-async function restoreColdOffline(u,e){if(!u?.isAnonymous||navigator.onLine)return false;const {createOfflineResume}=await import('/internal_offline_resume.mjs');const result=await createOfflineResume({storage:localStorage}).restore(u.uid,(uid,p,d)=>bootDeadline(cacheGet(uid+':'+p+':'+d.id+':'+d.size),'Kho PDF phản hồi quá lâu.',5000));if(!result||e!==epoch||user!==u||navigator.onLine)return false;const g=result.grant;session={uid:g.uid,role:'member',companyIdentity:false};coldOfflineGrant=g;project=g.projectId;drawing=g.drawing.id;catalog=[{...g.drawing,active:true}];joinedRows=[{id:project,name:project,projectRole:g.role}];lastAccess={uid:g.uid,p:project,at:g.iat};$('body').hidden=false;$('admin').hidden=$('adminToggle').hidden=$('joinToggle').hidden=$('joinPanel').hidden=true;$('login').disabled=$('anonymous').disabled=$('logout').disabled=true;options($('projects'),joinedRows,project,'Công trình');refreshDrawingOptions(drawing,'Bản vẽ');roleUI();queueStatus();const lib=await pdfLibrary();if(e!==epoch||navigator.onLine||!offlineAllowed(project))throw Error('Phiên ngoại tuyến không còn hợp lệ.');lib.GlobalWorkerOptions.workerSrc='/sitecam-pdf-worker.mjs?v=6231';loading=lib.getDocument({data:result.bytes,isEvalSupported:false});const doc=await loading.promise;if(e!==epoch||navigator.onLine||!offlineAllowed(project)){doc.destroy().catch(()=>{});throw Error('Phiên ngoại tuyến không còn hợp lệ.');}pdf=doc;page=1;zoom=1;let resumePage=1;try{const n=Number(localStorage.getItem('sitecam:offline-page:'+JSON.stringify([g.uid,g.projectId,g.drawing.id])));if(Number.isInteger(n)&&n>=1&&n<=doc.numPages){const c=await pinCache();const rows=await bootDeadline(c.load({uid:g.uid,projectId:g.projectId,drawingId:g.drawing.id,page:n}),'Kho ghim phản hồi quá lâu.',2500);if(rows)resumePage=n;}}catch{}if(e!==epoch||navigator.onLine||!offlineAllowed(project))throw Error('Phiên ngoại tuyến không còn hợp lệ.');await showPage(resumePage);if(e!==epoch)return false;clearTimeout(coldOfflineTimer);coldOfflineTimer=setTimeout(()=>{if(e===epoch&&coldOfflineGrant)expireColdOffline();},Math.max(0,g.exp-Date.now()));say('Đã mở bản vẽ ngoại tuyến · chỉ sửa trang ghim đã xác nhận theo quyền được cấp; chưa nghiệm thu hoặc xóa lỗi.');void loadColdDrawingCatalog(u,e,g.projectId);return true;}
+async function restoreColdOffline(u,e){if(!u?.uid||navigator.onLine)return false;const {createOfflineResume}=await import('/internal_offline_resume.mjs');const result=await createOfflineResume({storage:localStorage}).restore(u.uid,(uid,p,d)=>bootDeadline(cacheGet(uid+':'+p+':'+d.id+':'+d.size),'Kho PDF phản hồi quá lâu.',5000));if(!result||e!==epoch||user!==u||navigator.onLine)return false;const g=result.grant;if((g.role==='admin')===!!u.isAnonymous)return false;session={uid:g.uid,role:g.role==='admin'?'admin':'member',email:g.role==='admin'?(u.email||'Quản trị viên'):'',companyIdentity:false};if(g.role==='admin')$('who').textContent=(u.email||'')+' · Quản trị viên ngoại tuyến';coldOfflineGrant=g;project=g.projectId;drawing=g.drawing.id;catalog=[{...g.drawing,active:true}];joinedRows=[{id:project,name:project,projectRole:g.role}];lastAccess={uid:g.uid,p:project,at:g.iat};$('body').hidden=false;$('admin').hidden=$('adminToggle').hidden=$('joinToggle').hidden=$('joinPanel').hidden=true;$('login').disabled=$('anonymous').disabled=$('logout').disabled=true;options($('projects'),joinedRows,project,'Công trình');refreshDrawingOptions(drawing,'Bản vẽ');roleUI();queueStatus();const lib=await pdfLibrary();if(e!==epoch||navigator.onLine||!offlineAllowed(project))throw Error('Phiên ngoại tuyến không còn hợp lệ.');lib.GlobalWorkerOptions.workerSrc='/sitecam-pdf-worker.mjs?v=6231';loading=lib.getDocument({data:result.bytes,isEvalSupported:false});const doc=await loading.promise;if(e!==epoch||navigator.onLine||!offlineAllowed(project)){doc.destroy().catch(()=>{});throw Error('Phiên ngoại tuyến không còn hợp lệ.');}pdf=doc;page=1;zoom=1;let resumePage=1;try{const n=Number(localStorage.getItem('sitecam:offline-page:'+JSON.stringify([g.uid,g.projectId,g.drawing.id])));if(Number.isInteger(n)&&n>=1&&n<=doc.numPages){const c=await pinCache();const rows=await bootDeadline(c.load({uid:g.uid,projectId:g.projectId,drawingId:g.drawing.id,page:n}),'Kho ghim phản hồi quá lâu.',2500);if(rows)resumePage=n;}}catch{}if(e!==epoch||navigator.onLine||!offlineAllowed(project))throw Error('Phiên ngoại tuyến không còn hợp lệ.');await showPage(resumePage);if(e!==epoch)return false;clearTimeout(coldOfflineTimer);coldOfflineTimer=setTimeout(()=>{if(e===epoch&&coldOfflineGrant)expireColdOffline();},Math.max(0,g.exp-Date.now()));say('Đã mở bản vẽ ngoại tuyến · chỉ sửa trang ghim đã xác nhận theo quyền được cấp; chưa nghiệm thu hoặc xóa lỗi.');void loadColdDrawingCatalog(u,e,g.projectId);return true;}
 async function rememberOfflineSelection(grant,uid,p,d){const {OFFLINE_TRUSTED_KEY,sameOfflineKey}=await import('/internal_offline_trust.mjs');if(!sameOfflineKey(OFFLINE_TRUSTED_KEY,grantPublicKey))return false;const {createOfflineResume}=await import('/internal_offline_resume.mjs');const resume=createOfflineResume({storage:localStorage});await resume.remember(grant,{uid,projectId:p,drawingId:d},grantPublicKey);return true;}
 function clearOfflineSelection(uid,p=null){try{const key='sitecam:offline-resume:v1',s=JSON.parse(localStorage.getItem(key));if(s?.uid===uid&&(p===null||s.projectId===p))localStorage.removeItem(key);}catch{}}
 async function offlineGrantStore(){
@@ -573,7 +573,7 @@ async function prepareOfflineGrant(){
 async function issueCurrentOfflineGrant(){
  const status=$('offlineGrantStatus'),uid=session?.uid,p=project,d=drawing,e=epoch,l=loadEpoch,run=++grantRequest;
  const alive=()=>run===grantRequest&&e===epoch&&uid===session?.uid&&p===project&&d===drawing&&l===loadEpoch;
- if(!uid||!p||!d||!pdf||session.role!=='member'||session.companyIdentity||!navigator.onLine){status.textContent='Chọn công trình bằng tài khoản thành viên và kết nối mạng.';return;}
+ if(!uid||!p||!d||!pdf||!['member','admin'].includes(session.role)||session.companyIdentity||!navigator.onLine){status.textContent='Chọn công trình được cấp quyền và kết nối mạng.';return;}
  status.textContent='Đang xác nhận quyền với máy chủ…';
  try{
   const store=await offlineGrantStore();
@@ -591,7 +591,7 @@ async function issueCurrentOfflineGrant(){
 $('offlineGrantPrepare').onclick=work(prepareOfflineGrant);
 // Refresh only an explicitly prepared drawing, never silently enable offline access.
 async function refreshPreparedOfflineGrant(){
- if(autoGrantBusy||grantBusy||offlineAutoBusy||offlineMutation||document.hidden||!navigator.onLine||coldOfflineGrant||!pdf||session?.role!=='member'||session.companyIdentity||!grantPublicKey)return;
+ if(autoGrantBusy||grantBusy||offlineAutoBusy||offlineMutation||document.hidden||!navigator.onLine||coldOfflineGrant||!pdf||!['member','admin'].includes(session?.role)||session.companyIdentity||!grantPublicKey)return;
  const u=session.uid,p=project,d=drawing,e=epoch,l=loadEpoch,doc=pdf;
  if(!p||!d)return;
  const alive=()=>!document.hidden&&navigator.onLine&&!coldOfflineGrant&&session?.uid===u&&project===p&&drawing===d&&epoch===e&&loadEpoch===l&&pdf===doc;
