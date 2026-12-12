@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readPdfChunks,putMediaLRU,getMediaLRU} from '../internal_perf.mjs';
+import {readPdfChunks,readPdfChunkResponse,putMediaLRU,getMediaLRU} from '../internal_perf.mjs';
 
 const source=Uint8Array.from({length:23},(_,i)=>i);
 const chunk=(offset)=>({offset,data:Buffer.from(source.slice(offset,offset+4)).toString('base64')});
@@ -57,4 +57,30 @@ test('media cache rejects oversize and enforces byte budget',()=>{
   putMediaLRU(m,'b',{after:'abcd'},limits);
   putMediaLRU(m,'c',{before:'123456'},limits);
   assert.deepEqual([...m.keys()],['b']);
+});
+
+test('binary chunks and legacy chunks can be mixed without byte loss',async()=>{
+  const bytes=await readPdfChunks({...options,fetchChunk:async offset=>offset%8===0?{offset,bytes:source.slice(offset,offset+4)}:chunk(offset)});
+  assert.deepEqual(bytes,source);
+});
+test('binary short chunks and mismatched offsets fail closed',async()=>{
+  await assert.rejects(readPdfChunks({...options,fetchChunk:async offset=>({offset,bytes:new Uint8Array(1)})}),/khong day du/);
+  await assert.rejects(readPdfChunks({...options,fetchChunk:async offset=>({offset:offset+1,bytes:source.slice(offset,offset+4)})}),/offset invalid/);
+});
+test('binary response keeps offset and exact bytes',async()=>{
+  const r=new Response(source,{headers:{'Content-Type':'application/octet-stream','X-SiteCam-PDF-Offset':'4'}});
+  const row=await readPdfChunkResponse(r,()=>{throw Error('unexpected JSON')});
+  assert.equal(row.offset,4);assert.deepEqual(row.bytes,source);
+});
+test('legacy JSON response and authorization error are not treated as binary',async()=>{
+  const json=r=>r.json();
+  assert.deepEqual(await readPdfChunkResponse(Response.json(chunk(0)),json),chunk(0));
+  assert.deepEqual(await readPdfChunkResponse(Response.json({error:'member_required'},{status:403}),json),{error:'member_required'});
+});
+test('binary responses without valid offset are rejected',async()=>{
+  for(const offset of [null,'-1','1.5','9007199254740992','01']){
+    const headers={'Content-Type':'application/octet-stream'};
+    if(offset!==null)headers['X-SiteCam-PDF-Offset']=offset;
+    await assert.rejects(readPdfChunkResponse(new Response(source,{headers}),()=>{}),/offset invalid/);
+  }
 });

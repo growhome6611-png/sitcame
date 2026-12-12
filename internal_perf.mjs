@@ -11,10 +11,17 @@ export async function readPdfChunks({size,fetchChunk,alive,progress=()=>{},chunk
         check();
         const offset=next;next+=chunkSize;
         const data=await fetchChunk(offset);check();if(failure)return;
-        if(data.offset!==offset||typeof data.data!=='string')throw Error('PDF offset invalid');
-        const raw=atob(data.data),length=Math.min(chunkSize,size-offset);
-        if(raw.length!==length)throw Error('PDF khong day du');
-        for(let i=0;i<length;i++)result[offset+i]=raw.charCodeAt(i);
+        if(data.offset!==offset)throw Error('PDF offset invalid');
+        const length=Math.min(chunkSize,size-offset);
+        if(data.bytes instanceof Uint8Array){
+          if(data.bytes.length!==length)throw Error('PDF khong day du');
+          result.set(data.bytes,offset);
+        }else{
+          if(typeof data.data!=='string')throw Error('PDF offset invalid');
+          const raw=atob(data.data);
+          if(raw.length!==length)throw Error('PDF khong day du');
+          for(let i=0;i<length;i++)result[offset+i]=raw.charCodeAt(i);
+        }
         completed+=length;progress(completed,size);
       }catch(err){if(!failure)failure={err};}
     }
@@ -31,3 +38,12 @@ export function putMediaLRU(map,key,value,{maxEntries=24,maxBytes=24*1024*1024}=
   while(map.size>maxEntries||total>maxBytes){const oldest=map.keys().next().value;total-=bytes(map.get(oldest));map.delete(oldest);}
 }
 export function getMediaLRU(map,key){const value=map.get(key);if(value){map.delete(key);map.set(key,value);}return value;}
+
+// The same authorized POST endpoint can respond with binary bytes or legacy JSON.
+export async function readPdfChunkResponse(response,readJson){
+  const type=(response.headers.get('content-type')||'').split(';')[0].trim().toLowerCase();
+  if(!response.ok||type!=='application/octet-stream')return readJson(response);
+  const offset=response.headers.get('x-sitecam-pdf-offset');
+  if(offset===null||! /^(0|[1-9][0-9]*)$/.test(offset)||!Number.isSafeInteger(Number(offset)))throw Error('PDF offset invalid');
+  return {offset:Number(offset),bytes:new Uint8Array(await response.arrayBuffer())};
+}
