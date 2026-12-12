@@ -13,13 +13,13 @@
  #classicPinBanner{display:flex;align-items:center;gap:8px;padding:6px 8px;background:#164b69;color:#fff;font:13px system-ui;z-index:100}
  #classicPinBanner[hidden]{display:none!important}#classicPinBanner span{flex:1;min-width:0;overflow-wrap:anywhere}
  body.classic-pin-mode #choose,body.classic-pin-mode #openPlan,body.classic-pin-mode #openSiteWarning{visibility:hidden;pointer-events:none}
- html.sitecam-handheld #classicPlanToolbar{gap:calc(4 * var(--sc-touch-unit,1px));padding:calc(4 * var(--sc-touch-unit,1px));font-size:calc(13 * var(--sc-touch-unit,1px))}
- html.sitecam-handheld #classicPlanToolbar strong{font-size:calc(13 * var(--sc-touch-unit,1px))}
- html.sitecam-handheld #classicPlanToolbar button,html.sitecam-handheld #classicPlanToolbar a{font-size:calc(13 * var(--sc-touch-unit,1px));min-height:calc(34 * var(--sc-touch-unit,1px));display:flex;align-items:center;padding:calc(5 * var(--sc-touch-unit,1px))}
+ html.sitecam-handheld #classicPlanToolbar{gap:calc(4 * var(--sc-touch-unit,1px));padding:calc(4 * var(--sc-touch-unit,1px));font-size:.875rem}
+ html.sitecam-handheld #classicPlanToolbar strong{font-size:.875rem}
+ html.sitecam-handheld #classicPlanToolbar button,html.sitecam-handheld #classicPlanToolbar a{font-size:.875rem;min-height:2.5rem;display:flex;align-items:center;padding:calc(5 * var(--sc-touch-unit,1px))}
  `;document.head.append(css);
  const toolbar=document.createElement('div');toolbar.id='classicPlanToolbar';
  const make=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;if(tag==='button')n.type='button';return n;};
- const back=make('button','‹ Camera'),title=make('strong','Mặt bằng · Firebase'),warning=make('button','Biên bản'),direct=make('a','↗');direct.href='/internal.html?v=10100';direct.target='_blank';direct.rel='noopener';direct.title='Mở mặt bằng riêng (không đóng phiên hiện tại)';toolbar.append(back,title,warning,direct);sheet.append(toolbar);
+ const back=make('button','‹ Camera'),title=make('strong','Mặt bằng · Firebase'),warning=make('button','Biên bản'),direct=make('a','↗');direct.href='/internal.html?v=10313';direct.target='_blank';direct.rel='noopener';direct.title='Mở mặt bằng riêng (không đóng phiên hiện tại)';toolbar.append(back,title,warning,direct);sheet.append(toolbar);
  const banner=document.createElement('div');banner.id='classicPinBanner';banner.hidden=true;const label=make('span',''),cancel=make('button','‹ Quay lại'),stamp=make('button','⚙ Dấu');stamp.title='Cài đặt dấu ảnh';stamp.id='classicPinStampSettings';stamp.onclick=()=>window.DHApp?.openSettings();banner.append(label,stamp,cancel);const stage=document.getElementById('stage');stage.before(banner);
  let frame=null,previousOverflow='',capture=null,externalFinish=null;
  // A nested frame has no independent keyboard-sized visual viewport on mobile.
@@ -39,7 +39,7 @@
  function show(){if(embedded)return false;if(!sheet.hidden)return true;if(capture)return false;if(!camera()?.canSwitch()){alert('Hãy lưu hoặc đóng ảnh đang chỉnh sửa trước khi chuyển mặt bằng.');return false;}
   window.SiteCamWarning?.close();window.fieldDrive?.close();window.fieldPlan?.close();document.getElementById('closeEditor')?.click();previousOverflow=document.body.style.overflow;
   sheet.hidden=false;sheet.classList.remove('hidden');document.body.style.overflow='hidden';fitPlanViewport();schedulePlanViewport();
-  if(!frame){frame=document.createElement('iframe');frame.title='SiteCam – Mặt bằng đồng bộ tức thời';frame.allow='camera; microphone; clipboard-write; fullscreen';frame.allowFullscreen=true;frame.src='/internal.html?v=10100';sheet.append(frame);}
+  if(!frame){frame=document.createElement('iframe');frame.title='SiteCam – Mặt bằng đồng bộ tức thời';frame.allow='camera; microphone; clipboard-write; fullscreen';frame.allowFullscreen=true;frame.src='/internal.html?v=10313';sheet.append(frame);}
   return true;
  }
  function hide(){if(sheet.hidden)return;sheet.hidden=true;sheet.classList.add('hidden');document.body.style.overflow=previousOverflow;}
