@@ -1,5 +1,5 @@
 // Bounded parallel PDF reads. Preserve offsets, byte counts and access checks at caller.
-export async function readPdfChunks({size,fetchChunk,alive,progress=()=>{},chunkSize=2*1024*1024}) {
+export async function readPdfChunks({size,fetchChunk,alive,progress=()=>{},chunkSize=2*1024*1024,workers=2,retries=0,retryable=()=>false,wait=ms=>new Promise(r=>setTimeout(r,ms)),onRetry=()=>{}}) {
   if(!Number.isSafeInteger(size)||size<=0||!Number.isSafeInteger(chunkSize)||chunkSize<=0)throw Error('PDF size invalid');
   const result=new Uint8Array(size); let completed=0;
   const check=()=>{if(!alive())throw Error('Da doi cong trinh.');};
@@ -10,7 +10,15 @@ export async function readPdfChunks({size,fetchChunk,alive,progress=()=>{},chunk
       try{
         check();
         const offset=next;next+=chunkSize;
-        const data=await fetchChunk(offset);check();if(failure)return;
+        let data;for(let attempt=0;;attempt++){
+          check();if(failure)return;
+          try{data=await fetchChunk(offset);break;}catch(err){
+            check();if(failure)return;
+            if(attempt>=retries||!retryable(err))throw err;
+            onRetry(offset,attempt+1);await wait(Math.min(4000,500*2**attempt));
+          }
+        }
+        check();if(failure)return;
         if(data.offset!==offset)throw Error('PDF offset invalid');
         const length=Math.min(chunkSize,size-offset);
         if(data.bytes instanceof Uint8Array){
@@ -26,7 +34,7 @@ export async function readPdfChunks({size,fetchChunk,alive,progress=()=>{},chunk
       }catch(err){if(!failure)failure={err};}
     }
   }
-  await Promise.all([worker(),worker()]);
+  await Promise.all(Array.from({length:workers===1?1:2},()=>worker()));
   if(failure)throw failure.err;
   check();return result;
 }
@@ -69,3 +77,12 @@ const QUALITY=Object.freeze({
 export function normalizeQuality(value,legacy){return Object.hasOwn(QUALITY,value)?value:legacy==='0'?'hd':'balanced';}
 export function qualityProfile(value){return QUALITY[normalizeQuality(value)];}
 export function nextQuality(value){return {turbo:'balanced',balanced:'hd',hd:'turbo'}[normalizeQuality(value)];}
+
+// Only transient transport/service failures are retried. Never retry permission or integrity errors.
+export function retryPdfError(err){
+ return ['TimeoutError','NetworkError'].includes(err?.name)||err instanceof TypeError||
+ ['drawing_drive_error','HTTP 429','HTTP 502','HTTP 503','HTTP 504','server_error'].includes(err?.message);
+}
+export function pdfWorkerCount(connection,quality){
+ return quality==='turbo'||connection?.saveData===true||['slow-2g','2g','3g'].includes(connection?.effectiveType)?1:2;
+}

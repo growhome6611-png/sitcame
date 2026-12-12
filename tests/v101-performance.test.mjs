@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readPdfChunks,readPdfChunkResponse,putMediaLRU,getMediaLRU,detailRegion,normalizeQuality,qualityProfile,nextQuality} from '../internal_perf.mjs';
+import {readPdfChunks,readPdfChunkResponse,putMediaLRU,getMediaLRU,detailRegion,normalizeQuality,qualityProfile,nextQuality,retryPdfError,pdfWorkerCount} from '../internal_perf.mjs';
 
 const source=Uint8Array.from({length:23},(_,i)=>i);
 const chunk=(offset)=>({offset,data:Buffer.from(source.slice(offset,offset+4)).toString('base64')});
@@ -114,4 +114,26 @@ test('quality profiles enforce ordered display budgets and disable turbo detail'
 });
 test('quality cycling is deterministic',()=>{
  assert.equal(nextQuality('turbo'),'balanced');assert.equal(nextQuality('balanced'),'hd');assert.equal(nextQuality('hd'),'turbo');
+});
+
+test('retry only failed PDF chunk and preserve progress and bytes',async()=>{
+ const calls=new Map(),delays=[],progress=[];
+ const result=await readPdfChunks({...options,retries:2,retryable:retryPdfError,wait:async ms=>{delays.push(ms);},progress:n=>progress.push(n),fetchChunk:async o=>{
+  calls.set(o,(calls.get(o)||0)+1);if(o===4&&calls.get(o)===1)throw Error('drawing_drive_error');return chunk(o);
+ }});
+ assert.deepEqual(result,source);assert.equal(calls.get(4),2);assert.equal(calls.get(0),1);assert.deepEqual(delays,[500]);assert.equal(progress.at(-1),source.length);
+});
+test('permission and identity errors never retry',async()=>{
+ for(const message of ['member_blocked','drawing_changed','not_found','HTTP 403','PDF offset invalid']){
+  let count=0;await assert.rejects(readPdfChunks({...options,workers:1,retries:2,retryable:retryPdfError,fetchChunk:async()=>{count++;throw Error(message);}}));
+  assert.equal(count,1);
+ }
+});
+test('retry ceiling and cancellation during backoff',async()=>{
+ let count=0;await assert.rejects(readPdfChunks({...options,workers:1,retries:2,retryable:retryPdfError,wait:async()=>{},fetchChunk:async()=>{count++;throw Error('HTTP 503');}}),/HTTP 503/);assert.equal(count,3);
+ let alive=true;count=0;await assert.rejects(readPdfChunks({...options,alive:()=>alive,workers:1,retries:2,retryable:retryPdfError,wait:async()=>{alive=false;},fetchChunk:async()=>{count++;throw Error('HTTP 503');}}),/Da doi cong trinh/);assert.equal(count,1);
+});
+test('network and quality choose bounded worker count',async()=>{
+ assert.equal(pdfWorkerCount(undefined,'balanced'),2);assert.equal(pdfWorkerCount({effectiveType:'3g'},'hd'),1);assert.equal(pdfWorkerCount({saveData:true},'balanced'),1);assert.equal(pdfWorkerCount({effectiveType:'4g'},'turbo'),1);
+ let active=0,max=0;await readPdfChunks({...options,workers:1,fetchChunk:async o=>{active++;max=Math.max(max,active);await Promise.resolve();active--;return chunk(o);}});assert.equal(max,1);
 });
