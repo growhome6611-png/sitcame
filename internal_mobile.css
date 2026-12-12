@@ -146,3 +146,13 @@ header .accountIcon{display:none}@media(max-width:600px){body:has(#logout:not([h
 .selector,.plan-full .selector{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) auto auto auto auto}
 #drawingSortPanel:not([hidden]){display:flex;align-items:center;gap:8px;padding:5px 0;flex-wrap:wrap}#drawingSortPanel select{max-width:100%;min-width:0;flex:1}#drawingSortPanel[hidden]{display:none!important}
 @media(max-width:600px){.selector,.plan-full .selector{grid-template-columns:minmax(0,1fr) auto auto auto auto;grid-template-rows:auto auto}.selector #projects{grid-column:1/-1}.selector #drawings{grid-column:1}}
+
+/* Touch layout even when the browser advertises a desktop-width viewport. */
+html.sitecam-handheld .selector,html.sitecam-handheld .plan-full .selector{grid-template-columns:minmax(0,1fr) auto auto auto auto;grid-template-rows:auto auto}
+html.sitecam-handheld .selector #projects{grid-column:1/-1}
+html.sitecam-handheld .selector #drawings{grid-column:1}
+html.sitecam-handheld .selector .iconbtn{width:36px;min-height:40px}
+html.sitecam-handheld .viewerstatus{flex-wrap:wrap;gap:4px}
+html.sitecam-handheld .viewerstatus #sync{flex:1 0 100%;font-size:12px}
+html.sitecam-handheld .viewerstatus .iconbtn{width:36px;min-height:38px}
+html.sitecam-handheld #admin[open],html.sitecam-handheld #editor,html.sitecam-handheld #reportPanel,html.sitecam-handheld #dashPanel{left:0;right:0;transform:none;width:auto;max-width:none;box-sizing:border-box}

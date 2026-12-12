@@ -1,5 +1,17 @@
 /* SiteCam v6.3.9 - desktop manager: account/sync access without camera. */
 (()=>{'use strict';
+// A phone in desktop-site mode can report a 980px layout viewport.
+const handheld=()=>/Android|iPhone|iPod|Mobile/i.test(navigator.userAgent)||(/Mac/i.test(navigator.platform)&&navigator.maxTouchPoints>1)||matchMedia('(pointer: coarse)').matches&&matchMedia('(hover: none)').matches;
+const touch=handheld();
+if(touch){
+ const style=document.getElementById('desktop-manager-style');if(style)style.media='not all';
+ document.documentElement.classList.add('sitecam-handheld');
+ // Recover the normal viewport when a browser exposes a smaller logical screen.
+ const w=screen.width;if(Number.isFinite(w)&&w>=280&&w<=600&&innerWidth>w*1.3){
+  const meta=document.querySelector('meta[name="viewport"]');if(meta)meta.content='width='+w+',initial-scale=1,viewport-fit=cover';
+ }
+ return;
+}
 const isDesktop=()=>matchMedia('(min-width: 900px)').matches;
 if(!isDesktop())return;
 const app=document.querySelector('.app'); if(!app)return;
