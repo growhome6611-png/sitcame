@@ -20,7 +20,7 @@ export async function prepareWarning({items,meta,notice,detail,alive=()=>true,pr
     checkNotice([{pin:r.pin}],notice);const ref=`Trang ${pin.page} · Ghim ${pin.reportNo||pin.id}`;const media=r.media||{};
     const pics=[];for(const k of ['before','after']){if(!media[k]){if(k==='before'||(k==='after'&&r.pin.hasAfter))missing.push(ref+' – '+(k==='before'?'hiện trạng':'khắc phục'));continue;}
       const im=photo(media[k],ref+' – '+(k==='before'?'hiện trạng':'khắc phục'));size+=im.blob.size;if(size>12*1024*1024)throw Error('Tổng ảnh vượt 12 MiB. Chia thành nhiều biên bản.');images.push(im);pics.push(images.length+' ('+(k==='before'?'hiện trạng':'khắc phục')+')');}
-    lines.push(`${ref}\n${text(r.pin.description)}${text(translation)?'\n'+text(translation):''}\nẢnh / 照片: ${pics.join(', ')||'—'}`);
+    const location=text(r.pin.management?.location);lines.push(`${ref}${location?'\nVị trí / 位置: '+location:''}\n${text(r.pin.description)}${text(translation)?'\n'+text(translation):''}\nẢnh / 照片: ${pics.join(', ')||'—'}`);
     keys.push({id:pin.id,page:pin.page,version:pin.version,number:pin.reportNo||null});
   }
   const token=crypto.randomUUID();return {token,code:'SC-'+new Date().toISOString().slice(0,10).replace(/-/g,'')+'-'+token.slice(0,8).toUpperCase(),project:meta.project,item:meta.drawing,contractor:text(notice.contractor),contract:text(notice.contract),engineer:text(notice.engineer),type:notice.type,images,missing,content:lines.join('\n\n')+'\n\n整改期限 / Hạn khắc phục: '+notice.deadline+(text(notice.basis)?'\nCăn cứ / 依据: '+text(notice.basis):'')+'\n'+text(notice.instruction),firebaseSource:{projectId:meta.projectId,drawingId:meta.drawingId,keys}};
