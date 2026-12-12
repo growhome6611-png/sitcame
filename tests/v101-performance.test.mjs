@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readPdfChunks,readPdfChunkResponse,putMediaLRU,getMediaLRU,detailRegion} from '../internal_perf.mjs';
+import {readPdfChunks,readPdfChunkResponse,putMediaLRU,getMediaLRU,detailRegion,normalizeQuality,qualityProfile,nextQuality} from '../internal_perf.mjs';
 
 const source=Uint8Array.from({length:23},(_,i)=>i);
 const chunk=(offset)=>({offset,data:Buffer.from(source.slice(offset,offset+4)).toString('base64')});
@@ -99,4 +99,19 @@ test('deep zoom bounds raster size and rejects invisible or invalid inputs',()=>
  assert.ok(r.width*r.height<=3000000);assert.ok(r.width<=2048&&r.height<=2048);
  assert.equal(detailRegion(p,{...p,left:10001},2),null);
  assert.equal(detailRegion({...p,width:NaN},p),null);
+});
+
+test('quality migration preserves legacy high detail preference and defaults balanced',()=>{
+ assert.equal(normalizeQuality(null,'0'),'hd');assert.equal(normalizeQuality(null,'1'),'balanced');
+ assert.equal(normalizeQuality('turbo','0'),'turbo');assert.equal(normalizeQuality('invalid'),'balanced');
+ assert.equal(normalizeQuality('__proto__'),'balanced');
+});
+test('quality profiles enforce ordered display budgets and disable turbo detail',()=>{
+ const t=qualityProfile('turbo'),b=qualityProfile('balanced'),h=qualityProfile('hd');
+ assert.ok(t.maxPixels<b.maxPixels&&b.maxPixels<h.maxPixels);
+ assert.equal(t.detailPixels,0);assert.equal(t.prefetch,false);assert.equal(b.prefetch,true);
+ assert.ok(h.detailPixels>b.detailPixels);assert.ok(Object.isFrozen(h));
+});
+test('quality cycling is deterministic',()=>{
+ assert.equal(nextQuality('turbo'),'balanced');assert.equal(nextQuality('balanced'),'hd');assert.equal(nextQuality('hd'),'turbo');
 });

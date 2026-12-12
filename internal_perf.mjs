@@ -59,3 +59,13 @@ export function detailRegion(paper,view,dpr=1,maxPixels=3000000){
   if(width*height>maxPixels)return null;
   return {x,y,w,h,width,height,sx:width/w,sy:height/h};
 }
+
+// Display-only settings: never apply these limits to exported reports.
+const QUALITY=Object.freeze({
+ turbo:Object.freeze({label:'Turbo',baseZoom:1.5,dpr:1,maxPixels:1800000,maxSide:2048,detailPixels:0,detailDelay:0,prefetch:false}),
+ balanced:Object.freeze({label:'Balanced',baseZoom:3,dpr:2,maxPixels:6000000,maxSide:4096,detailPixels:3000000,detailDelay:220,prefetch:true}),
+ hd:Object.freeze({label:'HD',baseZoom:3,dpr:2,maxPixels:10000000,maxSide:4096,detailPixels:4000000,detailDelay:160,prefetch:false})
+});
+export function normalizeQuality(value,legacy){return Object.hasOwn(QUALITY,value)?value:legacy==='0'?'hd':'balanced';}
+export function qualityProfile(value){return QUALITY[normalizeQuality(value)];}
+export function nextQuality(value){return {turbo:'balanced',balanced:'hd',hd:'turbo'}[normalizeQuality(value)];}
