@@ -1,0 +1,53 @@
+name: V10.3.23 local reports
+on:
+  push:
+    branches: ['feature/v10.3.23-local-reports']
+  pull_request:
+    branches: [main]
+    paths:
+      - 'internal*'
+      - 'test_v10323*'
+      - 'tests/v10323*'
+      - 'package.json'
+      - '.github/workflows/v10323-local-reports.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: local-reports-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  snapshot-and-preferences:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install isolated IndexedDB test adapter
+        run: npm install --no-save --ignore-scripts --package-lock=false fake-indexeddb@6.2.4
+      - name: Syntax, account settings, local snapshots and cache isolation
+        run: |
+          node --input-type=module --check < internal.js
+          node --input-type=module --check < internal_report.js
+          node --check internal_report_snapshot.mjs
+          node --check internal_report_preferences.mjs
+          npm run test:reports
+          node --test tests/v10322-shell.test.mjs
+  report-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install browser and PDF test tooling
+        run: |
+          python -m pip install playwright==1.62.0 PyMuPDF==1.26.6 Pillow==13.0.0
+          python -m playwright install --with-deps chromium
+      - name: Actual offline exports and remembered account settings
+        run: python test_v10323_report_ui.py
+      - name: Four report layouts in PDF and image output
+        run: python test_v10323_report_render.py

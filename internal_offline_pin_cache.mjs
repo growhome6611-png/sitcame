@@ -71,6 +71,22 @@ export function createPinCache({indexedDB=globalThis.indexedDB,clock=()=>Date.no
    const key=scope(expected.uid,expected.projectId,expected.drawingId,expected.page);
    return transaction('readonly',(s,done)=>{const r=s.get(key);r.onsuccess=()=>done(validPinCacheRecord(r.result,expected,clock()));});
   },
+  // Read only this account/drawing's valid confirmed pages. This does not prepare,
+  // refresh or change the cache, and includes cached pages beyond the first 30.
+  async loadDrawing({uid,projectId,drawingId}){
+   scope(uid,projectId,drawingId,1);
+   return transaction('readonly',(s,done)=>{
+    const r=s.getAll();r.onsuccess=()=>{
+     const now=clock(),pages=[];
+     for(const record of r.result){
+      if(record?.key?.[0]!==uid||record.key[1]!==projectId||record.key[2]!==drawingId)continue;
+      const expected={uid,projectId,drawingId,page:record.key[3]},rows=validPinCacheRecord(record,expected,now);
+      if(rows)pages.push({page:expected.page,rows,at:record.at});
+     }
+     done(pages.sort((a,b)=>a.page-b.page));
+    };
+   });
+  },
   async removeUser(uid,projectId=null){
    if(typeof uid!=='string'||!uid)throw Error('invalid_pin_cache_scope');
    return transaction('readwrite',(s,done)=>{const r=s.getAllKeys();r.onsuccess=()=>{for(const k of r.result)if(Array.isArray(k)&&k[0]===uid&&(projectId===null||k[1]===projectId))s.delete(k);done(true);};});

@@ -1,5 +1,32 @@
-// Disposable confirmed-photo cache, isolated from unsent drafts.
+// Disposable confirmed-photo/report-metadata cache, isolated from unsent drafts.
 const LIMIT=24*1024*1024,COUNT=24,TTL=8*3600000;
+export const REPORT_LEGACY_BYTES=16*1024;
+const legacyTextLimits={projectName:180,planName:180,code:1000,location:1000,contractor:1000,engineer:1000,foundAt:1000,deadline:1000,resolvedAt:1000,severity:20,issueType:20,status:20};
+const own=(value,key)=>Object.prototype.hasOwnProperty.call(value,key);
+function legacyBytes(value){const json=JSON.stringify(value);return Math.max(json.length*2,new TextEncoder().encode(json).byteLength);}
+// Migration source.note may contain 30,000 characters. Reports already use the
+// confirmed pin.description, so retain only their original metadata here. Unknown
+// transport fields, hashes and the original note are deliberately not cached.
+export function normalizeReportLegacy(value){
+ if(!value||typeof value!=='object'||Array.isArray(value)||![Object.prototype,null].includes(Object.getPrototypeOf(value)))return null;
+ const result={};
+ for(const [key,limit] of Object.entries(legacyTextLimits)){
+  if(!own(value,key))continue;
+  const text=value[key];
+  if(typeof text!=='string'||text.length>limit||/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(text))return null;
+  if(key==='status'&&!['open','progress','closed','review'].includes(text))return null;
+  result[key]=text;
+ }
+ // internal_migration_core.normalize always stores these as numbers, including
+ // when an old import supplied a string. Never coerce malformed cache values.
+ for(const key of ['repeats','repairDays']){
+  if(!own(value,key))continue;
+  if(!Number.isSafeInteger(value[key]))return null;
+  result[key]=value[key];
+ }
+ if(!Object.keys(result).length||legacyBytes(result)>REPORT_LEGACY_BYTES)return null;
+ return result;
+}
 function keyOf({uid,projectId,drawingId,pinId,version}){
  if(![uid,projectId,drawingId,pinId].every(x=>typeof x==='string'&&x.length>0&&x.length<=256)||!Number.isSafeInteger(version)||version<1)throw Error('invalid_photo_scope');
  return [uid,projectId,drawingId,pinId,version];
@@ -7,7 +34,12 @@ function keyOf({uid,projectId,drawingId,pinId,version}){
 export function photoRecord(scope,media,at=Date.now()){
  const key=keyOf(scope),photos={};
  for(const k of ['before','after'])if(typeof media?.[k]==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(media[k]))photos[k]=media[k];
- const bytes=Object.values(photos).reduce((n,s)=>n+s.length*2,0);
+ let bytes=Object.values(photos).reduce((n,s)=>n+s.length*2,0);
+ if(media?.legacy!==undefined){
+  const legacy=normalizeReportLegacy(media.legacy);
+  if(!legacy)throw Error('invalid_report_legacy');
+  photos.legacy=legacy;bytes+=legacyBytes(legacy);
+ }
  if(!bytes||bytes>LIMIT||!Number.isSafeInteger(at)||at<0)throw Error('invalid_photo_record');
  return {key,photos,bytes,at};
 }
