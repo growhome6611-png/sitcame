@@ -39,7 +39,7 @@ async function enroll({db,projects,uid,code,now=Date.now(),activate=false}){
    const at=new Date(now).toISOString();
    for(const x of eligible){
     const p=profiles.find(y=>y.projectId===x.projectId);
-    const rec={id:x.projectId,uid,name:x.name,projectName:p.project.name,projectRole:x.role,title:x.title,category:p.invite.category||'',generation:x.generation,active:true,blocked:false,multiPersonId:personId,multiInviteId:x.inviteId,multiRevision:r.revision,joinedAt:p.member?.joinedAt||at,updatedAt:at,roleVersion:p.member?.roleVersion||0};
+    const rec={id:x.projectId,uid,name:x.name,projectName:p.project.name,projectRole:x.role,title:x.title,category:p.invite.category||'',generation:x.generation,active:true,blocked:false,multiPersonId:personId,multiInviteId:x.inviteId,multiLinkKey:V.digest(JSON.stringify([x.projectId,x.inviteId])),multiRevision:r.revision,joinedAt:p.member?.joinedAt||at,updatedAt:at,roleVersion:p.member?.roleVersion||0};
     t.set(p.memberRef,rec);t.set(p.deviceRef,rec);
    }
    t.set(credential.ref,{uids:devices,activated:true,updatedAt:at},{merge:true});
