@@ -10,7 +10,7 @@ const record=(page=1,rows=[pin(page)],extra={})=>pinCacheRecord({...selected,pag
 const setup=()=>{const indexedDB=new IDBFactory();return {indexedDB,cache:createPinCache({indexedDB,clock:()=>now})};};
 async function open(indexedDB,name='sitecam_internal_confirmed_pins_v102',store='pages',keyPath='key'){
  return new Promise((resolve,reject)=>{
-  const req=indexedDB.open(name,1);req.onupgradeneeded=()=>req.result.createObjectStore(store,{keyPath});
+  const req=indexedDB.open(name);req.onupgradeneeded=()=>req.result.createObjectStore(store,{keyPath});
   req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
  });
 }
