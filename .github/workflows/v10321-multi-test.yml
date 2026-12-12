@@ -1,0 +1,21 @@
+name: V10.3.21 multi-project tests
+on:
+  push:
+    branches: ['feature/v10.3.21-multi-project']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate syntax
+        run: |
+          for f in internal_multi_*.cjs test_v10321_multi.cjs; do node --check "$f" || exit 1; done
+      - name: Run regression tests
+        run: node --test test_v10321_multi.cjs
