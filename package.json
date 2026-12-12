@@ -1,6 +1,6 @@
 {
   "name": "sitecam-web",
-  "version": "10.3.24",
+  "version": "10.3.25",
   "private": true,
   "engines": {
     "node": "22.x"
@@ -16,6 +16,7 @@
     "test:multi:emulator": "node --test tests/v10321-rules.test.cjs tests/v10321-lifecycle.emulator.cjs",
     "test:sync": "node --test tests/v10322-sync-mode.test.mjs tests/v10322-notifications.test.mjs tests/v10322-sync-storage.test.cjs tests/v10322-readers.test.mjs tests/v10322-shell.test.mjs",
     "test:reports": "node --test tests/v10323-report-*.test.mjs",
-    "test:readiness": "node --test tests/v10324-offline-readiness.test.mjs"
+    "test:readiness": "node --test tests/v10324-offline-readiness.test.mjs",
+    "test:project-offline": "node --test tests/v10325-project-*.test.mjs"
   }
 }

@@ -295,3 +295,7 @@ html.sitecam-handheld #offlineProgressDetail{font-size:.6875rem}
 html.sitecam-handheld #viewer .offline-quick-actions button{min-height:2.25rem;font-size:.8125rem;padding:.3rem .35rem}
 
 #offlineProgressBar[hidden]{display:none}
+
+/* Whole-project preparation keeps a visible stop control. */
+#viewer .offline-quick-actions button[hidden]{display:none}
+#viewer #offlineQuickStop{color:#7b3232;border-color:#ba9494}

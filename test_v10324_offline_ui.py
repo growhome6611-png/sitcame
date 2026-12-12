@@ -43,8 +43,10 @@ window.offlineUI={
   const registration={scope:location.origin+'/internal.html',active,async update(){}};
   Object.defineProperty(navigator,'serviceWorker',{configurable:true,value:{getRegistration:async()=>registration,register:async()=>registration}});
   grantPublicKey=window.fixturePublicKey;grantStore=null;
+  F.documentId=()=> '__name__';F.startAfter=(...value)=>({startAfter:value});
   F.getDocsFromServer=async ref=>{
    window.serverReads.push(ref.path);if(window.rejectNetwork)throw TypeError('Offline test: network unavailable');
+   if(ref.path==='sitecamV8Projects/p1/drawings'){const docs=catalog.map(p=>({id:p.id,data:()=>structuredClone(p)}));return {docs,size:docs.length,empty:docs.length===0,metadata:{fromCache:false,hasPendingWrites:false},docChanges:()=>docs.map(doc=>({type:'added',doc}))};}
    const match=/\/drawings\/([^/]+)\/pins$/.exec(ref.path);if(!match)throw Error('Unexpected collection '+ref.path);
    const n=ref.filters?.find(x=>x.where?.[0]==='page')?.where[2];
    if(window.holdPinPage===n){window.holdPinPage=null;window.pinReadStarted=true;await new Promise(resolve=>window.releasePins=resolve);}
@@ -163,7 +165,9 @@ def fresh(browser,width=390,setup=None):
 
 
 def check(page):
-    page.locator('#offlineQuickCheck').click()
+    # V10.3.25 gives the quick button a project scope. Keep these V10.3.24
+    # regressions attached to the explicit current-drawing detail control.
+    page.locator('#offlineReadiness').evaluate('(button)=>button.click()')
     page.wait_for_function("document.getElementById('offlineProgress').dataset.state!=='loading'")
     return page.evaluate('offlineUI.state()')
 
@@ -264,7 +268,7 @@ with sync_playwright() as pw:
     page,errors=fresh(browser)
     page.evaluate('async()=>{await offlineUI.seedReady({photos:1});offlineUI.seedQueue();}');before=page.evaluate('offlineUI.queueBytes()')
     page.evaluate('offlineUI.resetCalls()')
-    page.locator('#offlineQuickPrepare').click();page.wait_for_function('!offlineUI.busy()')
+    page.locator('#offlineAutoPrepare').evaluate('(button)=>button.click()');page.wait_for_function('!offlineUI.busy()')
     state=page.evaluate('offlineUI.state()');assert state['ready']=='true',state
     calls=page.evaluate('apiCalls');assert any(x['op']=='offlineGrant' for x in calls),calls
     assert not any(x['op']=='drawingChunk' for x in calls),calls
@@ -282,8 +286,8 @@ with sync_playwright() as pw:
     state=page.evaluate('offlineUI.state()');assert state['ready']=='true',state
     assert page.evaluate('offlineUI.queueBytes()')==before;no_uploads(page);finish(page,errors)
 
-    # Navigation during slow preparation must recheck the new view after busy clears.
-    # The normal showPage/openPdf scheduler fires while prep is busy and cannot do it.
+    # Current-drawing preparation cancels on a page change. V10.3.25 project
+    # preparation continues across drawing changes within the same project.
     for mode in ('current','project'):
         page,errors=fresh(browser)
         page.evaluate('async()=>{await offlineUI.seedReady();await offlineUI.seedSecondDrawing();offlineUI.seedQueue();offlineUI.resetCalls();window.holdGrant=true;}')
@@ -294,10 +298,16 @@ with sync_playwright() as pw:
         else:page.evaluate('offlineUI.openSecond()')
         # The new view is already open. Let the old request finish in the old scope.
         page.evaluate('window.holdGrant=false;window.releaseGrant()')
-        expected='Mặt bằng đã lưu · trang 2' if mode=='current' else 'Mặt bằng thứ hai · trang 1'
-        page.wait_for_function("scope=>!offlineUI.busy()&&offlineUI.state().advanced.includes(scope)",arg=expected)
-        state=page.evaluate('offlineUI.state()')
-        assert expected in state['detail']+state['advanced'],(mode,state)
+        if mode=='current':
+            expected='Mặt bằng đã lưu · trang 2'
+            page.wait_for_function("scope=>!offlineUI.busy()&&offlineUI.state().advanced.includes(scope)",arg=expected)
+            state=page.evaluate('offlineUI.state()');assert expected in state['detail']+state['advanced'],(mode,state)
+        else:
+            page.wait_for_function('!offlineUI.busy()')
+            state=page.evaluate('offlineUI.state()')
+            assert page.locator('#drawings').input_value()=='d2'
+            assert any(x['op']=='offlineGrant' and x['drawingId']=='d2' for x in page.evaluate('apiCalls')),page.evaluate('apiCalls')
+            assert state['ready']=='true',state
         assert 'đã dừng chuẩn bị' not in state['headline'] and 'chuẩn bị chưa hoàn tất' not in state['headline'],(mode,state)
         if mode=='current':assert state['state']=='ready',state
         assert page.evaluate('offlineUI.queueBytes()')==before;no_uploads(page);finish(page,errors)
