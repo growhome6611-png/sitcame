@@ -233,3 +233,10 @@ html.sitecam-handheld #viewer .pinFooter #count{margin:0;flex:none}
 #offlineLibrary[open]{flex:0 1 auto;min-height:0;max-height:56dvh;overflow-y:auto;overscroll-behavior-y:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;padding:0 .25rem .75rem}
 #offlineLibrary[open]>summary{position:sticky;top:0;z-index:2;background:#eef4f8;padding:.375rem 0;cursor:pointer}
 #offlineLibrary[open] #offlineAdvanced{min-height:0;overflow:visible;touch-action:pan-y}
+
+html.sitecam-handheld #viewer #reportImageToggle{display:none!important}
+.offline-progress{flex:none;padding:0 .25rem;min-width:0}
+.offline-progress-label{display:flex;justify-content:space-between;align-items:center;gap:.25rem;font-size:.75rem;line-height:1.25}
+.offline-progress-label span{min-width:0;overflow-wrap:anywhere}
+.offline-progress progress{display:block;width:100%;height:5px;accent-color:#176384;margin:2px 0}
+.offline-progress[data-ready="true"] progress{accent-color:#16834b}

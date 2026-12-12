@@ -12,7 +12,7 @@ let historyCursor=null,historyRun=0;
 import * as Assignment from '/internal_assignment.mjs?v=91010';
 import * as Mg from '/internal_management.mjs?v=91010';
 import * as Offline from '/internal_offline.js?v=10218';
-import * as Push from '/internal_push_client.js?v=10323';
+import * as Push from '/internal_push_client.js?v=10324';
 import {mountNotifications,LIMIT as NOTICE_LIMIT} from '/internal_notifications.js?v=91010';
 import {thumbnail} from './company_bridge.js?v=91010';
 const $=id=>document.getElementById(id),say=t=>$('notice').textContent=t,uid=()=>crypto.randomUUID();
@@ -210,7 +210,7 @@ async function requireOfflineSpace(extra=0){
  if(info&&info.free<STORAGE_RESERVE+extra)throw Error('Kho trình duyệt còn ít dung lượng. Tạm dừng tải ngoại tuyến để dành chỗ lưu bản nháp. Không tự xóa dữ liệu.');
 }
 $('offlineStorageCheck').onclick=work(showOfflineStorage);
-function resetOfflineLibrary(){$('offlineBatchStatus').textContent='Lưu PDF, giấy phép, tối đa 30 trang ghim và ảnh của tối đa 24 ghim.';$('offlineAutoStatus').textContent='Chuẩn bị bản vẽ đang mở khi có mạng.';readinessRun++;$('offlineReadinessStatus').textContent='';stopOfflinePhotos('Ảnh chuẩn bị được lưu trên thiết bị trong giới hạn dung lượng và thời hạn.');offlineScanRun++;$('offlineLibraryRows').replaceChildren();$('offlineLibraryStatus').textContent='Chọn công trình và kiểm tra bộ nhớ.';$('offlineLibrary').open=false;}
+function resetOfflineLibrary(){setOfflineProgress(null,'Ngoại tuyến: chưa kiểm tra');$('offlineBatchStatus').textContent='Lưu PDF, giấy phép, tối đa 30 trang ghim và ảnh của tối đa 24 ghim.';$('offlineAutoStatus').textContent='Chuẩn bị bản vẽ đang mở khi có mạng.';readinessRun++;$('offlineReadinessStatus').textContent='';stopOfflinePhotos('Ảnh chuẩn bị được lưu trên thiết bị trong giới hạn dung lượng và thời hạn.');offlineScanRun++;$('offlineLibraryRows').replaceChildren();$('offlineLibraryStatus').textContent='Chọn công trình và kiểm tra bộ nhớ.';$('offlineLibrary').open=false;}
 async function scanOfflineLibrary(){
   if(offlineMutation)return;
   const run=++offlineScanRun,p=needProject(),user=session?.uid,e=epoch,items=[...catalog].sort((a,b)=>Number(b.id===drawing)-Number(a.id===drawing)),root=$('offlineLibraryRows'),status=$('offlineLibraryStatus');
@@ -359,6 +359,11 @@ async function ensureLatestOfflineShell(){
 window.addEventListener('online',()=>void ensureLatestOfflineShell());
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)void ensureLatestOfflineShell();});
 $('offlineBatchStop').onclick=()=>{offlineBatchCancel=true;$('offlineBatchStatus').textContent='Đang dừng tải PDF…';};
+function setOfflineProgress(value,message,ready=false){
+ const el=$('offlineProgress'),bar=$('offlineProgressBar');if(!el||!bar)return;
+ const n=value===null?null:Math.max(0,Math.min(ready?100:99,Math.floor(value)));
+ el.dataset.ready=String(ready);bar.value=n??0;$('offlineProgressPercent').textContent=n===null?'—':n+'%';$('offlineProgressText').textContent=message;
+}
 async function prepareProjectPdfs(){
  const status=$('offlineBatchStatus'),stop=$('offlineBatchStop'),advanced=$('offlineAdvanced'),button=$('offlineBatchPrepare');
  if(offlineAutoBusy||offlineMutation||grantBusy||autoGrantBusy||shellBusy)return;
@@ -368,7 +373,7 @@ async function prepareProjectPdfs(){
  const scope=()=>epoch===e&&session?.uid===u&&project===p;
  const alive=()=>scope()&&navigator.onLine&&!offlineBatchCancel&&drawing===initialDrawing&&pdf===initialDoc&&loadEpoch===initialLoad;
  const results={ready:0,failed:0,bytes:0,grants:0};const prepared=[];const selectedId=drawing,selectedDoc=pdf;items.sort((a,b)=>Number(b.id===selectedId)-Number(a.id===selectedId));
- offlineMutation=true;offlineBatchCancel=false;stop.hidden=false;button.disabled=true;$('offlineAutoPrepare').disabled=true;advanced.inert=true;
+ setOfflineProgress(0,'Đang kiểm tra chương trình và quyền');offlineMutation=true;offlineBatchCancel=false;stop.hidden=false;button.disabled=true;$('offlineAutoPrepare').disabled=true;advanced.inert=true;
  try{
   await api('projectAccess',{projectId:p});
   if(!alive())return;
@@ -379,6 +384,7 @@ async function prepareProjectPdfs(){
   if(!await checkShell(false)&&!await checkShell(true))throw Error('Chưa lưu đủ chương trình ngoại tuyến.');
   if(!alive())return;
   const store=await offlineGrantStore();
+  setOfflineProgress(10,'PDF + quyền: 0/'+items.length);
   for(const r of items){
    if(!alive())break;
    const same=()=>alive()&&catalog.some(x=>x.id===r.id&&x.size===r.size);
@@ -399,7 +405,7 @@ async function prepareProjectPdfs(){
     if(!same()||run!==grantRequest)break;
     const verified=await store.save(g,u,p,r.id);
     if(!same()||run!==grantRequest){if(!scope()||run!==grantRequest)store.remove(u,p);break;}
-    if(verified.drawing?.size===r.size){results.grants++;prepared.push(r);if(r.id===selectedId&&drawing===selectedId&&pdf===selectedDoc&&pdf){await rememberOfflineSelection(g,u,p,r.id);if(!same()||run!==grantRequest){if(!scope()||run!==grantRequest)store.remove(u,p);break;}}}
+    if(verified.drawing?.size===r.size){results.grants++;prepared.push(r);setOfflineProgress(10+40*Math.min(results.ready,results.grants)/items.length,'PDF + quyền: '+results.grants+'/'+items.length);if(r.id===selectedId&&drawing===selectedId&&pdf===selectedDoc&&pdf){await rememberOfflineSelection(g,u,p,r.id);if(!same()||run!==grantRequest){if(!scope()||run!==grantRequest)store.remove(u,p);break;}}}
    }catch(err){
     if(!alive())break;
     results.failed++;
@@ -407,7 +413,7 @@ async function prepareProjectPdfs(){
    }
   }
   // Inspect cached PDFs one at a time, then distribute the bounded page budget round-robin.
-  let pinReady=0,pinSkipped=0,pinTotal=0,photoReady=0,photoTotal=0,photoSkipped=0;
+  let pinReady=0,pinSkipped=0,pinTotal=0,photoReady=0,photoTotal=0,photoSkipped=0,allPagesKnown=false;
   if(alive()&&prepared.length){
    const candidates=[];const lib=await pdfLibrary();
    for(const r of prepared){
@@ -426,7 +432,7 @@ async function prepareProjectPdfs(){
     }catch{pinSkipped++;}
     finally{if(task)await task.destroy().catch(()=>{});}
    }
-   pinTotal=candidates.reduce((sum,x)=>sum+x.count,0);
+   pinTotal=candidates.reduce((sum,x)=>sum+x.count,0);allPagesKnown=candidates.length===items.length;setOfflineProgress(10+40*results.grants/items.length,'Đang lưu ghim · '+pinTotal+' trang đã xác định'+(allPagesKnown?'':' (chưa đủ danh mục)'));
    const plan=[];
    // Reserve the currently visible page for last, so it is retained even if the cache evicts older entries.
    const selected=drawing,n=page;
@@ -460,7 +466,7 @@ async function prepareProjectPdfs(){
     if(!alive())break;
     try{
      const rows=await bootDeadline(cache.load(key),'Kiểm tra ghim quá thời gian.',2500);
-     if(rows){pinReady++;const pins=rows.filter(x=>!x.deleted&&Number.isSafeInteger(x.version)&&x.version>0&&(x.hasBefore||x.hasAfter));photoTotal+=pins.length;if(pins.length)groups.push({key,pins});}
+     if(rows){pinReady++;setOfflineProgress(10+40*results.grants/items.length+25*pinReady/Math.max(1,pinTotal),'Trang ghim '+pinReady+'/'+pinTotal);const pins=rows.filter(x=>!x.deleted&&Number.isSafeInteger(x.version)&&x.version>0&&(x.hasBefore||x.hasAfter));photoTotal+=pins.length;if(pins.length)groups.push({key,pins});}
     }catch{}
    }
    // Current page first, then round-robin across retained pages. Save priority photos last.
@@ -484,12 +490,13 @@ async function prepareProjectPdfs(){
      if(await bootDeadline(photos.save(scopeKey,r.media),'Lưu ảnh quá thời gian.',5000))saved.push({scopeKey,pin});else photoSkipped++;
     }catch(err){if(['project_forbidden','member_blocked','permission-denied'].includes(err.code||err.message))throw err;photoSkipped++;}
    }
-   for(const {scopeKey,pin} of saved){if(!alive()||!offlineAllowed(p))break;try{if(complete(await bootDeadline(photos.load(scopeKey),'Kiểm tra ảnh quá thời gian.',2500),pin))photoReady++;}catch{}}
+   for(const {scopeKey,pin} of saved){if(!alive()||!offlineAllowed(p))break;try{if(complete(await bootDeadline(photos.load(scopeKey),'Kiểm tra ảnh quá thời gian.',2500),pin)){photoReady++;setOfflineProgress(10+40*results.grants/items.length+25*pinReady/Math.max(1,pinTotal)+24*photoReady/Math.max(1,photoTotal),'Ghim có đủ ảnh '+photoReady+'/'+photoTotal);}}catch{}}
 
   }
+  if(scope()){const complete=alive()&&results.ready===items.length&&results.grants===items.length&&prepared.length===items.length&&pinTotal>0&&pinReady===pinTotal&&pinSkipped===0&&photoReady===photoTotal&&photoSkipped===0&&allPagesKnown;const v=10+40*results.grants/items.length+25*pinReady/Math.max(1,pinTotal)+(pinReady===pinTotal&&pinTotal>0&&photoTotal===0?24:24*photoReady/Math.max(1,photoTotal));setOfflineProgress(complete?100:v,(complete?'Đã đủ dữ liệu công trình tại lúc kiểm tra · ': 'Chưa đủ ngoại tuyến · ')+results.grants+'/'+items.length+' PDF · '+pinReady+'/'+pinTotal+' trang · '+photoReady+'/'+photoTotal+' ghim ảnh',complete);}
   if(scope())status.textContent='Đã lưu '+results.ready+'/'+items.length+' PDF · '+(results.bytes/1048576).toFixed(1)+' MiB'+(results.failed?' · '+results.failed+' lỗi':'')+(!alive()?' · Đã dừng.':'')+' · '+results.grants+'/'+items.length+' giấy phép đã xác minh · '+pinReady+'/'+pinTotal+' trang ghim còn lưu'+(pinSkipped?' · '+pinSkipped+' lượt ghim không hoàn tất':'')+' · '+photoReady+'/'+photoTotal+' ghim có đủ ảnh trên các trang đã kiểm tra'+(photoSkipped?' · '+photoSkipped+' lượt ảnh không hoàn tất':'')+'. Giới hạn ghim 30 trang/4 MiB, ảnh 24 ghim/24 MiB; số trang tính trên tối đa 30 PDF đã đọc.';
- }catch(err){if(scope())status.textContent='Chưa hoàn tất: '+(labels[err.message]||err.message);}
- finally{offlineMutation=false;stop.hidden=true;button.disabled=false;$('offlineAutoPrepare').disabled=false;advanced.inert=false;}
+ }catch(err){if(scope()){status.textContent='Chưa hoàn tất: '+(labels[err.message]||err.message);setOfflineProgress(Number($('offlineProgressBar').value),'Chưa đủ ngoại tuyến · xem Wi-Fi');}}
+ finally{if(scope()&&!alive())setOfflineProgress(null,'Ngoại tuyến: đã dừng, cần kiểm tra lại');offlineMutation=false;stop.hidden=true;button.disabled=false;$('offlineAutoPrepare').disabled=false;advanced.inert=false;}
  if(scope()&&navigator.onLine)await scanOfflineLibrary();
 }
 $('offlineBatchPrepare').onclick=work(prepareProjectPdfs);
