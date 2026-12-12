@@ -10,10 +10,33 @@ service cloud.firestore {
     function anonymous() {
       return request.auth != null && request.auth.token.firebase.sign_in_provider == 'anonymous';
     }
+    // Shared credentials are server-only; rules consult the current grant on each read.
+    function multiJoined(project, p, m) {
+      let personId = m.multiPersonId;
+      let inviteId = m.multiInviteId;
+      let credential = get(/databases/$(database)/documents/sitecamV8MultiCredentials/$(personId)).data;
+      let link = get(/databases/$(database)/documents/sitecamV8PeopleLinks/$(m.multiLinkKey)).data;
+      let invite = get(/databases/$(database)/documents/sitecamV8Projects/$(project)/personalInvites/$(inviteId)).data;
+      return m.uid == request.auth.uid && m.id == project
+        && m.get('contractorPortal',false) == false
+        && p.get('archived',false) == false
+        && credential.id == personId && credential.enabled == true
+        && credential.revision == m.multiRevision
+        && credential.uids is list && credential.uids.size() <= 3
+        && request.auth.uid in credential.uids
+        && link.personId == personId && link.projectId == project && link.inviteId == inviteId
+        && invite.id == inviteId && invite.enabled == true
+        && invite.generation == p.get('generation',0)
+        && (invite.get('permanent',false) == true ||
+          (invite.get('expiresAt',0) is number && invite.expiresAt > request.time.toMillis()))
+        && invite.role in ['engineer','supervisor','manager','support']
+        && invite.role == m.projectRole;
+    }
     function joined(project) {
       let p = get(/databases/$(database)/documents/sitecamV8Projects/$(project)).data;
       let m = get(/databases/$(database)/documents/sitecamV8Projects/$(project)/members/$(request.auth.uid)).data;
-      return m.active == true && m.blocked == false && p.get('locked',false) == false && m.generation == p.get('generation',0);
+      return m.active == true && m.blocked == false && p.get('locked',false) == false && m.generation == p.get('generation',0)
+        && (!('multiPersonId' in m) || multiJoined(project,p,m));
     }
     function companyIdentity() {
       return anonymous() && exists(/databases/$(database)/documents/sitecamV8CompanyDevices/$(request.auth.uid));
