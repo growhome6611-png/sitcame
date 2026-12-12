@@ -189,3 +189,14 @@ html.sitecam-handheld :is(#notifyPanel,#dashPanel,#reportPanel,#editor,#admin[op
 html.sitecam-handheld :is(#notifyPanel,#dashPanel,#reportPanel,#editor,#admin[open]) :is(button,select,input:not([type=checkbox]):not([type=range]):not([type=file])){min-height:var(--sc-control)}
 html.sitecam-handheld :is(#notifyPanel,#dashPanel,#reportPanel,#editor,#admin[open]) :is(h2,h3,.editorHead strong){font-size:1.125rem}
 html.sitecam-handheld #notifyBadge{font-size:.75rem;min-width:1rem;height:1rem;line-height:1rem}
+
+/* V10.3.8: hide only marked routine labels on mobile; preserve offline and error notices. */
+html.sitecam-handheld #notice.compact-normal-message,html.sitecam-handheld #sync.compact-normal-message{display:none!important}
+html.sitecam-handheld #offlineLibrary:not([open])>summary{display:none}
+html.sitecam-handheld #offlineLibrary:not([open]){display:none}
+html.sitecam-handheld .planbar :is(#minus,#plus,#newPin,#fit){display:none!important}
+html.sitecam-handheld .selector,html.sitecam-handheld .plan-full .selector{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:auto auto;gap:.25rem}
+html.sitecam-handheld .selector #projects{grid-column:1;grid-row:1}
+html.sitecam-handheld .selector #drawings{grid-column:2/-1;grid-row:1}
+html.sitecam-handheld .selector :is(#drawingSortToggle,#open,#downloadAll,#full){grid-row:2;justify-self:center}
+html.sitecam-handheld .selector #open{white-space:nowrap;max-width:100%}
