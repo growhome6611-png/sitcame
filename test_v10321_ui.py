@@ -19,6 +19,8 @@ window.multiUI={
  setup(kind='admin',pilot=true){
   stopMultiRefresh?.();stopMultiRefresh=null;sharedRecovery=null;epoch++;closeEditor();deniedProjects.clear();
   session={uid:'device1',role:kind,multiProjectPilot:pilot};user={getIdToken:async()=> 'test-token'};db={};
+  // This suite exercises the existing realtime access recovery behavior.
+  syncPolicy.setMode(session.uid,'auto');notifications.setAutomatic(true);
   project='p1';drawing='d1';desiredProject='';saveBusy=false;multiBusy=false;pushJump=null;
   joinedRows=[{id:'p1',name:'Cong trinh A',projectRole:'engineer',memberName:'Nhan su test',multiPersonId:'person1',multiRevision:1},{id:'p2',name:'Cong trinh B',projectRole:'support',memberName:'Nhan su test',multiPersonId:'person1',multiRevision:1}];
   const no=()=>{};

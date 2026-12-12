@@ -72,14 +72,37 @@ async function legacy_restore(owner,raw){const items=parseBackup(raw,owner);retu
 // RC8.7: durable, per-operation localStorage journal. No IndexedDB or network
 // await on the normal save path. The old store is preserved and recovered separately.
 const FAST_PREFIX='sitecam_v9_fast_outbox:';
+const ARCHIVE_PREFIX='sitecam_v10322_outbox_archive:';
 const legacyCache=new Map(), legacyJobs=new Map(), legacyErrors=new Map(), legacyRevision=new Map();
 const prefix=owner=>FAST_PREFIX+encodeURIComponent(owner)+':';
 const fastKey=(owner,id)=>prefix(owner)+encodeURIComponent(id);
-function fastRows(owner){
+const archiveKey=owner=>ARCHIVE_PREFIX+encodeURIComponent(owner);
+// Reserve two tiny keys while fast storage is writable. The permanent key
+// means this protocol is in use; removing :journal activates durable storage.
+// Removal still works when localStorage has no space for another value.
+function reserveArchive(owner){
+ if(!owner)throw Error('Missing owner');const key=archiveKey(owner);
+ if(localStorage.getItem(key)!==null)return;
+ localStorage.setItem(key+':journal','1');
+ if(localStorage.getItem(key+':journal')!=='1')throw Error('Chưa xác nhận kho bản nháp.');
+ localStorage.setItem(key,'1');
+ if(localStorage.getItem(key)!=='1')throw Error('Chưa xác nhận kho bản nháp.');
+}
+function usesArchive(owner){const key=archiveKey(owner);return (localStorage.getItem(key)!==null&&localStorage.getItem(key+':journal')===null)||(legacyCache.get(owner)||[]).length>0;}
+function beginArchive(owner){
+ try{
+  reserveArchive(owner);const key=archiveKey(owner)+':journal';
+  localStorage.removeItem(key);
+  if(localStorage.getItem(key)!==null)throw Error('unconfirmed');
+ }catch{throw Object.assign(Error('Chưa xác nhận kho lưu trên máy. Nội dung và ảnh vẫn giữ trong cửa sổ; hãy sao lưu hàng chờ rồi thử lại.'),{code:'local_archive_marker_unavailable'});}
+}
+async function freshArchive(owner){if(usesArchive(owner)){replaceLegacy(owner,await legacy_list(owner));legacyErrors.delete(owner);}}
+function journalSnapshot(owner){
  if(!owner)throw Error('Missing owner');const keys=[],p=prefix(owner);
  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k?.startsWith(p))keys.push(k)}
- return keys.flatMap(k=>{const raw=localStorage.getItem(k);if(raw===null)return [];const x=JSON.parse(raw);if(!x||typeof x.operationId!=='string'||fastKey(owner,x.operationId)!==k)throw Error('Bản nháp nhanh không hợp lệ. Không xóa dữ liệu.');return [x]});
+ return keys.flatMap(key=>{const raw=localStorage.getItem(key);if(raw===null)return [];const row=JSON.parse(raw);if(!row||typeof row.operationId!=='string'||fastKey(owner,row.operationId)!==key)throw Error('Bản nháp nhanh không hợp lệ. Không xóa dữ liệu.');return [{key,raw,row}]});
 }
+function fastRows(owner){return journalSnapshot(owner).map(x=>x.row);}
 function mergeRows(old,fast){const map=new Map(old.map(x=>[x.operationId,x]));for(const x of fast)map.set(x.operationId,x);return [...map.values()].sort((a,b)=>String(a.queuedAt||'').localeCompare(String(b.queuedAt||''))||(a.afterOperationId===b.operationId?1:b.afterOperationId===a.operationId?-1:0));}
 export function list(owner){return mergeRows(legacyCache.get(owner)||[],fastRows(owner));}
 export function legacyStatus(owner){return legacyErrors.get(owner)||(!legacyCache.has(owner)?'checking':'');}
@@ -98,21 +121,80 @@ export async function migrate(owner,key){if(!await recoverLegacy(owner,key))thro
 function allowedNext(prior,item){const last=prior.at(-1);return !!last&&!prior.some(x=>x.blocked||x.conflict||x.action==='pinDelete')&&Number.isSafeInteger(last.version)&&item.version===last.version+1&&item.afterOperationId===last.operationId;}
 export function pendingEdit(pin,rows,p,d,n){const chain=rows.filter(x=>x.projectId===p&&x.drawingId===d&&x.pinId===pin.id&&x.page===n);const last=chain.at(-1);if(!last||last.operationId!==pin.operationId||chain.some(x=>x.blocked||x.conflict||x.action==='pinDelete')||!Number.isSafeInteger(last.version)||last.version<0)return null;return {...pin,version:last.version+1,afterOperationId:last.operationId,projectId:p,drawingId:d};}
 function putFast(owner,item){const k=fastKey(owner,item.operationId),raw=JSON.stringify(item);localStorage.setItem(k,raw);if(localStorage.getItem(k)!==raw)throw Error('Chưa xác nhận lưu nhanh.');}
-export function add(owner,item){
- const rows=list(owner);if(rows.some(x=>x.operationId===item.operationId))return rows;
+function appendRows(rows,item){
+ if(rows.some(x=>x.operationId===item.operationId))return rows;
  if(rows.length>=LIMIT)throw Error('Hàng chờ đầy (100). Gửi hoặc sao lưu bản nháp trước.');
  const prior=rows.filter(x=>x.projectId===item.projectId&&x.drawingId===item.drawingId&&x.pinId===item.pinId);
  if(prior.length&&!allowedNext(prior,item))throw Error('Ghim đã có bản nháp chờ. Mở hàng chờ để đối chiếu.');
- try{putFast(owner,item)}catch(e){throw Error('Không lưu được bộ nhớ nhanh (có thể đã đầy hoặc bị chặn). Nội dung và ảnh vẫn giữ trong cửa sổ. Hãy gửi hàng chờ hoặc sao lưu; không xóa dữ liệu.');}
+ return [...rows,item];
+}
+export function add(owner,item){
+ const rows=list(owner);if(rows.some(x=>x.operationId===item.operationId))return rows;
+ appendRows(rows,item);
+ try{reserveArchive(owner);putFast(owner,item)}catch(e){throw Object.assign(Error('Không lưu được bộ nhớ nhanh (có thể đã đầy hoặc bị chặn). Nội dung và ảnh vẫn giữ trong cửa sổ. Hãy gửi hàng chờ hoặc sao lưu; không xóa dữ liệu.'),{code:'local_fast_unavailable'});}
  return list(owner);
+}
+
+// V10.3.22: local-only archival makes an end-of-day queue practical without
+// turning every Save into a network operation. The 100-operation bound stays.
+export function shouldCompact(owner){const journal=journalSnapshot(owner);return journal.length>=12||journal.reduce((n,x)=>n+x.raw.length*2,0)>=512*1024;}
+function pruneJournal(journal){
+ let compacted=0,bytes=0;
+ for(const x of journal){
+  try{
+   // A changed/newer journal value always wins over the archived snapshot.
+   if(localStorage.getItem(x.key)!==x.raw)continue;
+   localStorage.removeItem(x.key);
+   if(localStorage.getItem(x.key)===null){compacted++;bytes+=x.raw.length*2;}
+  }catch{/* The confirmed IndexedDB copy is durable; leave a journal duplicate. */}
+ }
+ return {compacted,bytes};
+}
+async function archiveJournal(owner,item){
+ // Publish archive use before the commit. A stale tab must consult IndexedDB
+ // before saving, marking or removing; BroadcastChannel delivery is optional.
+ // If we cannot publish this marker, leave the journal/editor untouched.
+ beginArchive(owner);
+ const saved=await change(owner,rows=>{
+  // Read fresh database rows and journal values inside this transaction. A
+  // stale in-memory legacy cache must never overwrite another tab's records.
+  const journal=journalSnapshot(owner),current=mergeRows(rows,journal.map(x=>x.row));
+  const next=item?appendRows(current,item):current;
+  if(next.length>LIMIT)throw Error('Hàng chờ vượt 100 cập nhật. Giữ bản sao lưu và xử lý hàng chờ trước.');
+  return {rows:next,result:{rows:next,journal}};
+ });
+ // change() resolves only after the transaction has committed successfully.
+ replaceLegacy(owner,saved.rows);legacyErrors.delete(owner);
+ return saved;
+}
+// Like add/remove/mark, the caller holds Offline.lock(owner, ...). An account
+// using only the journal retains the immediate save path. After the first
+// archive, a bounded local read checks the current count and ordered pin chain.
+export async function addDurable(owner,item){
+ await freshArchive(owner);
+ try{return add(owner,item);}catch(error){if(error.code!=='local_fast_unavailable'||!globalThis.navigator?.locks)throw error;}
+ const saved=await archiveJournal(owner,item);
+ pruneJournal(saved.journal);
+ return list(owner);
+}
+export async function compact(owner,{force=false}={}){
+ // Old and current SiteCam tabs use this same lock name. Without that browser
+ // primitive we skip pruning rather than resurrect a concurrent deletion.
+ if(!globalThis.navigator?.locks)return {acquired:false,compacted:0,bytes:0,reason:'lock_unavailable'};
+ const held=await tryLock(owner,async()=>{
+  if(!force&&!shouldCompact(owner))return {compacted:0,bytes:0,reason:'below_threshold'};
+  const saved=await archiveJournal(owner);
+  return {...pruneJournal(saved.journal),stored:saved.journal.length};
+ });
+ return held.acquired?{acquired:true,...held.value}:{acquired:false,compacted:0,bytes:0,reason:'busy'};
 }
 export async function remove(owner,id,discard=false){
  const rows=list(owner);if(discard&&rows.some(x=>x.afterOperationId===id))throw Error('Ghim còn ghi chú chờ gửi. Bỏ ghi chú sau trước nếu thực sự muốn hủy.');
  // Legacy and journal may contain identical IDs after an upgrade. Remove old
  // copy first, keeping the journal durable if the old transaction fails.
- if((legacyCache.get(owner)||[]).some(x=>x.operationId===id))replaceLegacy(owner,await legacy_remove(owner,id,discard));
+ if(usesArchive(owner))replaceLegacy(owner,await legacy_remove(owner,id,discard));
  localStorage.removeItem(fastKey(owner,id));return list(owner);
 }
-export async function mark(owner,id,reason){const row=list(owner).find(x=>x.operationId===id);if(!row)return list(owner);if(localStorage.getItem(fastKey(owner,id))!==null)putFast(owner,{...row,conflict:reason==='stale_version'||row.conflict||false,blocked:reason});if((legacyCache.get(owner)||[]).some(x=>x.operationId===id))replaceLegacy(owner,await legacy_mark(owner,id,reason));return list(owner);}
-export async function retryBlocked(owner){for(const x of fastRows(owner))if(!x.conflict&&x.blocked)putFast(owner,{...x,blocked:''});if((legacyCache.get(owner)||[]).some(x=>x.blocked&&!x.conflict))replaceLegacy(owner,await legacy_retryBlocked(owner));return list(owner);}
-export async function restore(owner,raw){const items=parseBackup(raw,owner);let added=0,skipped=0;for(const x of items){const rows=list(owner),prior=rows.filter(y=>y.projectId===x.projectId&&y.drawingId===x.drawingId&&y.pinId===x.pinId);if(rows.some(y=>y.operationId===x.operationId)||(prior.length&&!allowedNext(prior.map(y=>y.blocked==='restored_review'?{...y,blocked:''}:y),x))){skipped++;continue;}if(rows.length>=LIMIT)throw Error('Hàng chờ đầy. Các bản đã phục hồi vẫn an toàn; giữ file sao lưu.');putFast(owner,x);added++;}return {added,skipped};}
+export async function mark(owner,id,reason){const row=fastRows(owner).find(x=>x.operationId===id);if(row)putFast(owner,{...row,conflict:reason==='stale_version'||row.conflict||false,blocked:reason});if(usesArchive(owner))replaceLegacy(owner,await legacy_mark(owner,id,reason));return list(owner);}
+export async function retryBlocked(owner){for(const x of fastRows(owner))if(!x.conflict&&x.blocked)putFast(owner,{...x,blocked:''});if(usesArchive(owner))replaceLegacy(owner,await legacy_retryBlocked(owner));return list(owner);}
+export async function restore(owner,raw){const items=parseBackup(raw,owner);await freshArchive(owner);reserveArchive(owner);let added=0,skipped=0;for(const x of items){const rows=list(owner),prior=rows.filter(y=>y.projectId===x.projectId&&y.drawingId===x.drawingId&&y.pinId===x.pinId);if(rows.some(y=>y.operationId===x.operationId)||(prior.length&&!allowedNext(prior.map(y=>y.blocked==='restored_review'?{...y,blocked:''}:y),x))){skipped++;continue;}if(rows.length>=LIMIT)throw Error('Hàng chờ đầy. Các bản đã phục hồi vẫn an toàn; giữ file sao lưu.');putFast(owner,x);added++;}return {added,skipped};}
