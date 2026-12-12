@@ -88,6 +88,16 @@ export function layoutLandscapeInfo(ctx,blocks,width,height){
  // A small extra gap distributes leftover space without creating large blank lines.
  return pages.map(page=>({rows:page,extra:page.length>1?Math.min(5,Math.max(0,(height-sum(page))/(page.length-1))):0}));
 }
+// Trim blank paper margins, not the actual drawing. Always retain the pin position.
+export function planInkBounds(plan,p){
+ const w=plan.width,h=plan.height,full={x:0,y:0,w,h};
+ try{const data=plan.getContext('2d').getImageData(0,0,w,h).data;let x0=w,y0=h,x1=-1,y1=-1;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const k=(y*w+x)*4;if(data[k+3]>32&&Math.min(data[k],data[k+1],data[k+2])<225){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}}
+ if(x1<x0||y1<y0)return full;
+ const px=Math.max(0,Math.min(w-1,p.x*w)),py=Math.max(0,Math.min(h-1,p.y*h)),pad=Math.max(8,Math.ceil(Math.max(w,h)*.015));
+ x0=Math.max(0,Math.floor(Math.min(x0,px)-pad));y0=Math.max(0,Math.floor(Math.min(y0,py)-pad));x1=Math.min(w,Math.ceil(Math.max(x1+1,px)+pad));y1=Math.min(h,Math.ceil(Math.max(y1+1,py)+pad));return {x:x0,y:y0,w:x1-x0,h:y1-y0};
+ }catch{return full;}
+}
 // A4 landscape, one issue per sheet unless text requires continuation.
 export async function landscapeIssuePages(meta,p,media,plan,seq,total,translation,legacy,emit,alive,logo,quality,author){
  const before=await loadPhoto(media.before);if(!alive())throw Error('Đã hủy báo cáo.');
@@ -110,7 +120,10 @@ export async function landscapeIssuePages(meta,p,media,plan,seq,total,translatio
    fitLines(g,head,margin,124,W-2*margin,44,24,true);
    photoBox(g,before,'整改前 / ẢNH HIỆN TRẠNG · GHIM '+safe(p.reportNo),margin,top,leftW,bottom-top);
    border(g,rightX,top,rightW,mapH);center(g,'位置示意 / MẶT BẰNG VỊ TRÍ LỖI',rightX,top+10,rightW,24,true);line(g,rightX,top+47,rightX+rightW,top+47);
-   const rect=contain(g,plan,rightX+12,top+58,rightW-24,mapH-70),px=rect.x+rect.w*Math.max(0,Math.min(1,p.x)),py=rect.y+rect.h*Math.max(0,Math.min(1,p.y));
+   const crop=planInkBounds(plan,p),box={x:rightX+2,y:top+49,w:rightW-4,h:mapH-51};
+   const scale=Math.min(box.w/crop.w,box.h/crop.h),rect={x:box.x+(box.w-crop.w*scale)/2,y:box.y+(box.h-crop.h*scale)/2,w:crop.w*scale,h:crop.h*scale};
+   g.drawImage(plan,crop.x,crop.y,crop.w,crop.h,rect.x,rect.y,rect.w,rect.h);
+   const px=rect.x+(Math.max(0,Math.min(1,p.x))*plan.width-crop.x)*scale,py=rect.y+(Math.max(0,Math.min(1,p.y))*plan.height-crop.y)*scale;
    g.save();g.strokeStyle='#fff';g.lineWidth=7;g.beginPath();g.arc(px,py,17,0,2*Math.PI);g.stroke();g.strokeStyle='#c00000';g.lineWidth=4;g.stroke();g.beginPath();g.moveTo(px-23,py);g.lineTo(px+23,py);g.moveTo(px,py-23);g.lineTo(px,py+23);g.stroke();
    const label=String(p.reportNo??''),n=/^(\d+)([A-Z]{1,2})$/.exec(label);const main=n?n[1]:label,suffix=n?n[2]:'';g.font='bold 30px '+FONT;const a=g.measureText(main).width;g.font='bold 10px '+FONT;const b=g.measureText(suffix).width;const lw=a+b+18,lx=Math.max(rightX+5,Math.min(rightX+rightW-lw-5,px+22)),ly=Math.max(top+50,Math.min(top+mapH-38,py-40));g.fillStyle='#fff';g.fillRect(lx,ly,lw,36);g.strokeStyle='#c00000';g.lineWidth=1.5;g.strokeRect(lx,ly,lw,36);g.textAlign='left';g.textBaseline='alphabetic';g.fillStyle='#c00000';g.font='bold 30px '+FONT;g.fillText(main,lx+7,ly+28);g.font='bold 10px '+FONT;g.fillText(suffix,lx+7+a+2,ly+28);g.restore();
    border(g,rightX,infoY,rightW,infoH);center(g,'问题信息 / THÔNG TIN LỖI'+(parts>1?' · '+(part+1)+'/'+parts:''),rightX,infoY+10,rightW,24,true);line(g,rightX,infoY+47,rightX+rightW,infoY+47);
@@ -121,6 +134,27 @@ export async function landscapeIssuePages(meta,p,media,plan,seq,total,translatio
  }
 }
 
+// Phone-friendly contractor report: one issue per portrait sheet, no dense side columns.
+export async function contractorIssuePages(meta,p,media,seq,total,translation,legacy,emit,alive,logo,quality,author){
+ const im=await loadPhoto(media.before||media.after),W=1240,H=1754,M=36,CW=W-2*M,top=112,photoH=1100,by=top+photoH,left=350,right=CW-left,bodyH=H-by-65;
+ const measure=document.createElement('canvas').getContext('2d'),m=p.management?current(p):(legacy||current(p)),contractor=m.contractor||'—';
+ const blocks=[{label:'问题描述 / Nội dung lỗi',value:p.description||'—',emphasis:true}];if(translation)blocks.push({label:'补充译文 / Bản dịch',value:translation,emphasis:true});
+ const pages=layoutLandscapeInfo(measure,blocks,right-30,bodyH-65);
+ for(let part=0;part<pages.length;part++){
+ if(!alive())throw Error('Đã hủy báo cáo.');const c=document.createElement('canvas'),factor=quality==='print'?1.35:1;c.width=Math.round(W*factor);c.height=Math.round(H*factor);const g=c.getContext('2d');g.scale(c.width/W,c.height/H);g.fillStyle='#fff';g.fillRect(0,0,W,H);
+ try{if(logo)contain(g,logo,M,12,55,50);font(g,26,true);g.fillText('DONG HUI | SITECAM',M+66,16);g.textAlign='right';g.fillText('GHIM '+safe(p.reportNo),W-M,16);g.textAlign='left';
+ fitLines(g,'项目 / Công trình: '+safe(meta.project)+' · '+safe(meta.drawing)+' · T'+p.page,M,55,CW,50,24,true);
+ border(g,M,top,CW,photoH);center(g,media.before?'现场照片 / ẢNH HIỆN TRẠNG':media.after?'整改照片 / ẢNH KHẮC PHỤC':'现场照片 / ẢNH HIỆN TRẠNG',M,top+8,CW,26,true);line(g,M,top+43,W-M,top+43);
+ if(im)contain(g,im,M+3,top+46,CW-6,photoH-49);else center(g,'无照片 / Chưa có ảnh',M,top+photoH/2,CW,32,true);
+ border(g,M,by,left,bodyH);border(g,M+left,by,right,bodyH);center(g,'施工单位 / Nhà thầu',M,by+12,left,24,true);
+ font(g,38,true);const names=wrap(g,contractor,left-24);let y=by+60;for(const name of names){if(y+47>H-80)break;g.fillText(name,M+12,y);y+=47;}
+ center(g,'问题描述 / NỘI DUNG LỖI',M+left,by+12,right,25,true);
+ let yy=by+55;for(const row of pages[part].rows){font(g,row.size,row.bold);g.fillText(row.text,M+left+15,yy);yy+=row.step+pages[part].extra;}
+ font(g,19);g.fillText('导出 / Xuất: '+date(meta.at)+(author?' · '+safe(author):''),M,H-42,CW-150);g.textAlign='right';g.fillText(seq+'/'+total+' · '+(part+1)+'/'+pages.length,W-M,H-42);
+ await emit(c);
+ }finally{c.width=c.height=1;}
+ }
+}
 let libPromise;
 function pdfLib(){if(globalThis.PDFLib)return Promise.resolve(globalThis.PDFLib);return libPromise||(libPromise=new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='/sitecam-pdf-lib.js?v=6232';s.onload=()=>globalThis.PDFLib?resolve(globalThis.PDFLib):reject(Error('Không tải được thư viện PDF.'));s.onerror=()=>reject(Error('Không tải được thư viện PDF.'));document.head.append(s);}).catch(e=>{libPromise=null;throw e;}));}
 function canvasBlob(c,type,quality){return new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(Error('Không tạo được ảnh báo cáo.')),type,quality));}
@@ -128,16 +162,16 @@ const table=Uint32Array.from({length:256},(_,i)=>{let n=i;for(let k=0;k<8;k++)n=
 function crc32(bytes){let c=0xffffffff;for(const b of bytes)c=table[(c^b)&255]^(c>>>8);return (c^0xffffffff)>>>0;}
 // ZIP STORE, ASCII entry names, PNG already compressed. No CDN dependency.
 export function zipImages(entries){let offset=0,centralSize=0;const local=[],central=[];for(const {name,bytes} of entries){const n=new TextEncoder().encode(name),crc=crc32(bytes),l=new Uint8Array(30+n.length),v=new DataView(l.buffer);v.setUint32(0,0x04034b50,true);v.setUint16(4,20,true);v.setUint16(12,33,true);v.setUint32(14,crc,true);v.setUint32(18,bytes.length,true);v.setUint32(22,bytes.length,true);v.setUint16(26,n.length,true);l.set(n,30);const h=new Uint8Array(46+n.length),d=new DataView(h.buffer);d.setUint32(0,0x02014b50,true);d.setUint16(4,20,true);d.setUint16(6,20,true);d.setUint16(14,33,true);d.setUint32(16,crc,true);d.setUint32(20,bytes.length,true);d.setUint32(24,bytes.length,true);d.setUint16(28,n.length,true);d.setUint32(42,offset,true);h.set(n,46);local.push(l,bytes);central.push(h);offset+=l.length+bytes.length;centralSize+=h.length;}const end=new Uint8Array(22),e=new DataView(end.buffer);e.setUint32(0,0x06054b50,true);e.setUint16(8,entries.length,true);e.setUint16(10,entries.length,true);e.setUint32(12,centralSize,true);e.setUint32(16,offset,true);return new Blob([...local,...central,end],{type:'application/zip'});}
-export async function buildReport({meta,items,detail,planFor,alive,progress,format,layout='modern',quality='fast',author='',includeStats=true,issueType='all',pinStyle={}}){if(!items.length||items.length>30)throw Error('Chọn từ 1 đến 30 ghim mỗi lần.');if(!['pdf','png'].includes(format))throw Error('Định dạng không hỗ trợ.');const classic=layout==='classic',landscape=layout==='landscape',renderer=classic?createClassicRenderer(meta,{quality,author,includeStats,issueType}):null;
+export async function buildReport({meta,items,detail,planFor,alive,progress,format,layout='modern',quality='fast',author='',includeStats=true,issueType='all',pinStyle={}}){if(!items.length||items.length>30)throw Error('Chọn từ 1 đến 30 ghim mỗi lần.');if(!['pdf','png'].includes(format))throw Error('Định dạng không hỗ trợ.');const classic=layout==='classic',landscape=layout==='landscape',contractor=layout==='contractor',renderer=classic?createClassicRenderer(meta,{quality,author,includeStats,issueType}):null;
  // Start just two detail reads while the map, stats and PDF engine are prepared. No cached server data for exports.
  const requests=new Map();const start=i=>{if(i>=items.length||requests.has(i)||!alive())return;requests.set(i,Promise.resolve().then(()=>{if(!alive())throw Error('Đã hủy báo cáo.');return detail(items[i].pin);}).then(value=>({value}),error=>({error})));};start(0);start(1);
  const [doc,logo]=await Promise.all([format==='pdf'?pdfLib().then(lib=>lib.PDFDocument.create()):null,classic?null:image('/dong_hui_logo.png').catch(()=>null)]);const entries=[];let count=0,bytesTotal=0;
- const emit=async c=>{if(!alive())throw Error('Đã hủy báo cáo.');if(++count>120)throw Error('Báo cáo quá dài. Chia thành các nhóm nhỏ.');const jpeg=!!doc||classic||landscape,blob=await canvasBlob(c,jpeg?'image/jpeg':'image/png',classic?renderer.profile.jpeg:.92),bytes=new Uint8Array(await blob.arrayBuffer());bytesTotal+=bytes.length;if(bytesTotal>45*1024*1024)throw Error('Báo cáo vượt 45 MiB. Chia thành các nhóm nhỏ.');if(doc){const im=await doc.embedJpg(bytes),land=c.width>c.height,pg=doc.addPage(land?[841.89,595.28]:[595.28,841.89]);pg.drawImage(im,{x:0,y:0,width:pg.getWidth(),height:pg.getHeight()});}else entries.push({name:`SiteCam_${String(count).padStart(3,'0')}.${jpeg?'jpg':'png'}`,bytes});};
+ const emit=async c=>{if(!alive())throw Error('Đã hủy báo cáo.');if(++count>120)throw Error('Báo cáo quá dài. Chia thành các nhóm nhỏ.');const jpeg=!!doc||classic||landscape||contractor,blob=await canvasBlob(c,jpeg?'image/jpeg':'image/png',classic?renderer.profile.jpeg:.92),bytes=new Uint8Array(await blob.arrayBuffer());bytesTotal+=bytes.length;if(bytesTotal>45*1024*1024)throw Error('Báo cáo vượt 45 MiB. Chia thành các nhóm nhỏ.');if(doc){const im=await doc.embedJpg(bytes),land=c.width>c.height,pg=doc.addPage(land?[841.89,595.28]:[595.28,841.89]);pg.drawImage(im,{x:0,y:0,width:pg.getWidth(),height:pg.getHeight()});}else entries.push({name:`SiteCam_${String(count).padStart(3,'0')}.${jpeg?'jpg':'png'}`,bytes});};
  if(classic){const groups=new Map();for(const item of items){if(!groups.has(item.pin.page))groups.set(item.pin.page,[]);groups.get(item.pin.page).push({pin:item.pin,reportNo:item.pin.reportNo});}for(const [page,rows] of groups){if(!alive())throw Error('Đã hủy báo cáo.');progress('Đang lập mặt bằng trang '+page+'…');const plan=await planFor(page);if(!alive())throw Error('Đã hủy báo cáo.');const c=classicMap(meta,plan,page,rows,pinStyle,quality);try{await emit(c);}finally{c.width=c.height=1;}}}
  const adapted=classic?items.map(item=>adaptPin(item.pin,item.translation)):[],reportPages=classic?renderer.rows(adapted):[];
  if(classic)await renderer.stats(adapted,emit,alive);
 
  let pageIndex=0;
- for(let i=0;i<items.length;i++){if(!alive())throw Error('Đã hủy báo cáo.');const item=items[i];progress(`Đang đọc ảnh và lập báo cáo ${i+1}/${items.length}…`);const res=await requests.get(i);requests.delete(i);if(res.error)throw res.error;const r=res.value;if(!alive())throw Error('Đã hủy báo cáo.');if(!r.pin||r.pin.id!==item.pin.id||r.pin.version!==item.pin.version)throw Error('Ghim vừa thay đổi. Hãy tải lại danh sách báo cáo.');start(i+2);const p={...r.pin,reportNo:item.pin.reportNo};if(p.hasBefore&&!r.media?.before||p.hasAfter&&!r.media?.after)throw Error('Thiếu ảnh trên máy chủ. Hãy kiểm tra ghim rồi thử lại.');if(classic){const pin=adaptPin(p,item.translation,r.legacy);const [before,after]=await Promise.all([loadPhoto(r.media?.before),loadPhoto(r.media?.after)]);while(pageIndex<reportPages.length&&reportPages[pageIndex].index===i+1){const row={...reportPages[pageIndex],pin};const c=renderer.render(row,pageIndex,reportPages.length,{before,after});try{await emit(c);}finally{c.width=c.height=1;}pageIndex++;}}else{const plan=await planFor(p.page);if(!alive())throw Error('Đã hủy báo cáo.');if(landscape)await landscapeIssuePages(meta,p,r.media||{},plan,i+1,items.length,item.translation,r.legacy,emit,alive,logo,quality,author);else await issuePages(meta,p,r.media||{},plan,i+1,items.length,item.translation,emit,alive,logo);}}
+ for(let i=0;i<items.length;i++){if(!alive())throw Error('Đã hủy báo cáo.');const item=items[i];progress(`Đang đọc ảnh và lập báo cáo ${i+1}/${items.length}…`);const res=await requests.get(i);requests.delete(i);if(res.error)throw res.error;const r=res.value;if(!alive())throw Error('Đã hủy báo cáo.');if(!r.pin||r.pin.id!==item.pin.id||r.pin.version!==item.pin.version)throw Error('Ghim vừa thay đổi. Hãy tải lại danh sách báo cáo.');start(i+2);const p={...r.pin,reportNo:item.pin.reportNo};if(p.hasBefore&&!r.media?.before||p.hasAfter&&!r.media?.after)throw Error('Thiếu ảnh trên máy chủ. Hãy kiểm tra ghim rồi thử lại.');if(classic){const pin=adaptPin(p,item.translation,r.legacy);const [before,after]=await Promise.all([loadPhoto(r.media?.before),loadPhoto(r.media?.after)]);while(pageIndex<reportPages.length&&reportPages[pageIndex].index===i+1){const row={...reportPages[pageIndex],pin};const c=renderer.render(row,pageIndex,reportPages.length,{before,after});try{await emit(c);}finally{c.width=c.height=1;}pageIndex++;}}else if(contractor){await contractorIssuePages(meta,p,r.media||{},i+1,items.length,item.translation,r.legacy,emit,alive,logo,quality,author);}else{const plan=await planFor(p.page);if(!alive())throw Error('Đã hủy báo cáo.');if(landscape)await landscapeIssuePages(meta,p,r.media||{},plan,i+1,items.length,item.translation,r.legacy,emit,alive,logo,quality,author);else await issuePages(meta,p,r.media||{},plan,i+1,items.length,item.translation,emit,alive,logo);}}
 
- if(!alive())throw Error('Đã hủy báo cáo.');if(doc){doc.setTitle('SiteCam - Bao cao hien trang va khac phuc');doc.setAuthor('Dong Hui');return {blob:new Blob([await doc.save()],{type:'application/pdf'}),ext:'pdf',count};}const ext=classic||landscape?'jpg':'png';return {blob:entries.length===1?new Blob([entries[0].bytes],{type:classic||landscape?'image/jpeg':'image/png'}):zipImages(entries),ext:entries.length===1?ext:'zip',count};}
+ if(!alive())throw Error('Đã hủy báo cáo.');if(doc){doc.setTitle('SiteCam - Bao cao hien trang va khac phuc');doc.setAuthor('Dong Hui');return {blob:new Blob([await doc.save()],{type:'application/pdf'}),ext:'pdf',count};}const ext=classic||landscape||contractor?'jpg':'png';return {blob:entries.length===1?new Blob([entries[0].bytes],{type:classic||landscape||contractor?'image/jpeg':'image/png'}):zipImages(entries),ext:entries.length===1?ext:'zip',count};}
