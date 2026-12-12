@@ -13,9 +13,9 @@
  #classicPinBanner{display:flex;align-items:center;gap:8px;padding:6px 8px;background:#164b69;color:#fff;font:13px system-ui;z-index:100}
  #classicPinBanner[hidden]{display:none!important}#classicPinBanner span{flex:1;min-width:0;overflow-wrap:anywhere}
  body.classic-pin-mode #choose,body.classic-pin-mode #openPlan,body.classic-pin-mode #openSiteWarning{visibility:hidden;pointer-events:none}
- html.sitecam-handheld #classicPlanToolbar{gap:calc(4 * var(--sc-touch-unit,1px));padding:calc(4 * var(--sc-touch-unit,1px));font-size:calc(14 * var(--sc-touch-unit,1px))}
- html.sitecam-handheld #classicPlanToolbar strong{font-size:calc(14 * var(--sc-touch-unit,1px))}
- html.sitecam-handheld #classicPlanToolbar button,html.sitecam-handheld #classicPlanToolbar a{font-size:calc(14 * var(--sc-touch-unit,1px));min-height:calc(40 * var(--sc-touch-unit,1px));display:flex;align-items:center;padding:calc(5 * var(--sc-touch-unit,1px))}
+ html.sitecam-handheld #classicPlanToolbar{gap:calc(4 * var(--sc-touch-unit,1px));padding:calc(4 * var(--sc-touch-unit,1px));font-size:calc(13 * var(--sc-touch-unit,1px))}
+ html.sitecam-handheld #classicPlanToolbar strong{font-size:calc(13 * var(--sc-touch-unit,1px))}
+ html.sitecam-handheld #classicPlanToolbar button,html.sitecam-handheld #classicPlanToolbar a{font-size:calc(13 * var(--sc-touch-unit,1px));min-height:calc(34 * var(--sc-touch-unit,1px));display:flex;align-items:center;padding:calc(5 * var(--sc-touch-unit,1px))}
  `;document.head.append(css);
  const toolbar=document.createElement('div');toolbar.id='classicPlanToolbar';
  const make=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;if(tag==='button')n.type='button';return n;};

@@ -174,3 +174,23 @@ html.sitecam-handheld .viewerstatus{justify-content:flex-start;gap:calc(3 * var(
 html.sitecam-handheld .planbar button{min-width:calc(44 * var(--sc-touch-unit,1px))}
 html.sitecam-handheld .planbar #page{font-size:calc(15 * var(--sc-touch-unit,1px))}
 html.sitecam-handheld #drawingSortPanel label{font-size:calc(14 * var(--sc-touch-unit,1px))}
+
+/* V10.3.5: single compact touch scale; secondary actions stay accessible. */
+#moreDrawingTools{display:none}
+html.sitecam-handheld header{padding:calc(4 * var(--sc-touch-unit,1px));gap:calc(3 * var(--sc-touch-unit,1px))}
+html.sitecam-handheld header strong{flex:1 1 auto;font-size:calc(13 * var(--sc-touch-unit,1px));min-width:0}
+html.sitecam-handheld header button,html.sitecam-handheld #viewer button:not(.mark),html.sitecam-handheld #viewer select{font-size:calc(13 * var(--sc-touch-unit,1px));min-height:calc(36 * var(--sc-touch-unit,1px))}
+html.sitecam-handheld header .headicon,html.sitecam-handheld #viewer .iconbtn{width:calc(36 * var(--sc-touch-unit,1px));height:calc(36 * var(--sc-touch-unit,1px));min-height:calc(36 * var(--sc-touch-unit,1px));padding:calc(5 * var(--sc-touch-unit,1px))}
+html.sitecam-handheld header svg,html.sitecam-handheld #viewer button:not(.mark) svg{width:calc(20 * var(--sc-touch-unit,1px));height:calc(20 * var(--sc-touch-unit,1px))}
+html.sitecam-handheld #notice,html.sitecam-handheld #who,html.sitecam-handheld #viewer summary,html.sitecam-handheld #viewer #sync,html.sitecam-handheld #count,html.sitecam-handheld #drawingSpeed{font-size:calc(12 * var(--sc-touch-unit,1px));line-height:1.25}
+html.sitecam-handheld #drawingSpeed{display:none}
+html.sitecam-handheld .viewerstatus{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:calc(3 * var(--sc-touch-unit,1px));justify-items:center}
+html.sitecam-handheld .viewerstatus #sync{grid-column:1/-1;justify-self:stretch}
+html.sitecam-handheld .viewerstatus #moreDrawingTools{display:inline-flex}
+html.sitecam-handheld .viewerstatus:not(.more-open) :is(#dashToggle,#queueToggle,#smoothView,#pinStyleToggle){display:none}
+html.sitecam-handheld .viewerstatus #notifyBadge{font-size:calc(10 * var(--sc-touch-unit,1px))}
+html.sitecam-handheld .planbar{gap:calc(3 * var(--sc-touch-unit,1px))}
+html.sitecam-handheld .planbar button{min-width:calc(36 * var(--sc-touch-unit,1px));height:calc(36 * var(--sc-touch-unit,1px));padding:calc(4 * var(--sc-touch-unit,1px))}
+html.sitecam-handheld .planbar #page{font-size:calc(13 * var(--sc-touch-unit,1px))}
+html.sitecam-handheld #viewer .selector #drawings{min-width:0}
+html.sitecam-handheld #viewer .selector #open{padding:calc(4 * var(--sc-touch-unit,1px))}
