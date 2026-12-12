@@ -28,23 +28,29 @@ function keepOfflinePinPage(key,rows){
   while(offlinePinPages.size>=30||offlinePinBytes+bytes>limit){const k=offlinePinPages.keys().next().value;offlinePinBytes-=offlinePinPages.get(k).bytes;offlinePinPages.delete(k);}
   offlinePinPages.set(key,{rows,bytes,at:Date.now()});offlinePinBytes+=bytes;return true;
 }
-async function prepareOfflinePins(){
+async function prepareOfflinePins(currentOnly=false){
   if(!pdf||!session||session.companyIdentity||!navigator.onLine)throw Error('Mở PDF và kết nối mạng bằng tài khoản hỗ trợ ngoại tuyến.');
   const p=project,d=drawing,e=epoch,l=loadEpoch,doc=pdf,u=session.uid,run=++offlinePinRun,status=$('offlinePinStatus');
   const alive=()=>run===offlinePinRun&&e===epoch&&l===loadEpoch&&p===project&&d===drawing&&doc===pdf&&u===session?.uid;
   await api('projectAccess',{projectId:p});if(!alive())return;lastAccess={uid:u,p,at:Date.now()};
-  const pages=[page,...Array.from({length:Math.min(doc.numPages,30)},(_,i)=>i+1).filter(n=>n!==page)].slice(0,30);
+  const pages=currentOnly?[page]:[page,...Array.from({length:Math.min(doc.numPages,30)},(_,i)=>i+1).filter(n=>n!==page)].slice(0,30);
   let done=0,skipped=0,durable=0;
   for(const n of pages){
     if(!alive()||!navigator.onLine||!offlineAllowed(p))return;
     status.textContent='Đang chuẩn bị ghim '+(done+skipped+1)+'/'+pages.length+' trang…';
     const q=F.query(F.collection(db,'sitecamV8Projects',p,'drawings',d,'pins'),F.where('page','==',n),F.limit(201));
     const snapshotKey=JSON.stringify([p,d,n]),previous=offlinePinPages.get(snapshotKey);
-    const snap=await bootDeadline(F.getDocsFromServer(q),'Đọc ghim quá thời gian.',15000);
-    if(!alive()||!offlineAllowed(p))return;
-    if(snap.metadata.fromCache||snap.metadata.hasPendingWrites||snap.size>200){skipped++;continue;}
-    const rows=snap.docs.map(x=>x.data()).sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt))||String(a.id).localeCompare(String(b.id)));
-    if(offlinePinPages.get(snapshotKey)!==previous&&offlinePinPages.has(snapshotKey)){done++;continue;}
+    // Reuse only a recent server-confirmed snapshot from the live listener.
+    const live=previous&&n===page&&!marksCache&&verifiedPages.has(snapshotKey)&&Date.now()-previous.at<30000;
+    let rows;
+    if(live)rows=previous.rows;
+    else{
+      const snap=await bootDeadline(F.getDocsFromServer(q),'Đọc ghim quá thời gian.',15000);
+      if(!alive()||!offlineAllowed(p))return;
+      if(snap.metadata.fromCache||snap.metadata.hasPendingWrites||snap.size>200){skipped++;continue;}
+      rows=snap.docs.map(x=>x.data()).sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt))||String(a.id).localeCompare(String(b.id)));
+    }
+    if(offlinePinPages.get(snapshotKey)!==previous&&offlinePinPages.has(snapshotKey))rows=offlinePinPages.get(snapshotKey).rows;
     if(keepOfflinePinPage(snapshotKey,rows)){
       done++;const record=offlinePinPages.get(snapshotKey);
       try{const cache=await pinCache();if(!alive()||!offlineAllowed(p))return;if(await bootDeadline(cache.save({uid:u,projectId:p,drawingId:d,page:n,rows,at:record.at}),'Kho ghim phản hồi quá lâu.',5000))durable++;}catch(err){console.warn('SiteCam pin cache:',err.message);}
@@ -197,7 +203,7 @@ async function checkOfflineReadiness(){
   if(r)try{const bytes=await bootDeadline(cacheGet(u+':'+p+':'+r.id+':'+r.size),'Kho PDF phản hồi quá lâu.',3500);pdfState=bytes instanceof Uint8Array&&bytes.length===r.size?'Đã lưu đủ số byte':'Chưa lưu đủ';}catch(_){}
   if(!alive()||!offlineAllowed(p))return;
   let diskPages=0,current=null,ready=0,pinError=false,photoError=false,shellReady=false,grant=null;
-  try{const c=await pinCache();const limit=Math.min(doc.numPages,30);const numbers=[n,...Array.from({length:limit},(_,i)=>i+1).filter(i=>i!==n)];for(const i of numbers){if(!alive()||!offlineAllowed(p))return;const rows=await bootDeadline(c.load({uid:u,projectId:p,drawingId:d,page:i}),'Kho ghim phản hồi quá lâu.',2500);if(rows){diskPages++;if(i===n)current=rows;}}}catch{pinError=true;}
+  try{const c=await pinCache();const limit=Math.min(doc.numPages,30);const numbers=[n,...Array.from({length:limit},(_,i)=>i+1).filter(i=>i!==n)].slice(0,30);for(const i of numbers){if(!alive()||!offlineAllowed(p))return;const rows=await bootDeadline(c.load({uid:u,projectId:p,drawingId:d,page:i}),'Kho ghim phản hồi quá lâu.',2500);if(rows){diskPages++;if(i===n)current=rows;}}}catch{pinError=true;}
   if(!alive()||!offlineAllowed(p))return;
   const targets=(current||[]).filter(x=>!x.deleted&&(x.hasBefore||x.hasAfter));
   try{if(current){const c=await photoCache();for(const x of targets.slice(0,24)){if(!alive()||!offlineAllowed(p))return;const v=await bootDeadline(c.load({uid:u,projectId:p,drawingId:d,pinId:x.id,version:x.version}),'Kho ảnh phản hồi quá lâu.',2500);if(v&&(!x.hasBefore||!!v.before)&&(!x.hasAfter||!!v.after))ready++;}}}catch{photoError=true;}
@@ -224,7 +230,7 @@ async function prepareOfflineCurrent(automatic=false){
   status.textContent='1/6 · Cấp quyền ngoại tuyến…';if(!await prepareOfflineGrant())throw Error($('offlineGrantStatus').textContent);check();
   status.textContent='2/6 · Kiểm tra chương trình…';if(!await checkShell(false)&&!await checkShell(true))throw Error($('offlineShellStatus').textContent);check();
   status.textContent='3/6 · Lưu PDF…';await getPdf(r,p,alive,true);check();
-  status.textContent='4/6 · Lưu ghim…';await prepareOfflinePins();check();
+  status.textContent='4/6 · Lưu ghim…';await prepareOfflinePins(automatic===true);check();
   status.textContent='5/6 · Lưu ảnh trang hiện tại…';await prepareOfflinePhotos();check();
   status.textContent='6/6 · Kiểm tra dữ liệu đã lưu…';const result=await checkOfflineReadiness();check();
   if(!result?.restartReady)throw Error('Chưa đủ điều kiện mở lại ngoại tuyến. Xem kiểm tra chi tiết.');
@@ -233,7 +239,7 @@ async function prepareOfflineCurrent(automatic=false){
  }catch(err){if(u===session?.uid&&p===project&&d===drawing&&n===page&&l===loadEpoch){status.textContent='Chưa hoàn tất: '+(labels[err.message]||err.message);if(!automatic)advanced.open=true;}}
  finally{offlineAutoBusy=false;button.disabled=false;advanced.inert=false;}
 }
-$('offlineAutoPrepare').onclick=work(prepareOfflineCurrent);
+$('offlineAutoPrepare').onclick=work(()=>prepareOfflineCurrent(false));
 // Opt-in per device. Prepare only the visible drawing after a quiet period.
 let autoPrepareTimer=0,autoPrepareLast='',autoPrepareAt=0;
 const autoPrepareKey='sitecam:automatic-offline:v1';
@@ -504,7 +510,7 @@ async function checkShell(prepare){
 $('offlineShellPrepare').onclick=()=>checkShell(true);
 $('offlineShellCheck').onclick=()=>checkShell(false);
 $('offlineScan').onclick=work(scanOfflineLibrary);
-$('offlinePreparePins').onclick=work(prepareOfflinePins);
+$('offlinePreparePins').onclick=work(()=>prepareOfflinePins(false));
 $('offlinePreparePhotos').onclick=work(prepareOfflinePhotos);
 $('offlineStopPhotos').onclick=()=>stopOfflinePhotos();
 async function cacheGet(key){const db=await cacheDb();return new Promise((resolve,reject)=>{const r=db.transaction('pdf').objectStore('pdf').get(key);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}
@@ -551,7 +557,11 @@ async function prepareOfflinePhotos(){
       if(!alive()||!navigator.onLine||!offlineAllowed(p))break;
       status.textContent='Chuẩn bị ảnh '+(done+failed+1)+'/'+targets.length+' ghim…';
       try{
-        const key=localMediaKey(pin,p,d),old=getMediaLRU(localMedia,key);
+        const key=localMediaKey(pin,p,d),photoScope={uid:u,projectId:p,drawingId:d,pinId:pin.id,version:pin.version};
+        const stored=await bootDeadline(cache.load(photoScope),'Kiểm tra ảnh quá thời gian.',3500).catch(()=>null);
+        if(!alive()||!offlineAllowed(p))break;
+        if(stored&&(!pin.hasBefore||jpeg(stored.before))&&(!pin.hasAfter||jpeg(stored.after))){keys.push({key,pin});done++;continue;}
+        const old=getMediaLRU(localMedia,key);
         if(!(old&&(!pin.hasBefore||jpeg(old.before))&&(!pin.hasAfter||jpeg(old.after)))){
           const r=await bootDeadline(api('detail',{projectId:p,drawingId:d,pinId:pin.id}),'Tải ảnh quá thời gian.',15000);
           if(!alive()||!offlineAllowed(p))break;
