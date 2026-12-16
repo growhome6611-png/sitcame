@@ -4,7 +4,7 @@ const pr='sitecamV8Projects/p',dr=pr+'/drawings/d',pin=dr+'/pins/a';
 const data=new Map([[pr,{id:'p',name:'Winner',generation:0,locked:false,directory:{engineers:['Nguyen A','Tran B'],contractors:['Team A','Team B']}}],[dr,{id:'d',active:true,name:'Drawing',size:5}],[pin,{id:'a',page:1,description:'A issue',state:'open',version:1,management:{contractor:'Team A'}}],[dr+'/pins/b',{id:'b',page:1,description:'B issue',state:'open',version:1,management:{contractor:'Team B'}}],['sitecamV8DrawingFiles/1_pd',{projectId:'p',drawingId:'d',fileId:'testfile',size:5,driveVersion:'1',md5:'a'.repeat(32)}]]);
 const snap=p=>({exists:data.has(p),id:p.split('/').at(-1),ref:ref(p),data:()=>structuredClone(data.get(p))});
 function ref(path){return {path,id:path.split('/').at(-1),collection:n=>col(path+'/'+n),get:async()=>snap(path)}}
-function col(path,filters=[],lim=Infinity){return {doc:id=>ref(path+'/'+id),limit:n=>col(path,filters,n),where:(k,op,v)=>col(path,[...filters,[k,v]],lim),get:async()=>{let docs=[...data.keys()].filter(k=>k.startsWith(path+'/')&&!k.slice(path.length+1).includes('/')).map(snap).filter(s=>filters.every(([k,v])=>k.split('.').reduce((o,a)=>o?.[a],s.data())===v)).slice(0,lim);return {docs,size:docs.length};}};}
+function col(path,filters=[],lim=Infinity){return {doc:id=>ref(path+'/'+id),orderBy:()=>col(path,filters,lim),limit:n=>col(path,filters,n),where:(k,op,v)=>col(path,[...filters,[k,v]],lim),get:async()=>{let docs=[...data.keys()].filter(k=>k.startsWith(path+'/')&&!k.slice(path.length+1).includes('/')).map(snap).filter(s=>filters.every(([k,v])=>k.split('.').reduce((o,a)=>o?.[a],s.data())===v)).slice(0,lim);return {docs,size:docs.length};}};}
 const db={collection:col,runTransaction:async fn=>{const writes=[];let writing=false;const result=await fn({get:r=>{assert(!writing,'read after write');return r.get();},set:(r,v,o)=>{writing=true;writes.push([r.path,structuredClone(v),o]);},delete:r=>{writing=true;writes.push([r.path,null]);}});for(const [k,v,o] of writes){if(v===null)data.delete(k);else data.set(k,o?.merge?{...data.get(k),...v}:v);}return result;}};
 let who='admin';const cfg={admin:'admin@example.com',origin:'https://test.example.com',web:{}};const h=makeHandler(()=>cfg,()=>({db,drive:{meta:async()=>({mimeType:'application/pdf',capabilities:{canDownload:true},size:5,version:'1',md5Checksum:'a'.repeat(32)}),bytes:async()=>Buffer.from('%PDF-')},auth:{verifyIdToken:async()=>who==='admin'?{uid:who,email:cfg.admin,email_verified:true,firebase:{sign_in_provider:'google.com'}}:{uid:who,firebase:{sign_in_provider:'anonymous'}}}}));
 async function call(op,body={}){let status,result;const res={setHeader(){},status(n){status=n;return this},json(v){result=v;return v}};await h({method:'POST',headers:{origin:cfg.origin,authorization:'Bearer '+'x'.repeat(25)},body:{op,projectId:'p',drawingId:'d',...body}},res);return {status,result};}
@@ -40,6 +40,23 @@ async function call(op,body={}){let status,result;const res={setHeader(){},statu
  let rotation=await call('companyIssue',{profileId:ct.id,days:0,replace:true});assert.equal(rotation.status,200);assert.notEqual(rotation.result.code,ct.code);for(let i=1;i<=3;i++)assert.equal(data.get('sitecamV8CompanyDevices/dev'+i).active,false);who='newdev';assert.equal((await call('join',{code:ct.code})).status,403);assert.equal((await call('join',{code:rotation.result.code})).status,200);
  who='admin';assert.equal((await call('personalRevoke',{inviteId:st.id})).status,200);assert.equal((await call('personalExport',{inviteId:st.id})).result.items[0].code,'');assert.equal(data.get(pr+'/members/staff').active,false);assert.equal((await call('personalBulkImport',{rows})).result.skipped.length,2);
  assert.equal((await call('personalIssue',{role:'manager',name:'Director',days:0})).status,200);
+
+ const directory=await call('memberDirectory',{kind:'profile'});
+ assert.equal(directory.status,200);
+ assert(!JSON.stringify(directory.result).includes('vault'));
+ const profile=directory.result.items.find(x=>x.id===st.id);
+ const patch={kind:'profile',id:profile.id,revision:profile.revision,name:'Director Renamed',title:'Lead',category:'Site',role:'supervisor'};
+ who='visitor';
+ assert.equal((await call('memberDirectory',{kind:'profile'})).status,403);
+ assert.equal((await call('memberProfileSave',patch)).status,403);
+ who='admin';const beforeEdit=(await call('personalExport',{inviteId:st.id})).result.items[0];
+ assert.equal((await call('memberProfileSave',patch)).status,200);
+ const afterEdit=(await call('personalExport',{inviteId:st.id})).result.items[0];
+ assert.equal(afterEdit.name,patch.name);assert.equal(afterEdit.role,patch.role);assert.equal(afterEdit.code,beforeEdit.code);
+ assert.equal((await call('personalIssue',{name:patch.name,role:patch.role})).result.error,'personal_exists');
+ who='newstaff';assert.equal((await call('join',{code:afterEdit.code})).result.memberName,patch.name);
+ who='admin';const newOriginalName=await call('personalIssue',{name:'Director',role:'manager'});
+ assert.equal(newOriginalName.status,200);assert.notEqual(newOriginalName.result.profile.id,st.id);
  assert.equal(data.get(pr+'/drawings/d/pins/a').description,'A issue');
  const policy=require('./internal_code_policy.cjs');assert(!policy.expired({permanent:true,expiresAt:0},Date.now()+3650*86400000));assert(policy.fullPattern.test('CT-DHPCT01-'+'A'.repeat(32)));
  console.log('PASS automatic permanent issuance, required encrypted vault, admin scoped export, repeat import, 3 devices, legacy expiry conversion, revoke/reissue and preserved pins');

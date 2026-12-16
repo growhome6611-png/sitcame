@@ -1,7 +1,19 @@
 import {current,dayVN} from './internal_management.mjs?v=90006';
 export function normalizeStyle(p={}){return {shape:['severity','circle','rounded','outline','text'].includes(p.shape)?p.shape:'severity',criticalShape:p.criticalShape==='star'?'star':'triangle',size:Math.max(14,Math.min(56,Number(p.size)||24)),opacity:Math.max(20,Math.min(100,Number(p.opacity)||90))};}
-export function pinVisual(pin,style){const p=normalizeStyle(style),m=current(pin),color={safety:'#dc2626',quality:'#c45b08'}[m.issueType]||'#64748b';return {...p,color,shape:p.shape==='severity'?(m.severity==='critical'?p.criticalShape:m.severity==='high'?'square':'circle'):p.shape};}
-function pinIsOverdue(pin){return pin.status!=='closed'&&!!pin.deadline&&pin.deadline<dayVN();}
+export function pinLifecycle(pin,today=dayVN()){
+ const state=pin.state??pin.status,deadline=current(pin).deadline||pin.deadline;
+ if(state==='closed')return 'accepted';
+ if(/^\d{4}-\d{2}-\d{2}$/.test(deadline||'')&&deadline<today)return 'overdue';
+ if(pin.hasAfter===true||pin.localAfter||pin.afterName)return 'improved';
+ return 'initial';
+}
+const statusColors={accepted:'#16834b',overdue:'#7331a1',improved:'#1762b5'};
+export function pinVisual(pin,style){
+ const p=normalizeStyle(style),m=current(pin),lifecycle=pinLifecycle(pin);
+ const color=statusColors[lifecycle]||{safety:'#dc2626',quality:'#c45b08'}[m.issueType]||'#64748b';
+ return {...p,color,lifecycle,shape:p.shape==='severity'?(m.severity==='critical'?p.criticalShape:m.severity==='high'?'square':'circle'):p.shape};
+}
+const pinIsOverdue=pin=>pinLifecycle(pin)==='overdue';
 export function paintPin(ctx,pin,cx,cy,size,visualOverride=null){
  const style=visualOverride||pinVisual(pin),label=String(pin.code),color=style.color;let font=Math.max(8,size*(style.shape==='text'?.8:style.shape==='triangle'?.38:style.shape==='star'?.35:.56));
  ctx.save();ctx.globalAlpha=style.opacity/100;ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=`900 ${font}px system-ui,sans-serif`;
@@ -19,7 +31,7 @@ export function paintPin(ctx,pin,cx,cy,size,visualOverride=null){
    ctx.fillText(label,x+w/2,y+size*(style.shape==='triangle'?.69:style.shape==='star'?.54:.5),textW);
  }
  if(!visualOverride&&pin.status==='closed'){const r=Math.max(3,size*.20),bx=Math.min(canvasW-r,x+w-r),by=Math.min(canvasH-r,y+size-r);ctx.globalAlpha=1;ctx.beginPath();ctx.arc(bx,by,r,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();ctx.strokeStyle=color;ctx.lineWidth=Math.max(1,r*.25);ctx.stroke();ctx.beginPath();ctx.moveTo(bx-r*.55,by);ctx.lineTo(bx-r*.12,by+r*.38);ctx.lineTo(bx+r*.55,by-r*.44);ctx.lineWidth=Math.max(1,r*.29);ctx.stroke();}
- if(!visualOverride&&pin.status!=='closed'){const last=pin.reviewHistory?.at(-1),symbol=pinIsOverdue(pin)?'!':pin.status==='review'?'…':last?.action==='reject'?'↻':null;if(symbol){const r=Math.max(5,size*.23),bx=Math.min(canvasW-r,x+w-r),by=Math.min(canvasH-r,y+size-r);ctx.globalAlpha=1;ctx.beginPath();ctx.arc(bx,by,r,0,Math.PI*2);ctx.fillStyle=symbol==='!'?'#b91c1c':'#174b95';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.stroke();ctx.fillStyle='#fff';ctx.font=`bold ${Math.max(8,r*1.5)}px sans-serif`;ctx.fillText(symbol,bx,by)}}
+ if(!visualOverride&&pin.status!=='closed'){const last=pin.reviewHistory?.at(-1),symbol=pinIsOverdue(pin)?'!':pin.status==='review'?'…':last?.action==='reject'?'↻':null;if(symbol){const r=Math.max(5,size*.23),bx=Math.min(canvasW-r,x+w-r),by=Math.min(canvasH-r,y+size-r);ctx.globalAlpha=1;ctx.beginPath();ctx.arc(bx,by,r,0,Math.PI*2);ctx.fillStyle=symbol==='!'?statusColors.overdue:'#174b95';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.stroke();ctx.fillStyle='#fff';ctx.font=`bold ${Math.max(8,r*1.5)}px sans-serif`;ctx.fillText(symbol,bx,by)}}
  ctx.restore();
 }
-export function drawPin(ctx,pin,cx,cy,size,style,code){const m=current(pin);paintPin(ctx,{code,status:pin.state,deadline:m.deadline},cx,cy,size,{...pinVisual(pin,style)});if(pin.state==='closed'||(m.deadline&&m.deadline<dayVN()&&pin.state!=='closed')){ctx.save();ctx.globalAlpha=1;const r=Math.max(4,size*.18),x=Math.min(ctx.canvas.width/(Math.abs(ctx.getTransform().a)||1)-r,cx+size*.31),y=Math.max(r,cy-size*.18);ctx.fillStyle=pin.state==='closed'?'#16834b':'#b91c1c';ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle='#fff';ctx.font=`bold ${r*1.5}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(pin.state==='closed'?'✓':'!',x,y);ctx.restore();}}
+export function drawPin(ctx,pin,cx,cy,size,style,code){const m=current(pin);paintPin(ctx,{code,status:pin.state,deadline:m.deadline},cx,cy,size,{...pinVisual(pin,style)});if(pin.state==='closed'||(m.deadline&&m.deadline<dayVN()&&pin.state!=='closed')){ctx.save();ctx.globalAlpha=1;const r=Math.max(4,size*.18),x=Math.min(ctx.canvas.width/(Math.abs(ctx.getTransform().a)||1)-r,cx+size*.31),y=Math.max(r,cy-size*.18);ctx.fillStyle=pin.state==='closed'?statusColors.accepted:statusColors.overdue;ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle='#fff';ctx.font=`bold ${r*1.5}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(pin.state==='closed'?'✓':'!',x,y);ctx.restore();}}

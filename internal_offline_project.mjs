@@ -174,10 +174,10 @@ export function summarizeProjectPreparation(manifest,{scope,drawings,now=Date.no
  * not grant access. It never counts an unrelated account, project or version.
  */
 export function summarizeProjectInventory(input={}){
- const {manifest,scope,catalog,pinInventory,photoInventory,pdfDrawingIds,grants,shellReady,resumeDrawingId,currentPageStale=false,directoryReady=false,storageError=false,now=Date.now()}=input;
+ const {manifest,scope,catalog,pinInventory,photoInventory,pdfDrawingIds,grants,shellReady,resumeDrawingId,currentPageStale=false,directoryReady=false,storageError=false,freshness={known:true,token:''},now=Date.now()}=input;
  const missing=new Set(),times=[],rows=[];let unknown=storageError===true,expired=false,catalogChanged=false,pagesKnown=true,mediaKnown=true;
  const counts={drawings:Array.isArray(catalog)?catalog.length:0,drawingsReady:0,pdfReady:0,grantsReady:0,pages:0,pagesReady:0,media:0,mediaReady:0};
- const finish=ready=>Object.freeze({ready:!!ready,state:expired?'expired':ready?'ready':unknown?'unknown':'partial',percent:ready?100:null,counts:Object.freeze(counts),pagesKnown,mediaKnown,expiresAt:times.length?Math.min(...times):null,missing:Object.freeze([...missing]),drawings:Object.freeze(rows),catalogChanged});
+ const finish=ready=>Object.freeze({ready:!!ready,state:unknown?'unknown':expired?'expired':ready?'ready':'partial',percent:ready?100:null,counts:Object.freeze(counts),pagesKnown,mediaKnown,expiresAt:times.length?Math.min(...times):null,missing:Object.freeze([...missing]),drawings:Object.freeze(rows),catalogChanged});
  let expected,signature;
  try{scopeOf(scope);expected=drawingList(catalog);signature=projectDrawingSignature(expected);if(!validTime(now))throw Error('clock');}
  catch{unknown=true;pagesKnown=mediaKnown=false;missing.add('manifest');return finish(false);}
@@ -190,6 +190,9 @@ export function summarizeProjectInventory(input={}){
  }
  const snapshot=baseValid?manifest.snapshot:null;
  if(!baseValid||manifest.verified!==true||snapshot.complete!==true||snapshot.cancelled===true||snapshot.failed!==0)missing.add('verification');
+ const savedToken=manifest?.freshnessToken??'',validFreshnessToken=value=>typeof value==='string'&&/^[A-Za-z0-9_-]{0,180}$/.test(value);
+ if(freshness?.known!==true||!validFreshnessToken(freshness.token)||!validFreshnessToken(savedToken)){unknown=true;missing.add('updates');}
+ else if(freshness.token!==savedToken)missing.add('updates');
  const noteExpiry=value=>{if(validTime(value)){times.push(value);if(value<=now)expired=true;}};
  if(snapshot)noteExpiry(snapshot.expiresAt);
  if(directoryReady!==true||!baseValid||!validTime(manifest.directoryAt)||manifest.directoryAt>now||now-manifest.directoryAt>=8*3600000)missing.add('directory');

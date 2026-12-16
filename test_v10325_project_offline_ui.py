@@ -363,6 +363,7 @@ with sync_playwright() as pw:
     for width in (320,390,1280):
         page,errors=fresh(browser,width,setup={'pages':1,'pinsPerPage':0})
         state=prepare(page);assert state['ready']=='true',state
+        page.locator('#fieldDataToggle').click()
         for selector in ('#offlineProgress','#offlineQuickPrepare','#offlineQuickCheck','#offlineProgressDetail'):
             box=page.locator(selector).bounding_box();assert box and box['x']>=-.5 and box['x']+box['width']<=width+.5,(width,selector,box)
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')

@@ -299,3 +299,36 @@ html.sitecam-handheld #viewer .offline-quick-actions button{min-height:2.25rem;f
 /* Whole-project preparation keeps a visible stop control. */
 #viewer .offline-quick-actions button[hidden]{display:none}
 #viewer #offlineQuickStop{color:#7b3232;border-color:#ba9494}
+
+/* Compact project actions. The data summary remains available on demand. */
+.field-sr-only{position:absolute!important;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+#viewer #syncControls{display:flex;align-items:center;flex-wrap:nowrap;gap:5px;padding:3px 0}
+#viewer #syncControls .offline-quick-actions{display:flex;gap:5px;max-width:none;margin:0}
+#viewer #syncControls button{position:relative;min-width:44px;width:44px;min-height:44px;height:44px;padding:0;box-sizing:border-box;margin:0;flex:none}
+#viewer #syncControls button[hidden],#viewer #fieldDataDetails[hidden]{display:none!important}
+#viewer #syncControls svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#viewer #syncNow .sync-pending{position:absolute;right:-3px;top:-3px;min-height:16px;min-width:16px;padding:0 3px;background:#fff;font-size:10px}
+#viewer #fieldDataToggle[data-offline-state="ready"]{color:#17613b;background:#edf8f1}
+#viewer #fieldDataToggle:is([data-offline-state="expired"],[data-offline-state="stale"],[data-offline-state="missing"],[data-offline-state="partial"]){color:#853b24;background:#fff3e5}
+#fieldDataDetails .manual-sync-summary{padding:4px 6px}
+#quickPhoto{overflow:auto;overscroll-behavior:contain;display:block;padding:3rem max(10px,env(safe-area-inset-right)) 12px}
+#quickPhoto[hidden]{display:none!important}
+#quickPhotoClose{z-index:1}
+.field-photo-content{margin:auto;width:min(100%,1040px);background:#fff;color:#153647;border-radius:12px;padding:12px;box-sizing:border-box}
+.field-photo-content h3{margin:0 0 .6rem}
+#fieldPhotoSlots{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-bottom:8px}
+#fieldPhotoSlots[data-mode="both"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+#fieldPhotoSlots figure{min-width:0;margin:0;padding:5px;display:flex;flex-direction:column;gap:5px;border:1px solid #cad7df;border-radius:8px}
+#fieldPhotoSlots figure[hidden],#fieldPhotoSlots img[hidden],#fieldPhotoSlots button[hidden]{display:none!important}
+#quickPhoto #fieldPhotoSlots img{width:100%;height:auto;max-width:none;max-height:70dvh;object-fit:contain;background:#e9eff2;position:static;transform:none}
+#fieldPhotoSlots figcaption{font-weight:700;font-size:.86rem}
+#fieldPhotoSlots button{font-size:.84rem;white-space:normal}
+#fieldPhotoStatus{margin:.35rem 0 0}
+#beforePreview:not([hidden]),#afterPreview:not([hidden]){cursor:zoom-in}
+#members{display:grid;gap:8px}
+.member-card{border:1px solid #c6d8e2;border-radius:8px;padding:8px;min-width:0}
+.member-card h5,.member-card p{margin:0 0 5px;overflow-wrap:anywhere}
+.member-card .member-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.member-card input,.member-card select{max-width:100%;width:100%;box-sizing:border-box}
+.member-card .tools{margin-top:6px}
+@media(max-width:420px){.member-card .member-fields{grid-template-columns:minmax(0,1fr)}}

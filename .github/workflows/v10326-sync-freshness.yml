@@ -1,0 +1,48 @@
+name: V10.3.26 sync freshness
+on:
+  push:
+    branches: ['feature/v10.3.26-sync-offline']
+  pull_request:
+    branches: [main]
+    paths:
+      - 'internal*'
+      - 'test_v10326*'
+      - 'tests/v10326*'
+      - 'package.json'
+      - '.github/workflows/v10326-sync-freshness.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: sync-freshness-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  freshness-and-acknowledgements:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install isolated IndexedDB test adapter
+        run: npm install --no-save --ignore-scripts --package-lock=false fake-indexeddb@6.2.4
+      - name: Syntax, durable freshness and outgoing acknowledgement ordering
+        run: |
+          node --input-type=module --check < internal.js
+          node --check internal_offline_freshness.mjs
+          node --test tests/v10326-*.test.mjs
+  browser-sync-and-offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install browser tooling
+        run: |
+          python -m pip install playwright==1.62.0
+          python -m playwright install --with-deps chromium
+      - name: Explicit synchronization, project refresh and honest offline readiness
+        run: python test_v10326_sync_offline_ui.py
