@@ -188,6 +188,9 @@ with sync_playwright() as pw:
         assert page.locator('#syncPending').is_hidden()
         assert page.locator('#syncLastTime').inner_text().startswith('Lần đồng bộ hoàn tất:')
 
+        assert page.locator('#fieldDataDetails').is_hidden()
+        page.locator('#fieldDataToggle').click()
+        assert page.locator('#fieldDataDetails').is_visible()
         for selector in ('#syncControls','#syncNow','#manualSyncStatus','#syncLastTime'):
             box=page.locator(selector).bounding_box()
             assert box and box['x']>=-.1 and box['x']+box['width']<=width+.1,(width,selector,box)
