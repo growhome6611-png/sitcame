@@ -80,7 +80,7 @@ if(b.op==='join'||b.op==='multiPreflight'){
   const [ps,ms,ss,ds]=await Promise.all([t.get(pr),t.get(mr),t.get(secrets.doc(pr.id)),t.get(ur)]);const proj=ps.data(),old=ms.data();
   if(!proj||proj.archived===true||proj.locked===true||proj.personalOnly===true||ss.data()?.hash!==ref.id)c.fail('invalid_code',403);
   if(old?.blocked===true||old?.contractorPortal===true||old?.personalId||multiAccess.hasSharedIdentity(old)||multiAccess.hasSharedIdentity(ds.data()))c.fail('member_blocked',403);
-  const rec={...old,uid,id:pr.id,name,projectName:proj.name,active:true,blocked:false,generation:proj.generation||0,joinedAt:old?.joinedAt||at,updatedAt:at,...(!old?{projectRole:'engineer',roleVersion:0}:{})};
+  const rec={...old,uid,id:pr.id,name:old?.profileVersion>0?old.name:name,projectName:proj.name,active:true,blocked:false,generation:proj.generation||0,joinedAt:old?.joinedAt||at,updatedAt:at,...(!old?{projectRole:'engineer',roleVersion:0}:{})};
   t.set(mr,rec);t.set(ur,rec);return {projectId:pr.id,name:proj.name};
  });return reply(200,result);
 }
@@ -120,6 +120,15 @@ if(b.op==='codeRotate'||b.op==='codeDelete'||b.op==='projectLock'){
  });return reply(200,result);
 }
 if(b.op==='codeInfo'){requireAdmin();await access();const s=(await secrets.doc(pr.id).get()).data();return reply(200,{active:!!s&&(!s.expiresAt||s.expiresAt>now),expiresAt:s?.expiresAt||0});}
+if(b.op==='memberDirectory'){
+ requireAdmin();const {proj}=await access();
+ return reply(200,await require('../internal_member_directory.cjs').list(pr,proj,b,now));
+}
+if(b.op==='memberProfileSave'){
+ requireAdmin();
+ const result=await txn((t,{proj})=>require('../internal_member_directory.cjs').save({t,db,pr,project:proj,b,at,actor}));
+ return reply(200,result);
+}
 if(b.op==='members'){requireAdmin();const {proj}=await access();const s=await pr.collection('members').limit(301).get();return reply(200,{members:s.docs.slice(0,300).map(x=>({...x.data(),valid:x.data().active===true&&x.data().generation===(proj.generation||0)&&proj.locked!==true})),limited:s.size>300});}
 if(b.op==='memberSave'){requireAdmin();const target=c.id(b.uid);if(typeof b.active!=='boolean')c.fail('invalid_member');await txn(async(t,{proj})=>{const m=pr.collection('members').doc(target),u=db.collection('sitecamV8Devices').doc(target).collection('projects').doc(pr.id),[ms,us]=await Promise.all([t.get(m),t.get(u)]),old=ms.data();if(!old)c.fail('not_found',404);if(old.personalId||multiAccess.hasSharedIdentity(old)||multiAccess.hasSharedIdentity(us.data()))c.fail('personal_manage_code',409);if(old.contractorPortal===true)c.fail('portal_use_grant',409);const rec={...old,active:b.active,blocked:!b.active,generation:b.active?(proj.generation||0):old.generation,updatedAt:at};t.set(m,rec);t.set(u,rec);});return reply(200,{ok:true});}
 if(b.op==='memberRoleSave'){requireAdmin();const target=c.id(b.uid);const result=await txn(async(t)=>{const m=pr.collection('members').doc(target),u=db.collection('sitecamV8Devices').doc(target).collection('projects').doc(pr.id);const [ms,us]=await Promise.all([t.get(m),t.get(u)]);const old=ms.data();if(!old||!us.exists||us.data().contractorPortal===true)c.fail('role_invalid_member',409);if(old.personalId||multiAccess.hasSharedIdentity(old)||multiAccess.hasSharedIdentity(us.data()))c.fail('personal_manage_code',409);const patch=roles.assignment(old,b,actor,at);t.set(m,patch,{merge:true});t.set(u,patch,{merge:true});return patch;});return reply(200,result);}

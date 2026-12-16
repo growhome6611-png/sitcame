@@ -1,5 +1,5 @@
 import {createClassicRenderer,adaptPin} from './internal_legacy_report.mjs?v=10330';
-import {drawPin} from './internal_pin_style.mjs?v=9083';
+import {drawPin} from './internal_pin_style.mjs?v=10334';
 import {current,levels,types,overdue} from './internal_management.mjs';
 // V8.3 local report generator. No Firebase writes, external fonts, or third-party upload.
 const W=1240,H=1754,M=78,R=W-M,CW=R-M;

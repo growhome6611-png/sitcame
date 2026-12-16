@@ -203,6 +203,7 @@ with sync_playwright() as pw:
         # A visible/resume event may verify cached data, never restart bulk transfer.
         page.evaluate("window.dispatchEvent(new Event('online'));document.dispatchEvent(new Event('visibilitychange'))")
         page.wait_for_timeout(450);no_network(page)
+        page.locator('#fieldDataToggle').click()
         for selector in ('#offlineProgress','#offlineQuickPrepare','#offlineQuickCheck','#offlineProgressDetail'):
             box=page.locator(selector).bounding_box();assert box and box['x']>=-.5 and box['x']+box['width']<=width+.5,(width,selector,box)
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
