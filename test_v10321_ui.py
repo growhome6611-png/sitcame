@@ -44,6 +44,7 @@ window.multiUI={
    else if(q.op==='peopleUnlink'){peopleData.links=peopleData.links.filter(l=>!(l.personId===q.personId&&l.projectId===q.projectId&&l.inviteId===q.inviteId));r={ok:true};}
    else if(q.op==='peopleList')r=peopleData;
    else if(q.op==='personalList')r={items:[]};
+   else if(q.op==='memberDirectory')r={items:[],next:null};
    else if(q.op==='multiRefresh')r={multi:true,personId:'person1',projects:[]};
    else if(q.op==='projectAccess')r=window.accessError?{error:window.accessError}:{project:{id:q.projectId,name:'Cong trinh A'},projectRole:window.accessRole};
    else if(q.op==='join')r=window.joinResult||{multi:true,personId:'person1',revision:1,projects:[{projectId:'p1',name:'Cong trinh A',projectRole:'engineer'},{projectId:'p2',name:'Cong trinh B',projectRole:'support'}],projectId:'p1',name:'Cong trinh A',memberName:'Nhan su test',deviceCount:2,maxDevices:3,excludedCount:0};
@@ -198,7 +199,9 @@ with sync_playwright() as pw:
         page.evaluate('multiUI.setup("member",false);multiUI.refresh()')
         assert page.evaluate('calls.length') == 0
         page.evaluate('multiUI.setup("admin");multiUI.refresh()')
-        assert page.evaluate('calls.length') == 0
+        page.wait_for_function('calls.filter(q=>q.op==="memberDirectory").length===2')
+        assert page.evaluate('calls.every(q=>q.op==="memberDirectory" && q.projectId==="p1")')
+        assert set(page.evaluate('calls.map(q=>q.kind)')) == {'member','profile'}
 
         # Legacy single-project join still reports the project name.
         page.evaluate('multiUI.setup("member",false);window.joinResult={projectId:"p1",name:"Cong trinh A",memberName:"Legacy"}')
