@@ -10,11 +10,11 @@ function makeHandler(getConfig=config,getDeps=deps){return async(req,res)=>{res.
  if(req.method!=='GET')c.fail('method_forbidden',405);
  if(process.env.VERCEL_ENV!=='preview'||!reminders.authorized(process.env.SITECAM_RC8_REMINDER_SECRET,req.headers.authorization))c.fail('reminder_forbidden',403);
  if(!cfg)c.fail('not_configured',503);const {db,messaging}=getDeps(cfg);return reply(200,await reminders.run(db,messaging,cfg,c.id(req.query.projectId)));
- }if(req.method==='GET'){if(req.query?.pushWorker==='1'){res.setHeader('Content-Type','application/javascript; charset=utf-8');return res.status(200).send('self.SITECAM_V8_CONFIG='+JSON.stringify(cfg&&push.enabled(cfg)?cfg.web:null).replace(/</g,'\\u003c')+';');}return reply(200,{release:RELEASE,configured:!!cfg,...(cfg?{config:cfg.web,vapidKey:push.enabled(cfg)?cfg.vapidKey:'',offlinePublicKey:offlinePublicKey()}:{})});}if(!cfg)c.fail('not_configured',503);if(req.method!=='POST'||req.headers.origin!==cfg.origin)c.fail('origin_forbidden',403);let b=req.body;if(typeof b==='string')b=JSON.parse(b);if(!b||typeof b!=='object'||JSON.stringify(b).length>(b.op==='migrationPin'?200000:160000))c.fail('invalid_body');const token=String(req.headers.authorization||'');if(!/^Bearer [A-Za-z0-9._-]{20,10000}$/.test(token))c.fail('login_required',401);const {auth,db,drive,messaging}=getDeps(cfg);let claims;try{claims=await auth.verifyIdToken(token.slice(7),true)}catch{c.fail('invalid_login',401)}const google=claims.email_verified===true&&claims.firebase?.sign_in_provider==='google.com';
-const isAdmin=google&&String(claims.email).toLowerCase()===cfg.admin;
+ }if(req.method==='GET'){if(req.query?.pushWorker==='1'){res.setHeader('Content-Type','application/javascript; charset=utf-8');return res.status(200).send('self.SITECAM_V8_CONFIG='+JSON.stringify(cfg&&push.enabled(cfg)?cfg.web:null).replace(/</g,'\\u003c')+';');}return reply(200,{release:RELEASE,configured:!!cfg,...(cfg?{config:cfg.web,vapidKey:push.enabled(cfg)?cfg.vapidKey:'',offlinePublicKey:offlinePublicKey()}:{})});}if(!cfg)c.fail('not_configured',503);if(req.method!=='POST'||req.headers.origin!==cfg.origin)c.fail('origin_forbidden',403);let b=req.body;if(typeof b==='string')b=JSON.parse(b);if(!b||typeof b!=='object'||JSON.stringify(b).length>(b.op==='migrationPin'?200000:160000))c.fail('invalid_body');const token=String(req.headers.authorization||'');if(!/^Bearer [A-Za-z0-9._-]{20,10000}$/.test(token))c.fail('login_required',401);const {auth,db,drive,messaging}=getDeps(cfg);let claims;try{claims=await auth.verifyIdToken(token.slice(7),true)}catch{c.fail('invalid_login',401)}const adminIdentity=await require('../internal_admin_identity.cjs').resolve(db,claims,cfg.admin);
+const isAdmin=adminIdentity.allowed,owner=adminIdentity.owner;
 const anon=claims.firebase?.sign_in_provider==='anonymous';
 if(!isAdmin&&!anon)c.fail('member_required',403);
-const uid=c.id(claims.uid),actor=isAdmin?cfg.admin:uid,role=isAdmin?'admin':'member';
+const uid=c.id(claims.uid),actor=isAdmin?adminIdentity.email:uid,role=isAdmin?'admin':'member';
 const root=db.collection('sitecamV8Control').doc('root');
 const mine=db.collection('sitecamV8Devices').doc(uid).collection('projects');
 const projects=db.collection('sitecamV8Projects'),codes=db.collection('sitecamV8Codes'),secrets=db.collection('sitecamV8CodeSettings');
@@ -30,8 +30,8 @@ if(typeof b.op==='string'&&b.op.startsWith('company'))return reply(200,await com
 // Company identities may save their own open pins, but remain isolated from project membership.
 if(companyRecord&&!['session','join','pushUnregister','projectAccess','drawingChunk','detail','pinHistory','save'].includes(b.op))c.fail('role_read_only',403);
 if(b.op==='session'){
- if(isAdmin)await db.runTransaction(async t=>{const s=await t.get(root);if(s.data()?.uid!==uid||s.data()?.email!==cfg.admin)t.set(root,{uid,email:cfg.admin});});
- return reply(200,{uid,role,multiProjectPilot,email:isAdmin?cfg.admin:'',...(companyRecord?{companyIdentity:true,company:companyActive?company.identity(companyRecord):null}:{})});
+ if(owner)await db.runTransaction(async t=>{const s=await t.get(root);if(s.data()?.uid!==uid||s.data()?.email!==cfg.admin)t.set(root,{uid,email:cfg.admin});});
+ return reply(200,{uid,role,multiProjectPilot,email:isAdmin?actor:'',...(isAdmin?{adminOwner:owner}:{}),...(companyRecord?{companyIdentity:true,company:companyActive?company.identity(companyRecord):null}:{})});
 }
 if(b.op==='pushRegister'){if(!push.enabled(cfg))c.fail('push_not_configured',503);return reply(200,await push.register(db,{uid,admin:isAdmin},b,now));}
 if(b.op==='pushUnregister')return reply(200,await push.unregister(db,uid,b.token));
@@ -51,6 +51,10 @@ if(['peopleList','peopleSave','peopleLink','peopleUnlink'].includes(b.op)){
  requireAdmin();
  if(b.op==='peopleUnlink'&&!multiProjectPilot)c.fail('multi_pilot_disabled',403);
  return reply(200,await require('../internal_people.cjs').handle({b,db,projects,at,actor,now,liveRevocationReady:multiProjectPilot}));
+}
+if(typeof b.op==='string'&&b.op.startsWith('personnel')){
+ requireAdmin();
+ return reply(200,await require('../internal_personnel.cjs').handle({b,db,projects,owner,ownerEmail:cfg.admin,actor,at,now,multiProjectPilot}));
 }
 if(b.op==='catalogProjects'){requireAdmin();const rows=await projects.limit(301).get();if(rows.size>300)c.fail('catalog_limit',409);return reply(200,{items:rows.docs.map(r=>{const x=r.data();return {id:r.id,name:x.name,archived:x.archived===true};})});}
 if(b.op==='join'||b.op==='multiPreflight'){
@@ -86,7 +90,7 @@ if(b.op==='join'||b.op==='multiPreflight'){
 }
 const pr=projects.doc(c.id(b.projectId)),mr=pr.collection('members').doc(uid);
 if(typeof b.op==='string'&&b.op.startsWith('personal'))return reply(200,await require('../internal_personal_codes.cjs').adminHandle({b,db,pr,isAdmin,at,now,actor}));
-async function access(t=null){const get=r=>t?t.get(r):r.get();const ps=await get(pr),proj=ps.data();if(!proj||proj.archived===true)c.fail('not_found',404);if(isAdmin)return {proj,name:cfg.admin,projectRole:'admin'};if(companyRecord){const g=(await get(company.grants(db).doc(uid))).data();if(proj.locked===true||!company.active(g))c.fail('project_forbidden',403);return {proj,name:g.name,projectRole:'company',title:g.title};}const m=(await get(mr)).data();if(proj.locked===true||!m||m.contractorPortal===true||m.active!==true||m.blocked===true||m.generation!==(proj.generation||0))c.fail('project_forbidden',403);if(multiAccess.hasSharedIdentity(m)){
+async function access(t=null){const get=r=>t?t.get(r):r.get();const ps=await get(pr),proj=ps.data();if(!proj||proj.archived===true)c.fail('not_found',404);if(isAdmin)return {proj,name:actor,projectRole:'admin'};if(companyRecord){const g=(await get(company.grants(db).doc(uid))).data();if(proj.locked===true||!company.active(g))c.fail('project_forbidden',403);return {proj,name:g.name,projectRole:'company',title:g.title};}const m=(await get(mr)).data();if(proj.locked===true||!m||m.contractorPortal===true||m.active!==true||m.blocked===true||m.generation!==(proj.generation||0))c.fail('project_forbidden',403);if(multiAccess.hasSharedIdentity(m)){
  const grant=await multiAccess.authorizeMember({db,projectId:pr.id,uid,member:m,project:proj,now:Date.now(),get});
  return {proj,name:m.name,projectRole:grant.role,title:m.title||''};
  }return {proj,name:m.name,projectRole:roles.of(m),title:m.title||''};}
@@ -130,7 +134,7 @@ if(b.op==='memberProfileSave'){
  return reply(200,result);
 }
 if(b.op==='members'){requireAdmin();const {proj}=await access();const s=await pr.collection('members').limit(301).get();return reply(200,{members:s.docs.slice(0,300).map(x=>({...x.data(),valid:x.data().active===true&&x.data().generation===(proj.generation||0)&&proj.locked!==true})),limited:s.size>300});}
-if(b.op==='memberSave'){requireAdmin();const target=c.id(b.uid);if(typeof b.active!=='boolean')c.fail('invalid_member');await txn(async(t,{proj})=>{const m=pr.collection('members').doc(target),u=db.collection('sitecamV8Devices').doc(target).collection('projects').doc(pr.id),[ms,us]=await Promise.all([t.get(m),t.get(u)]),old=ms.data();if(!old)c.fail('not_found',404);if(old.personalId||multiAccess.hasSharedIdentity(old)||multiAccess.hasSharedIdentity(us.data()))c.fail('personal_manage_code',409);if(old.contractorPortal===true)c.fail('portal_use_grant',409);const rec={...old,active:b.active,blocked:!b.active,generation:b.active?(proj.generation||0):old.generation,updatedAt:at};t.set(m,rec);t.set(u,rec);});return reply(200,{ok:true});}
+if(b.op==='memberSave'){requireAdmin();const target=c.id(b.uid);if(typeof b.active!=='boolean')c.fail('invalid_member');await txn(async(t,{proj})=>{const m=pr.collection('members').doc(target),u=db.collection('sitecamV8Devices').doc(target).collection('projects').doc(pr.id),[ms,us]=await Promise.all([t.get(m),t.get(u)]),old=ms.data();if(!old)c.fail('not_found',404);if(old.personalId||multiAccess.hasSharedIdentity(old)||multiAccess.hasSharedIdentity(us.data()))c.fail('personal_manage_code',409);if(old.contractorPortal===true)c.fail('portal_use_grant',409);const rec={...old,active:b.active,blocked:!b.active,personnelArchived:b.active?false:old.personnelArchived===true,generation:b.active?(proj.generation||0):old.generation,updatedAt:at};t.set(m,rec);t.set(u,rec);});return reply(200,{ok:true});}
 if(b.op==='memberRoleSave'){requireAdmin();const target=c.id(b.uid);const result=await txn(async(t)=>{const m=pr.collection('members').doc(target),u=db.collection('sitecamV8Devices').doc(target).collection('projects').doc(pr.id);const [ms,us]=await Promise.all([t.get(m),t.get(u)]);const old=ms.data();if(!old||!us.exists||us.data().contractorPortal===true)c.fail('role_invalid_member',409);if(old.personalId||multiAccess.hasSharedIdentity(old)||multiAccess.hasSharedIdentity(us.data()))c.fail('personal_manage_code',409);const patch=roles.assignment(old,b,actor,at);t.set(m,patch,{merge:true});t.set(u,patch,{merge:true});return patch;});return reply(200,result);}
 if(b.op==='reminderSettings'){requireAdmin();const {proj}=await access();return reply(200,await reminders.listSettings(pr,proj,db,now));}
 if(b.op==='reminderSave'){requireAdmin();return reply(200,await reminders.saveSettings(pr,txn,b,at,actor,db,now));}
@@ -138,7 +142,7 @@ if(b.op==='reminderPreview'){requireAdmin();await access();const result=await re
 if(b.op==='directorySave'){requireAdmin();const result=await txn(async(t,{proj})=>{const patch=assignment.directoryUpdate(proj,b,actor,at);t.set(pr,patch,{merge:true});return assignment.directoryOf({...proj,...patch});});return reply(200,result);}
 if(b.op==='projectAccess'){const a=await access();return reply(200,{name:a.name,project:a.proj,projectRole:a.projectRole,title:a.title||''});}
 if(b.op==='offlineGrant'){
- if(companyRecord||(!isAdmin&&!anon))c.fail('role_read_only',403);
+ if(companyRecord||(isAdmin&&!owner)||(!isAdmin&&!anon))c.fail('role_read_only',403);
  const a=await access();
  const key=process.env.SITECAM_OFFLINE_SIGNING_PRIVATE_KEY;
  if(!key)c.fail('offline_signing_not_configured',503);

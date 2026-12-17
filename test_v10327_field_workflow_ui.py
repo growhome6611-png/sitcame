@@ -137,6 +137,7 @@ with sync_playwright() as playwright:
 
     page.evaluate("fieldUI.admin()")
     page.locator("#adminToggle").click()
+    page.locator("#personnelAdvanced > summary").click()
     expect(page.locator("#membersStatus")).to_have_text("4/4 hồ sơ · 3 thiết bị")
     assert page.evaluate("memberRequests.some(x=>x.kind==='member'&&x.cursor==='dev-b')")
     page.locator("#memberSearch").fill("Nguyen A")
