@@ -21,7 +21,7 @@ import {createReportSnapshot,resolveReportDetail} from '/internal_report_snapsho
 import {normalizeReportLegacy} from '/internal_offline_photo_cache.mjs?v=10332';
 const reportPreferences=createReportPreferences();
 const projectFreshness=createProjectFreshness();
-import * as Push from '/internal_push_client.js?v=10334';
+import * as Push from '/internal_push_client.js?v=10335';
 import {mountNotifications,LIMIT as NOTICE_LIMIT} from '/internal_notifications.js?v=10329';
 import {thumbnail} from './company_bridge.js?v=91010';
 const $=id=>document.getElementById(id),say=t=>$('notice').textContent=t,uid=()=>crypto.randomUUID();
@@ -263,7 +263,7 @@ let activePdfDownload=null;
 function clearPdf(keepEditor=false){activePdfDownload?.abort();activePdfDownload=null;cancelDetail();cancelDrawingPrefetch();resetOfflineLibrary();clearPageRasters();clearPinMedia();hideQuick();resetPinFilter();$('contractorFilterPanel').hidden=true;$('contractorFilterToggle').setAttribute('aria-expanded','false');updateMapContractors([]);$('clearPinFilter').hidden=true;lastRaster=null;$('drawingSpeed').textContent='';markSignature='';marksCache=false;closeReport();renderBusy=false;clearTimeout(resizeTimer);loadEpoch++;renderEpoch++;stopPins?.();stopPins=null;renderTask?.cancel();renderTask=null;const old=loading||pdf;loading=null;pdf=null;old?.destroy?.().catch(()=>{});marks=[];$('marks').replaceChildren();$('pins').replaceChildren();$('canvas').width=1;$('canvas').height=1;$('page').textContent='–';$('count').textContent='';$('duePage').textContent='';$('sync').textContent='';setPlacing(false);resetSurface();if(!keepEditor)closeEditor();else{cameraRequest++;closeSharedPinCamera();cameraModule?.closeCamera();nativeStampPending=false;nativeTarget=null;}offlineActions();}
 const classicNote=createClassicNote({editor:$('editor'),byId:$,dayVN:Mg.dayVN,deadlineFrom:Assignment.deadlineFrom,refreshDue:refreshDueEditor,notice:$('notice')});
 function closeEditor(){saveAttempt=null;autoPhotoDraft=null;saveFeedback('');classicNote.unmount();resetPinHistory();hideQuick();$('editor').classList.remove('quick-note-mode');$('legacyInfo').hidden=true;$('legacyText').textContent='';cameraRequest++;closeSharedPinCamera();cameraModule?.closeCamera();nativeStampPending=false;nativeTarget=null;$('save').disabled=false;draft=null;$('editor').hidden=true;for(const id of ['before','after']){for(const k of [id,id+'Pick'])$(k).value='';$(id+'File').textContent='';selectedPhotos[id]=null;}for(const id of ['beforePreview','afterPreview']){$(id).hidden=true;$(id).removeAttribute('src')}}
-function teardown(){syncRunner.cancel();manualSyncBusy=false;manualSyncMessage='';lastManualSync=null;manualSyncPreparation=null;clearTimeout(localCompactTimer);stopMultiRefresh?.();stopMultiRefresh=null;sharedRecovery=null;deniedProjects.clear();clearTimeout(coldOfflineTimer);coldOfflineGrant=null;coldOfflineExpired=false;grantRequest++;clearOfflinePinPages();backupDownload.clear();invalidateRosterDownload();$('queueHealth').textContent=$('backupStatus').textContent='';localMedia.clear();clearTimeout(recoveryTimer);recoveryTimer=0;resetDirectory();clearTimeout(retryTimer);retryTimer=0;retryDelay=5000;pendingRows=[];queueReady=false;queueRun++;lastAccess=null;verifiedPages.clear();closeMigration();notifications.reset();closeDashboard();dashboardJump=null;stopCompany?.();stopCompany=null;projectWatchRun++;resetCompanyAdmin();stopProjects?.();stopDrawings?.();stopMember?.();stopProject?.();stopProjects=stopDrawings=stopMember=stopProject=null;resetInvite();clearPdf();session=null;renderCompactConnection();refreshPushUI();project=drawing='';catalog=[];$('body').hidden=true;$('admin').hidden=true;$('admin').open=false;$('adminToggle').hidden=true;$('joinToggle').hidden=true;$('joinPanel').hidden=true;document.body.classList.remove('plan-full');resetMemberDirectory();$('who').textContent='';}
+function teardown(){syncRunner.cancel();manualSyncBusy=false;manualSyncMessage='';lastManualSync=null;manualSyncPreparation=null;clearTimeout(localCompactTimer);stopMultiRefresh?.();stopMultiRefresh=null;sharedRecovery=null;deniedProjects.clear();clearTimeout(coldOfflineTimer);coldOfflineGrant=null;coldOfflineExpired=false;grantRequest++;clearOfflinePinPages();backupDownload.clear();invalidateRosterDownload();$('queueHealth').textContent=$('backupStatus').textContent='';localMedia.clear();clearTimeout(recoveryTimer);recoveryTimer=0;resetDirectory();clearTimeout(retryTimer);retryTimer=0;retryDelay=5000;pendingRows=[];queueReady=false;queueRun++;lastAccess=null;verifiedPages.clear();closeMigration();notifications.reset();closeDashboard();dashboardJump=null;stopCompany?.();stopCompany=null;projectWatchRun++;resetCompanyAdmin();stopProjects?.();stopDrawings?.();stopMember?.();stopProject?.();stopProjects=stopDrawings=stopMember=stopProject=null;resetInvite();clearPdf();session=null;renderCompactConnection();refreshPushUI();project=drawing='';catalog=[];$('body').hidden=true;$('admin').hidden=true;$('admin').open=false;$('adminToggle').hidden=true;$('joinToggle').hidden=true;$('joinPanel').hidden=true;document.body.classList.remove('plan-full');resetMemberDirectory();personnelTree?.clear();$('who').textContent='';}
 async function api(op,b={},signal=null){if(coldOfflineGrant)throw Error('Cần xác thực lại trên máy chủ.');const who=user,e=epoch;if(!who)throw Error('login_required');const token=await bootDeadline(who.getIdToken(),'Kết nối đăng nhập quá thời gian. Thử lại.',12000);if(signal?.aborted)throw new DOMException('Aborted','AbortError');const timeout=AbortSignal.timeout(45000);const requestSignal=combinePdfSignals(signal,timeout);const r=await fetch('/api/internal',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({...b,op}),signal:requestSignal});const j=op==='drawingChunk'&&b.binary===true?await readPdfChunkResponse(r,readApiResponse):await readApiResponse(r);if(who!==user||e!==epoch)throw Error('Phiên đăng nhập đã thay đổi.');if(!r.ok)throw Error(j.error||'HTTP '+r.status);return j;}
 let drawingOrder='natural';try{drawingOrder=normalizeDrawingOrder(localStorage.getItem('sitecam_drawing_order'));}catch{}
 function refreshDrawingOptions(selected=$('drawings').value,placeholder='Chọn bản vẽ'){options($('drawings'),sortDrawings(catalog,drawingOrder),selected,placeholder);}
@@ -329,7 +329,7 @@ function projectError(e){
  if(keepEditor){$('editor').hidden=false;saveFeedback('Quyền công trình đã bị thu hồi hoặc thay đổi. Nội dung đang sửa vẫn giữ trong cửa sổ này; bản nháp đã lưu vẫn nằm trong hàng chờ. Hãy sao chép ghi chú hoặc lưu ảnh trước khi đóng.');}
  say(labels[e.message]||'Không còn quyền truy cập công trình hoặc mất kết nối. Chọn lại công trình / nhập mã mới.');
 }
-function selectProject(p){if(projectPreparation&&p!==project)projectPreparation.controller.abort();if(saveBusy){$('projects').value=project;return say('Đang lưu bản nháp. Hãy thử lại sau khi lưu xong.');}grantRequest++;$('offlineGrantStatus').textContent='Chưa kiểm tra giấy phép công trình này.';invalidateRosterDownload();lastAccess=null;resetDirectory();closeMigration();closeDashboard();if(dashboardJump?.projectId!==p)dashboardJump=null;project=p;resetMemberDirectory();roleUI();notifications.sync(joinedRows,p);if(session)try{localStorage.setItem('sitecam_v8_last_'+session.uid,p)}catch{}resetInvite();$('adminProject').textContent=joinedRows.find(x=>x.id===p)?.name||'Chưa chọn công trình';watchDrawings();if($('admin').open)void listMembers();}
+function selectProject(p){if(projectPreparation&&p!==project)projectPreparation.controller.abort();if(saveBusy){$('projects').value=project;return say('Đang lưu bản nháp. Hãy thử lại sau khi lưu xong.');}grantRequest++;$('offlineGrantStatus').textContent='Chưa kiểm tra giấy phép công trình này.';invalidateRosterDownload();lastAccess=null;resetDirectory();closeMigration();closeDashboard();if(dashboardJump?.projectId!==p)dashboardJump=null;project=p;resetMemberDirectory();roleUI();notifications.sync(joinedRows,p);if(session)try{localStorage.setItem('sitecam_v8_last_'+session.uid,p)}catch{}resetInvite();$('adminProject').textContent=joinedRows.find(x=>x.id===p)?.name||'Chưa chọn công trình';watchDrawings();if($('admin').open&&$('personnelAdvanced').open)void listMembers();}
 function watchProjects(){stopProjects?.();stopProjects=null;const run=++projectWatchRun,e=epoch,admin=session.role==='admin',company=session.company;if(session.companyIdentity&&!company){joinedRows=[];options($('projects'),[],'','Chọn công trình');selectProject('');$('joinPanel').hidden=false;return;}const alive=()=>e===epoch&&run===projectWatchRun;const apply=rows=>{if(!alive())return;const previousRole=projectRole(),previousPerson=joinedRows.find(x=>x.id===project);const removed=joinedRows.filter(r=>!rows.some(x=>x.id===r.id));if(removed.length){persistEditorScratch();closeDashboard();for(const row of removed)forgetOfflineGrant(session?.uid,row.id);}joinedRows=rows;const currentPerson=joinedRows.find(x=>x.id===project);if(previousRole!==projectRole()||previousPerson?.memberName!==currentPerson?.memberName||previousPerson?.category!==currentPerson?.category||previousPerson?.title!==currentPerson?.title)roleUI();if(admin)$('adminProject').textContent=rows.find(x=>x.id===project)?.name||'Chưa chọn công trình';if(!admin)$('joinPanel').hidden=(!!company||rows.length>0)&&!joinRequested;options($('projects'),rows,project,'Chọn công trình');notifications.sync(rows,project);refreshPushUI();if(pushJump){const target=pushJump;pushJump=null;history.replaceState(null,"",location.pathname+location.hash);if(rows.some(p=>p.id===target.projectId)){desiredProject="";work(async()=>{await api("projectAccess",{projectId:target.projectId});dashboardNavigate(target);})();return;}say("Không có quyền mở thông báo này.");}if(project&&!rows.some(p=>p.id===project)){desiredProject='';projectError(Error('project_forbidden'));if(editorDirty()||saveBusy)return;selectProject('');say('Quyền công trình đã bị thu hồi. Bản nháp đã lưu vẫn được giữ.');}const target=desiredProject||(!project&&rows.length?rows[0].id:'');if(target&&rows.some(x=>x.id===target)){desiredProject='';$('projects').value=target;if(project!==target)selectProject(target);}void recoverDeniedSharedProject();};
 if(company){let stopped=false,busy=false;const tick=async()=>{if(stopped||busy||!alive()||!navigator.onLine)return;busy=true;try{const r=await api('companyCatalog');if(!stopped&&alive())apply(r.items.map(x=>({id:x.id,name:x.name,projectRole:'company',memberName:company.name,title:company.title,category:company.department})));}catch(err){if(!stopped&&alive()){if(err.message==='project_forbidden')listenerError(err);else say(labels[err.message]||err.message);}}finally{busy=false;}};const timer=syncAutomatic()?setInterval(tick,30000):null;if(syncAutomatic()){document.addEventListener('visibilitychange',tick);window.addEventListener('online',tick);}applyCompanyCatalog=items=>{if(alive())apply(items.map(x=>({id:x.id,name:x.name,projectRole:'company',memberName:company.name,title:company.title,category:company.department})));};stopProjects=()=>{stopped=true;clearInterval(timer);applyCompanyCatalog=null;document.removeEventListener('visibilitychange',tick);window.removeEventListener('online',tick);};void tick();return;}
 const col=admin?F.collection(db,'sitecamV8Projects'):F.collection(db,'sitecamV8Devices',session.uid,'projects');stopProjects=watchData(col,s=>{if(!alive()||s.metadata.fromCache)return;apply(s.docs.map(d=>d.data()).filter(x=>admin?x.archived!==true:x.active&&!x.blocked&&!x.archivedProject).map(x=>admin?x:{id:x.id,name:x.projectName,projectRole:x.projectRole,memberName:x.name,category:x.category,title:x.title,multiPersonId:x.multiPersonId,multiRevision:x.multiRevision}));},err=>{if(alive())listenerError(err)},{kind:'projects',security:!admin});}
@@ -605,7 +605,7 @@ async function readProjectCollection(p,d,n,alive,signal){
 let readinessRun=0,readinessTimer=0,readinessExpiryTimer=0,readinessBusy=false,readinessLastCheck=0;
 function cancelOfflineReadiness(){clearTimeout(readinessTimer);clearTimeout(readinessExpiryTimer);readinessTimer=readinessExpiryTimer=0;readinessRun++;readinessBusy=false;}
 function offlineActions(){
- const eligible=!!session&&!!pdf&&!!drawing&&!session.companyIdentity&&!deniedProjects.has(project);
+ const eligible=!!session&&!!pdf&&!!drawing&&!session.companyIdentity&&session.adminOwner!==false&&!deniedProjects.has(project);
  const busy=readinessBusy||offlineAutoBusy||offlineMutation||grantBusy||autoGrantBusy||shellBusy||manualSyncBusy||flushing;
  $('offlineQuickPrepare').disabled=!eligible||busy||!navigator.onLine||!!coldOfflineGrant;
  $('offlineQuickCheck').disabled=!eligible||busy;
@@ -1669,9 +1669,39 @@ async function listMembers(openId=''){
 }
 $('listMembers').onclick=work(()=>listMembers());
 $('memberSearch').oninput=()=>renderMemberDirectory();
+let personnelTree=null,personnelImport=null,legacyAutoRoster=null;
+function loadAdvancedRoster(){
+ const key=epoch+'/'+project;
+ if(legacyAutoRoster?.key===key)return;
+ const request=legacyAutoRoster={key};
+ void listMembers().finally(()=>{if(legacyAutoRoster===request)legacyAutoRoster=null;});
+}
+async function loadPersonnelTree(){
+ if(!$('admin').open||session?.role!=='admin')return;
+ const scope=epoch;
+ try{
+  if(!personnelTree){
+   const module=await (personnelImport??=import('/internal_personnel_tree.mjs?v=10335').catch(error=>{personnelImport=null;throw error;}));
+   if(scope!==epoch||!$('admin').open||session?.role!=='admin')return;
+   personnelTree??=module.mountPersonnelTree({
+    root:$('personnelTree'),request:api,
+    isCurrent:()=>session?.role==='admin'&&$('admin').open,
+    selectedProject:()=>project,describeError:error=>labels[error.message]||startupMessage(error),
+   });
+  }
+  await personnelTree.load();
+ }catch(err){if(scope===epoch&&$('admin').open)$('personnelStatus').textContent=labels[err.message]||err.message;}
+}
 $('admin').addEventListener('toggle',()=>{
- if($('admin').open)void listMembers();else resetMemberDirectory();
+ if($('admin').open){
+  void loadPersonnelTree();
+  if($('personnelAdvanced').open)loadAdvancedRoster();
+ }else {personnelTree?.clear();resetMemberDirectory();}
 });
+$('personnelAdvanced').addEventListener('toggle',()=>{
+ if($('personnelAdvanced').open&&$('admin').open)loadAdvancedRoster();
+});
+$('personnelRefresh').addEventListener('click',()=>{if(!personnelTree)void loadPersonnelTree();});
 let catalogRun=0,manageProjects=[],manageDrawings=[];
 function resetCatalogManage(){catalogRun++;manageProjects=[];manageDrawings=[];$('catalogEditor').hidden=true;$('catalogStatus').textContent='';}
 function catalogControls(){const p=manageProjects.find(x=>x.id===$('catalogProject').value),d=manageDrawings.find(x=>x.id===$('catalogDrawing').value);for(const [id,enabled] of [['catalogProjectRename',p&&!p.archived],['catalogProjectArchive',p&&!p.archived],['catalogProjectRestore',p?.archived],['catalogDrawingRename',d?.active],['catalogDrawingArchive',d?.active],['catalogDrawingRestore',d?.archived]])$(id).disabled=!enabled;}

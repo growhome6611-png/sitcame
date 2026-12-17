@@ -1,11 +1,19 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    function delegatedAdmin(email) {
+      let record = get(/databases/$(database)/documents/sitecamV8Administrators/$(email)).data;
+      return record.email == email && record.active == true;
+    }
     function admin() {
       return request.auth != null && request.auth.token.email_verified == true
         && request.auth.token.firebase.sign_in_provider == 'google.com'
-        && get(/databases/$(database)/documents/sitecamV8Control/root).data.uid == request.auth.uid
-        && get(/databases/$(database)/documents/sitecamV8Control/root).data.email == request.auth.token.email;
+        && request.auth.token.email is string
+        && request.auth.token.email.matches('^[^/]+$')
+        && ((exists(/databases/$(database)/documents/sitecamV8Control/root)
+          && get(/databases/$(database)/documents/sitecamV8Control/root).data.uid == request.auth.uid
+          && get(/databases/$(database)/documents/sitecamV8Control/root).data.email == request.auth.token.email.lower())
+          || delegatedAdmin(request.auth.token.email.lower()));
     }
     function anonymous() {
       return request.auth != null && request.auth.token.firebase.sign_in_provider == 'anonymous';

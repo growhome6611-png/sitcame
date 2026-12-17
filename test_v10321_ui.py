@@ -26,7 +26,7 @@ window.multiUI={
   const no=()=>{};
   F={collection:(_, ...a)=>a.join('/'),doc:(_, ...a)=>a.join('/'),where:no,limit:no,query:r=>r,
    onSnapshot:(ref,opts,next)=>{if(ref==='sitecamV8Devices/device1/projects')window.projectSnapshot=next;else if(ref==='sitecamV8Projects/p1/drawings')window.drawingSnapshot=next;return no;}};
-  $('body').hidden=false;$('admin').hidden=kind!=='admin';$('admin').open=kind==='admin';$('multiPanel').open=kind==='admin';$('joinPanel').hidden=kind==='admin';
+  $('body').hidden=false;$('admin').hidden=kind!=='admin';$('admin').open=kind==='admin';$('personnelAdvanced').open=kind==='admin';$('multiPanel').open=kind==='admin';$('joinPanel').hidden=kind==='admin';
   $('login').hidden=$('anonymous').hidden=true;$('adminToggle').hidden=kind!=='admin';
   options($('projects'),joinedRows,project,'Chọn công trình');
   peopleData={items:[{id:'person1',name:'Nhan su test',unit:'Dong Hui'},{id:'person2',name:'Nguoi khac',unit:'Dong Hui'}],links:[{personId:'person1',projectId:'p1',inviteId:'i1'},{personId:'person1',projectId:'p2',inviteId:'i2'}]};peopleProject='p1';
@@ -45,6 +45,7 @@ window.multiUI={
    else if(q.op==='peopleList')r=peopleData;
    else if(q.op==='personalList')r={items:[]};
    else if(q.op==='memberDirectory')r={items:[],next:null};
+   else if(q.op==='personnelOverview')r={owner:true,admin:[],company:[],projects:[]};
    else if(q.op==='multiRefresh')r={multi:true,personId:'person1',projects:[]};
    else if(q.op==='projectAccess')r=window.accessError?{error:window.accessError}:{project:{id:q.projectId,name:'Cong trinh A'},projectRole:window.accessRole};
    else if(q.op==='join')r=window.joinResult||{multi:true,personId:'person1',revision:1,projects:[{projectId:'p1',name:'Cong trinh A',projectRole:'engineer'},{projectId:'p2',name:'Cong trinh B',projectRole:'support'}],projectId:'p1',name:'Cong trinh A',memberName:'Nhan su test',deviceCount:2,maxDevices:3,excludedCount:0};
@@ -199,9 +200,9 @@ with sync_playwright() as pw:
         page.evaluate('multiUI.setup("member",false);multiUI.refresh()')
         assert page.evaluate('calls.length') == 0
         page.evaluate('multiUI.setup("admin");multiUI.refresh()')
-        page.wait_for_function('calls.filter(q=>q.op==="memberDirectory").length===2')
-        assert page.evaluate('calls.every(q=>q.op==="memberDirectory" && q.projectId==="p1")')
-        assert set(page.evaluate('calls.map(q=>q.kind)')) == {'member','profile'}
+        page.wait_for_function('calls.some(q=>q.op==="personnelOverview")')
+        assert page.evaluate('calls.every(q=>q.op==="personnelOverview" || q.op==="memberDirectory" && q.projectId==="p1")')
+        assert not page.evaluate('calls.some(q=>q.op==="multiRefresh")')
 
         # Legacy single-project join still reports the project name.
         page.evaluate('multiUI.setup("member",false);window.joinResult={projectId:"p1",name:"Cong trinh A",memberName:"Legacy"}')

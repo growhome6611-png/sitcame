@@ -40,7 +40,7 @@ function entry(doc,kind,project,now){
   status:accountStatus(row,kind,project,now),
   profileId:kind==='member'?row.multiInviteId||row.personalId||'':'',
   shared:kind==='member'&&hasSharedIdentity(row),
-  blocked:row.blocked===true,updatedAt:row.updatedAt||'',joinedAt:row.joinedAt||row.redeemedAt||'',
+  blocked:row.blocked===true,removed:row.personnelArchived===true,updatedAt:row.updatedAt||'',joinedAt:row.joinedAt||row.redeemedAt||'',
   revision:revision(row),
  };
 }
@@ -79,7 +79,7 @@ async function save({t,db,pr,project,b,at,actor}){
   const [member,mirror]=memberRefs(db,pr,id);
   const [ms,ds]=await Promise.all([t.get(member),t.get(mirror)]);
   const old=ms.data(),other=ds.data();
-  if(!old||old.uid!==id||!other||other.uid!==id||other.id!==pr.id)c.fail('role_invalid_member',409);
+  if(!old||old.personnelArchived===true||old.uid!==id||!other||other.uid!==id||other.id!==pr.id)c.fail('role_invalid_member',409);
   if([old,other].some(r=>r.personalId||hasSharedIdentity(r)))c.fail('personal_manage_code',409);
   if((old.contractorPortal===true)!==(other.contractorPortal===true))c.fail('role_invalid_member',409);
   const patch=changes(old,b,old.contractorPortal===true?'contractor':roles.of(old),actor,at);
@@ -92,10 +92,16 @@ async function save({t,db,pr,project,b,at,actor}){
  const linkKey=digest(JSON.stringify([pr.id,id])),linkRef=db.collection('sitecamV8PeopleLinks').doc(linkKey);
  const [is,ls,roster]=await Promise.all([t.get(ir),t.get(linkRef),t.get(invites.limit(301))]);
  const old=is.data(),link=ls.data();
- if(!old||old.id!==id||!EDITABLE_ROLES.has(old.role)||old.role==='legacy')c.fail('role_invalid_member',409);
+ if(!old||old.personnelArchived===true||old.id!==id||!EDITABLE_ROLES.has(old.role)||old.role==='legacy')c.fail('role_invalid_member',409);
  if(roster.size>300)c.fail('personal_limit',409);
  const patch=changes(old,b,old.role,actor,at);
- if(roster.docs.some(d=>d.id!==id&&personal.slot(d.data())===personal.slot({...old,...patch})))c.fail('member_name_exists',409);
+ const contractorChange=old.role==='contractor'&&b.contractor!==undefined;
+ if(contractorChange){
+  patch.contractor=safeText(b.contractor,true);
+  if(typeof b.fullDrawings!=='boolean')c.fail('invalid_personal_scope');
+  patch.fullDrawings=b.fullDrawings;
+ }
+ if(roster.docs.some(d=>d.id!==id&&d.data().personnelArchived!==true&&personal.slot(d.data())===personal.slot({...old,...patch})))c.fail('member_name_exists',409);
  let credential=null;
  if(link){
   if(link.projectId!==pr.id||link.inviteId!==id||b.role==='contractor')c.fail('multi_project_link_mismatch',409);
@@ -113,6 +119,10 @@ async function save({t,db,pr,project,b,at,actor}){
   else directory.engineers[match]=patch.name;
   directoryPatch=assignment.directoryUpdate(project,{version:directory.version,directory:{engineers:directory.engineers,contractors:directory.contractors}},actor,at);
  }
+ if(contractorChange&&!directory.contractors.includes(patch.contractor)){
+  if(directory.contractors.some(n=>fold(n)===fold(patch.contractor)))c.fail('bulk_name_conflict',409);
+  directoryPatch=assignment.directoryUpdate(project,{version:directory.version,directory:{engineers:directory.engineers,contractors:[...directory.contractors,patch.contractor]}},actor,at);
+ }
  // Update only grants that still refer to this exact profile. Never revive revoked access.
  for(const {uid,docs} of pairs){
   const matches=doc=>{
@@ -124,7 +134,7 @@ async function save({t,db,pr,project,b,at,actor}){
   if(!docs.every(matches))continue;
   const row=docs[0].data();
   if((row.contractorPortal===true)!==(b.role==='contractor'))c.fail('invalid_account_type',409);
-  const update=grantPatch(row,patch,b.role,actor,at);
+  const update=grantPatch(row,contractorChange?{...patch,contractorName:patch.contractor}:patch,b.role,actor,at);
   for(const doc of docs)t.set(doc.ref,update,{merge:true});
  }
  if(directoryPatch)t.set(pr,directoryPatch,{merge:true});

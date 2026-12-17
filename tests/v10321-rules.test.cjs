@@ -233,3 +233,25 @@ test('a revoked drawing listener is denied on its next update without receiving 
     if (off) off();
   }
 });
+
+test('delegated administrator needs an active verified Google identity and cannot edit access documents directly', async()=>{
+  const email='delegate@example.test';
+  const grant='sitecamV8Administrators/'+email;
+  const auth=(name,verified,provider)=>env.authenticatedContext(name,{
+    email:'Delegate@example.test',email_verified:verified,firebase:{sign_in_provider:provider},
+  }).firestore();
+  const delegate=auth('google_delegate',true,'google.com');
+  await assertFails(getDocs(collection(delegate,'sitecamV8Projects')));
+  await replace(grant,{email,active:true});
+  await assertSucceeds(getDocs(collection(delegate,'sitecamV8Projects')));
+  await contentAccess(projects[0],true,delegate);
+  await assertFails(getDoc(doc(delegate,grant)));
+  await assertFails(setDoc(doc(delegate,grant),{email,active:false}));
+  await assertFails(getDocs(collection(auth('unverified',false,'google.com'),'sitecamV8Projects')));
+  await assertFails(getDocs(collection(auth('password',true,'password'),'sitecamV8Projects')));
+  await patch(grant,{active:false});
+  await assertFails(getDocs(collection(delegate,'sitecamV8Projects')));
+  await contentAccess(projects[0],false,delegate);
+  const owner=env.authenticatedContext('admin_1',{email:'admin@example.test',email_verified:true,firebase:{sign_in_provider:'google.com'}}).firestore();
+  await assertSucceeds(getDocs(collection(owner,'sitecamV8Projects')));
+});

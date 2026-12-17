@@ -332,3 +332,43 @@ html.sitecam-handheld #viewer .offline-quick-actions button{min-height:2.25rem;f
 .member-card input,.member-card select{max-width:100%;width:100%;box-sizing:border-box}
 .member-card .tools{margin-top:6px}
 @media(max-width:420px){.member-card .member-fields{grid-template-columns:minmax(0,1fr)}}
+
+/* V10.3.28 personnel tree */
+#personnelTree{--line:#c4d7df;--pale:#edf5f7;--accent:#154d65;display:grid;gap:10px;padding:12px}
+#personnelTree p{margin:0;overflow-wrap:anywhere}
+.personnel-heading,.personnel-excel{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.personnel-heading h3{margin:0 0 3px;font-size:1.25rem}
+#personnelTree #personnelRefresh{min-width:44px;width:auto;flex:none;padding:6px}
+#personnelStatus{font-size:.8rem;min-height:1.1em;color:#476574}
+#personnelBranches{display:grid;gap:8px}
+#personnelTree .personnel-branch{border:1px solid var(--line);border-radius:10px;background:#fff;min-width:0;margin:0;overflow:hidden}
+#personnelTree :is(.personnel-branch,.personnel-project)>summary{display:flex;align-items:center;gap:7px;position:static;min-height:46px;box-sizing:border-box;background:var(--pale);color:#153647;padding:7px 9px;list-style:none;cursor:pointer}
+#personnelTree summary::-webkit-details-marker{display:none}
+#personnelTree :is(.personnel-branch,.personnel-project)>summary::after{content:'›';font-size:1.25rem;margin-left:auto;flex:none}
+#personnelTree :is(.personnel-branch,.personnel-project)[open]>summary::after{transform:rotate(90deg)}
+.personnel-number{display:grid;place-items:center;min-width:26px;height:26px;border-radius:7px;background:#174c62;color:#fff;font-size:.84rem;font-weight:700}
+.personnel-count,.personnel-badge{padding:2px 6px;border-radius:5px;background:#d8e9ed;color:#244b5d;font-size:.72rem;white-space:normal}
+.personnel-children,.personnel-project-body{display:grid;gap:5px;padding:7px;min-width:0}
+#personnelTree .personnel-project{border-left:2px solid var(--line);border-radius:4px;margin:0;min-width:0}
+#personnelTree div button.personnel-person{display:grid;grid-template-columns:minmax(0,1fr) auto 10px;grid-template-rows:auto auto;text-align:left;align-items:center;gap:3px 5px;width:100%;max-width:100%;min-height:48px;border:1px solid var(--line);background:white;border-radius:8px;color:#153647;padding:6px 8px}
+.personnel-person .personnel-name{font-size:.95rem;overflow-wrap:anywhere;font-weight:700;grid-column:1}
+.personnel-person small{grid-column:1;grid-row:2;overflow-wrap:anywhere;color:#496374}
+.personnel-person .personnel-badge{max-width:100px;grid-column:2;grid-row:1 / span 2}
+.personnel-chevron{grid-column:3;grid-row:1 / span 2}
+#personnelTree button.personnel-add{text-align:left;justify-self:start;width:auto;max-width:100%;min-height:42px}
+#personnelTree #personnelDownload[hidden],#personnelTree button[hidden]{display:none!important}
+#personnelTree .personnel-excel button{flex:1 1 0;min-width:0;white-space:normal;min-height:46px;font-size:.88rem;padding:6px 4px}
+#admin>.personnel-advanced{margin:.5rem 0;border:1px solid #c4d7df;border-radius:8px;background:#f1f6f7}
+#admin>.personnel-advanced>summary{padding:8px;position:static;background:#e3eff2;color:#163c4f}
+#personnelTree .personnel-dialog{width:min(460px,calc(100% - 20px));max-height:min(90dvh,720px);padding:0;border:1px solid #b4ced8;border-radius:14px;background:#fff;color:#153647;overflow:auto;box-sizing:border-box}
+#personnelTree .personnel-dialog::backdrop{background:#112f42aa}
+#personnelTree .personnel-dialog header{position:sticky;top:0;background:#174c62;color:#fff;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px}
+#personnelTree .personnel-dialog header h3{margin:0;overflow-wrap:anywhere}
+#personnelTree .personnel-dialog header button{width:44px;min-width:44px;min-height:44px;background:#edf5f7;color:#153647}
+#personnelDialogBody{padding:11px;display:grid;gap:8px}
+.personnel-form,.personnel-code{display:grid;gap:6px;min-width:0}
+.personnel-actions{display:flex;flex-wrap:wrap;gap:5px}
+#personnelTree button.personnel-primary{background:#155a68;color:#fff;border-color:#155a68}
+#personnelTree button.personnel-danger{color:#992d32;background:#fff3f3}
+#personnelTree .personnel-feedback{font-size:.86rem;color:#60351b;white-space:pre-wrap}
+@media(max-width:365px){#personnelTree{padding:8px}.personnel-heading p{font-size:.76rem}.personnel-count{font-size:.65rem}.personnel-person .personnel-badge{max-width:78px}}
