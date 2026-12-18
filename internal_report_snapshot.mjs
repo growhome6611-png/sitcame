@@ -41,7 +41,7 @@ function validOperation(op){
   &&typeof op.description==='string'&&op.description.length<=2000&&['open','progress','closed'].includes(op.state)
   &&(op.action===undefined||op.action==='pinDelete')
   &&(op.action!=='pinDelete'||op.version>=1)
-  &&(op.description.trim()||op.action==='pinDelete'||op.photoOnly===true&&op.version===0&&op.state==='open'&&!!op.before)
+  &&(op.description.trim()||op.action==='pinDelete'||op.approveImprovement===true||op.photoOnly===true&&op.version===0&&op.state==='open'&&!!op.before)
   &&(op.afterOperationId===undefined||validId(op.afterOperationId))
   &&['before','after'].every(key=>op[key]===undefined||op[key]===''||photo(op[key]));
 }

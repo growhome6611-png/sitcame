@@ -24,11 +24,14 @@ window.fieldUI={
   const states=[['progress','2000-01-01',true],['progress','2099-01-01',true],['closed','2000-01-01',true]];
   rows.forEach((p,i)=>{
    const [state,deadline,hasAfter]=states[i];Object.assign(p,{state,hasAfter,pinCode:String(i+1),x:.23+i*.25,y:.45});
+   p.createdById=i===1?session.uid:'another_device';
    p.management.deadline=deadline;
    detailRows.set(p.id,{pin:p,media:{before:offlineJpeg,after:offlineJpeg}});
   });
   $('drawings').value='d1';await openPdf();await new Promise(r=>setTimeout(r,30));
  },
+ reviewRole(role){joinedRows[0].projectRole=role;roleUI();},
+ queuedReview(){return Offline.list(session.uid).find(r=>r.approveImprovement===true);},
  admin(){
   session={...session,role:'admin',email:'admin@fixture.invalid'};
   $('adminToggle').hidden=false;$('admin').hidden=false;roleUI();
@@ -65,7 +68,7 @@ window.DHApp={openCamera(){}};</script><script src="/internal_classic_shell.js?v
 
 def control_state(page):
     return page.evaluate("""() => {
-      const ids=['syncNow','offlineQuickPrepare','offlineQuickCheck','fieldDataToggle'];
+      const ids=['syncNow','offlineQuickPrepare','offlineQuickCheck','fieldDataToggle','syncAutoLabel'];
       const rect=ids.map(id=>document.getElementById(id).getBoundingClientRect());
       return {oneline:rect.every(r=>Math.abs(r.top-rect[0].top)<3),
         tapSize:rect.every(r=>r.width>=40 && r.height>=40),
@@ -101,6 +104,8 @@ with sync_playwright() as playwright:
     print("PASS compact actions and lifecycle labels at mobile and desktop widths",flush=True)
 
     page.locator(".mark[data-lifecycle=overdue]").click()
+    expect(page.locator("#quickEdit")).to_have_count(0)
+    expect(page.locator("#quickDelete")).to_be_hidden()
     expect(page.locator("#quickThumb")).to_be_visible()
     page.locator("#quickThumb").click()
     expect(page.locator("#quickLarge")).to_be_visible()
@@ -115,8 +120,37 @@ with sync_playwright() as playwright:
     page.locator("#cancel").click()
     print("PASS mini image, compare, replace from device in the correct draft",flush=True)
 
-    page.route("**/index.html?pinCamera=1*",lambda route:route.fulfill(body=CAMERA_HTML,content_type="text/html"))
+    page.evaluate("fieldUI.reviewRole('support')")
     page.locator(".mark[data-lifecycle=improved]").click()
+    expect(page.locator("#quickDelete")).to_be_hidden()
+    page.locator("#quickCompare").click()
+    expect(page.locator("#fieldApproveLabel")).to_be_hidden()
+    page.locator("#quickPhotoClose").click()
+    page.evaluate("fieldUI.reviewRole('engineer')")
+    page.locator(".mark[data-lifecycle=improved]").click()
+    expect(page.locator("#quickDelete")).to_be_visible()
+    expect(page.locator("#quickDelete")).to_have_css("background-color","rgb(180, 35, 24)")
+    page.locator("#quickCompare").click()
+    expect(page.locator("#fieldIssue")).to_contain_text("Lỗi d1")
+    expect(page.locator("#fieldContractor")).to_have_text("Nhà thầu A")
+    expect(page.locator("#fieldEngineer")).to_have_text("Kỹ sư hiện trường")
+    expect(page.locator("#fieldApprove")).to_be_enabled()
+    page.locator("#fieldAfterZoom").click()
+    expect(page.locator("#fieldZoomView[open]")).to_be_visible()
+    expect(page.locator("#fieldZoomImage")).to_have_attribute("alt","Ảnh cải thiện")
+    page.keyboard.press("Escape")
+    expect(page.locator("#fieldZoomView")).to_be_hidden()
+    expect(page.locator("#quickPhoto")).to_be_visible()
+    page.locator("#fieldApprove").check()
+    expect(page.locator("#quickPhoto")).to_be_hidden()
+    expect(page.locator(".mark[data-lifecycle=accepted]")).to_have_count(2)
+    approval=page.evaluate("fieldUI.queuedReview()")
+    assert approval['state']=='closed' and approval['version']==1 and approval['after']=='',approval
+    assert page.evaluate("!apiCalls.some(r=>r.op==='save'&&r.approveImprovement)")
+    print("PASS permission-specific controls, photo zoom and durable manual-mode approval",flush=True)
+
+    page.route("**/index.html?pinCamera=1*",lambda route:route.fulfill(body=CAMERA_HTML,content_type="text/html"))
+    page.locator(".mark[data-lifecycle=overdue]").click()
     page.locator("#quickBefore").click()
     camera=page.frame_locator('iframe[title="Camera SiteCam"]')
     expect(camera.locator("#classicPinPhotoImport")).to_be_visible()

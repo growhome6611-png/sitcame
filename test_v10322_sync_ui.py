@@ -366,13 +366,15 @@ with sync_playwright() as pw:
     # listeners and leaves future edits queued even after online/visibility events.
     page,errors=fresh(browser,390)
     page.evaluate('syncUI.seed(1)')
-    page.evaluate("document.getElementById('queuePanel').open=true")
-    page.select_option('#syncMode','auto')
+    assert not page.locator('#syncAuto').is_checked()
+    page.locator('#syncAuto').check()
     page.wait_for_function('syncUI.rows().length===0')
     assert page.evaluate('syncUI.mode()')=='auto'
+    assert page.locator('#syncMode').input_value()=='auto'
     assert page.evaluate('syncUI.contentListeners().length')>=3
     assert page.evaluate('syncUI.autoPrepare()')
-    page.select_option('#syncMode','manual')
+    page.locator('#syncAuto').uncheck()
+    assert page.locator('#syncMode').input_value()=='manual'
     assert page.evaluate('syncUI.contentListeners()')==[]
     assert not page.evaluate('syncUI.autoPrepare()')
     calls_before=page.evaluate("calls.filter(x=>x.op==='save').length")
