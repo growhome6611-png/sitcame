@@ -84,11 +84,16 @@ window.syncUI={
   pdf={numPages:1,destroy:async()=>{}};baseSize={width:300,height:300};layoutPaper(1,null);
   window.serverPins.set(pin.id,pin);marks=[pin];markSignature='';renderMarks();
  },
- photoFirst(){
-  edit({id:'photo_first',version:0,page:1,x:.35,y:.5,description:'',state:'open'});
+ photoFirst(role='engineer',assigned=''){
+  joinedRows[0].projectRole=role;
+  if(role==='company')session={...session,companyIdentity:true,company:{name:'Quản lý công ty'}};
+  sharedDirectory={contractors:[],engineers:['Kỹ sư thử nghiệm','Vũ Minh Anh']};
+  marks=[{id:'historical_name',version:1,page:1,x:.2,y:.3,description:'Ghi chú cũ',state:'open',management:{engineer:'Tên cũ trên bản vẽ'}}];
+  edit({id:'photo_first',version:0,page:1,x:.35,y:.5,description:'',state:'open',createdById:session.uid});
+  $('mgEngineer').value=assigned;
   autoPhotoDraft=draft;
   const bytes=Uint8Array.from(atob(window.testJpeg.split(',')[1]),c=>c.charCodeAt(0));
-  selectedPhotos.before=new Blob([bytes],{type:'image/jpeg'});$('editor').hidden=true;
+  if(!choosePhoto('before',new Blob([bytes],{type:'image/jpeg'}),draft.id,false))throw Error('Fixture photo rejected');
  },
  async stubPdf(){
   const makePdf=()=>({numPages:2,destroy:async()=>{},getPage:async()=>({getViewport:({scale})=>({width:300*scale,height:300*scale}),render:()=>({promise:Promise.resolve(),cancel(){}})})});
@@ -301,10 +306,14 @@ with sync_playwright() as pw:
     # Camera output enters the real photo-only Save handler. Its reopened note
     # creates a dependent operation, which must wait for the photo acknowledgement.
     page,errors=fresh(browser,390)
-    page.evaluate('syncUI.photoFirst();document.getElementById("save").click()')
+    page.evaluate('syncUI.photoFirst()')
+    assert page.locator('#mgEngineer').input_value()=='Kỹ sư thử nghiệm'
+    page.locator('#save').click()
     page.wait_for_function('syncUI.rows().length===1 && !document.getElementById("save").disabled')
     photo_row=page.evaluate('syncUI.rows()[0]')
     assert photo_row['photoOnly'] and photo_row['version']==0 and photo_row['description']==''
+    assert photo_row['management']['engineer']=='Kỹ sư thử nghiệm'
+    assert page.locator('#mgEngineer').input_value()=='Kỹ sư thử nghiệm'
     assert photo_row['before'].startswith('data:image/jpeg;base64,')
     assert page.evaluate('async()=>{const image=new Image();image.src=syncUI.rows()[0].before;await image.decode();return image.naturalWidth===2&&image.naturalHeight===2;}')
     page.locator('#description').fill('Ghi chú bổ sung sau ảnh')
@@ -315,6 +324,7 @@ with sync_playwright() as pw:
     assert note_row['pinId']==photo_row['pinId'] and note_row['version']==1
     assert note_row['afterOperationId']==photo_row['operationId']
     assert note_row['description']=='Ghi chú bổ sung sau ảnh' and not note_row['before']
+    assert note_row['management']['engineer']=='Kỹ sư thử nghiệm'
     page.evaluate('syncUI.background()');page.wait_for_timeout(150)
     assert page.evaluate('calls.length')==0
     page.evaluate('window.holdSave=true')
@@ -329,6 +339,41 @@ with sync_playwright() as pw:
     assert page.evaluate('syncUI.rows().length')==0
     assert page.evaluate('serverPins.get("photo_first").hasBefore')
     assert page.evaluate('serverPins.get("photo_first").description')=='Ghi chú bổ sung sau ảnh'
+    assert not errors,errors
+    page.evaluate('syncUI.stop()');page.close()
+
+    # Managers choose from the current project's assignment directory.
+    for role,width in (('manager',320),('supervisor',390),('company',1280)):
+        page,errors=fresh(browser,width)
+        page.evaluate('role=>syncUI.photoFirst(role)',role)
+        assert page.locator('#mgEngineer').input_value()==''
+        page.locator('#save').click()
+        page.wait_for_function('syncUI.rows().length===1 && !document.getElementById("save").disabled')
+        assert not page.evaluate('syncUI.rows()[0].management?.engineer')
+        choice=page.locator('#mgEngineerPick')
+        assert choice.is_visible()
+        assert choice.locator('option').all_text_contents()==['Chọn từ danh mục','Kỹ sư thử nghiệm','Vũ Minh Anh']
+        classification=page.locator('.classic-note-type-buttons button').first.bounding_box()
+        severity=page.locator('#classicSeverity').bounding_box()
+        assert abs(severity['y']-classification['y'])<2 and severity['x']>classification['x']+classification['width']
+        if width==320:
+            page.set_viewport_size({'width':320,'height':310})
+            page.wait_for_function("() => {const r=document.getElementById('save').getBoundingClientRect();return r.height>0 && r.top>=0 && r.bottom<=310;}")
+        choice.select_option(label='Vũ Minh Anh')
+        assert page.locator('#mgEngineer').input_value()=='Vũ Minh Anh'
+        page.locator('#description').fill('Kiểm tra hiện trường')
+        page.locator('.classic-note-types button[data-type="safety"]').click()
+        page.locator('#classicSeverity').fill('C')
+        page.locator('#save').click()
+        page.wait_for_function('syncUI.rows().length===2 && document.getElementById("editor").hidden')
+        saved=page.evaluate('syncUI.rows()[1].management')
+        assert (saved['engineer'],saved['issueType'],saved['severity'])==('Vũ Minh Anh','safety','high'),saved
+        assert not errors,errors
+        page.evaluate('syncUI.stop()');page.close()
+
+    page,errors=fresh(browser,390)
+    page.evaluate("syncUI.photoFirst('engineer','Kỹ sư đã chọn')")
+    assert page.locator('#mgEngineer').input_value()=='Kỹ sư đã chọn'
     assert not errors,errors
     page.evaluate('syncUI.stop()');page.close()
 

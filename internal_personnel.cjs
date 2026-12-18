@@ -16,6 +16,7 @@ const {hasSharedIdentity}=require('./internal_multi_access.cjs');
 const companyRows=db=>db.collection('sitecamV8CompanyProfiles');
 const profiles=pr=>pr.collection('personalInvites');
 const links=db=>db.collection('sitecamV8PeopleLinks');
+const memberRefs=(db,pr,id)=>[pr.collection('members').doc(id),db.collection('sitecamV8Devices').doc(id).collection('projects').doc(pr.id)];
 const rev=r=>JSON.stringify([r.updatedAt||'',r.profileVersion||0]);
 const projectRev=r=>JSON.stringify([r.updatedAt||'',roles.version(r),r.profileVersion||0]);
 const text=(v,required=false)=>{
@@ -172,7 +173,57 @@ async function save(ctx){
  });
 }
 
-async function revokeProfile(t,{db,projects,actor,at},b,{move=false}={}){
+async function directMember(t,db,pr,b){
+ const id=c.id(b.id),pair=await Promise.all(memberRefs(db,pr,id).map(ref=>t.get(ref)));
+ const [old,mirror]=pair.map(d=>d.data());
+ if([old,mirror].some(r=>!r||r.uid!==id||r.id!==pr.id||r.personnelArchived===true))c.fail('role_invalid_member',409);
+ if([old,mirror].some(r=>r.personalId||r.personalHash||hasSharedIdentity(r)))c.fail('personal_manage_code',409);
+ const vendor=old.contractorPortal===true,role=vendor?'contractor':roles.of(old);
+ if(groupFor(role)!==b.group||(mirror.contractorPortal===true)!==vendor)c.fail('invalid_account_type',409);
+ if(projectRev(old)!==b.revision)c.fail('stale_member_profile',409);
+ return {id,old,mirror,pair,role};
+}
+
+async function issueDirectMember({b,db,projects,actor,at,now}){
+ const pr=projects.doc(c.id(b.projectId)),col=profiles(pr);
+ return db.runTransaction(async t=>{
+  const project={...safeProject((await t.get(pr)).data()),id:pr.id};
+  if(project.locked===true)c.fail('project_forbidden',403);
+  const {id,old,mirror,pair,role}=await directMember(t,db,pr,b);
+  if(role==='legacy')c.fail('legacy_role_required',409);
+  const [existing,companyGrant,multiDevice]=await Promise.all([
+   t.get(col.limit(301)),t.get(company.grants(db).doc(id)),t.get(db.collection('sitecamV8MultiDevices').doc(id)),
+  ]);
+  if(companyGrant.exists||multiDevice.exists)c.fail('personal_manage_code',409);
+  if(existing.size>=300)c.fail('personal_limit',409);
+  const vendor=role==='contractor';
+  const fields=draftFor(b.group,{name:old.name,title:old.title,category:old.category,role,contractor:old.contractorName,fullDrawings:old.fullDrawings===true});
+  const records=existing.docs.map(d=>d.data()).filter(row=>row.personnelArchived!==true);
+  if(records.some(row=>personal.deviceIds(row).includes(id)))c.fail('personal_manage_code',409);
+  if(records.some(row=>personal.slot(row)===personal.slot(fields)))c.fail('member_name_exists',409);
+  const directory=seedDirectory(project,fields,actor,at);
+  const info=personal.profile({...project,...directory},fields);
+
+  // Existing device access is carried forward only when both records already grant it.
+  const generation=project.generation||0;
+  const live=r=>r.generation===generation&&(vendor
+   ?r.active===false&&r.blocked===true&&r.portalEnabled===true&&r.contractorName===fields.contractor
+   :r.active===true&&r.blocked!==true);
+  const kept=live(old);
+  if(kept&&(!live(mirror)||(vendor?(mirror.fullDrawings===true)!==fields.fullDrawings:roles.of(mirror)!==role)))c.fail('role_invalid_member',409);
+  const nextId=uid(),issued=K.issue(vendor?'NT':'ST',{},now),hash=V.digest(issued.code);
+  const row={...info,id:nextId,enabled:true,alias:issued.alias,permanent:issued.permanent,expiresAt:issued.expiresAt,
+   hash,vault:V.seal(issued.code,'project:'+pr.id,nextId,true),uids:kept?[id]:[],generation,updatedAt:at,updatedBy:actor};
+  if(directory)t.set(pr,directory,{merge:true});
+  t.create(col.doc(nextId),row);
+  t.create(db.collection('sitecamV8PersonalCodes').doc(hash),{projectId:pr.id,inviteId:nextId});
+  // Use the original Firebase UID and leave all grant flags, roles and pin history intact.
+  for(const doc of pair)t.set(doc.ref,{personalId:nextId,personalHash:hash,updatedAt:at,profileUpdatedBy:actor},{merge:true});
+  return {code:issued.code,kept,row:summary(row,b.group,'project',now,project)};
+ });
+}
+
+async function revokeProfile(t,{db,projects,actor,at},b){
  const id=c.id(b.id);
  if(b.group==='company'){
   const ref=companyRows(db).doc(id),old=(await t.get(ref)).data();
@@ -185,13 +236,9 @@ async function revokeProfile(t,{db,projects,actor,at},b,{move=false}={}){
   }};
  }
  const pr=projects.doc(c.id(b.projectId)),project=safeProject((await t.get(pr)).data());
- const memberRefs=uid=>[pr.collection('members').doc(uid),db.collection('sitecamV8Devices').doc(uid).collection('projects').doc(pr.id)];
  const memberPatch={active:false,blocked:true,portalEnabled:false,personnelArchived:true,updatedAt:at,updatedBy:actor};
  if(b.source==='member'){
-  if(move)c.fail('personnel_legacy_move',409);
-  const pair=await Promise.all(memberRefs(id).map(ref=>t.get(ref))),old=pair[0].data();
-  if(!old||pair[0].data()?.uid!==id||!pair[1].exists||pair.some(d=>d.data()?.personalId||hasSharedIdentity(d.data())))c.fail('personal_manage_code',409);
-  if(projectRev(old)!==b.revision)c.fail('stale_member_profile',409);
+  const {old,pair}=await directMember(t,db,pr,b);
   return {old,write:()=>{for(const d of pair)t.set(d.ref,memberPatch,{merge:true});}};
  }
  const ref=profiles(pr).doc(id),key=V.digest(JSON.stringify([pr.id,id])),link=links(db).doc(key);
@@ -207,7 +254,7 @@ async function revokeProfile(t,{db,projects,actor,at},b,{move=false}={}){
   linkedIds=credential?.uids||[];
   if(!Array.isArray(linkedIds)||linkedIds.length>3)c.fail('multi_device_invalid',409);
  }
- const pairs=await Promise.all([...new Set([...personalIds,...linkedIds])].map(u=>Promise.all(memberRefs(c.id(u)).map(ref=>t.get(ref)))));
+ const pairs=await Promise.all([...new Set([...personalIds,...linkedIds])].map(u=>Promise.all(memberRefs(db,pr,c.id(u)).map(ref=>t.get(ref)))));
  return {old,project,write:()=>{
   if(old.hash)t.delete(db.collection('sitecamV8PersonalCodes').doc(c.id(old.hash)));
   if(binding.exists)t.delete(link);
@@ -238,7 +285,7 @@ async function move(ctx){
  if(!dest||!groups.includes(b.group)||!groups.includes(dest.group)||dest.group===b.group)c.fail('invalid_account_type',409);
  const fields=draftFor(dest.group,dest);
  return db.runTransaction(async t=>{
-  const from=await revokeProfile(t,ctx,b,{move:true});
+  const from=await revokeProfile(t,ctx,b);
   const to=await createProfile(t,ctx,dest.group,dest.projectId,fields);
   from.write();to.write();return {id:to.id,group:dest.group};
  });
@@ -252,7 +299,9 @@ async function code(ctx){
   const r=await company.admin({b:{op,profileId:id,replace:b.action==='rotate',revision:b.revision},db,isAdmin:true,at,now});
   return b.action==='view'?(r.items[0]||{}):r;
  }
- if(!['field','contractor'].includes(b.group)||b.source!=='project')c.fail('personal_manage_code',409);
+ if(!['field','contractor'].includes(b.group))c.fail('personal_manage_code',409);
+ if(b.source==='member'&&b.action==='issue'&&b.scope===undefined)return issueDirectMember(ctx);
+ if(b.source!=='project')c.fail('personal_manage_code',409);
  const pr=projects.doc(c.id(b.projectId)),old=(await profiles(pr).doc(id).get()).data();
  if(!old||old.personnelArchived===true||groupFor(old.role)!==b.group)c.fail('not_found',404);
  if(b.scope==='shared'){

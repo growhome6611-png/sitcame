@@ -43,6 +43,12 @@ const info={group:'field',name:'Nguyễn Hà',title:'Kỹ sư',category:'QC',rol
 const projectRows=f=>f.call('personnelProject',{projectId:'p1'}).then(r=>r.rows);
 const signature=row=>({id:row.id,source:row.source,group:row.group,projectId:row.projectId,revision:row.revision});
 const claims=(email,verified=true,provider='google.com')=>({email,email_verified:verified,uid:'googleUser',firebase:{sign_in_provider:provider}});
+function direct(f,id,fields={}){
+ const record={id:'p1',uid:id,name:'Nguyễn Văn A',title:'Kỹ sư',category:'QA',projectRole:'engineer',active:true,blocked:false,generation:0,joinedAt:'2026-11-01',...fields};
+ const paths=[f.p+'/members/'+id,'sitecamV8Devices/'+id+'/projects/p1'];
+ for(const path of paths)f.data.set(path,{...record});
+ return paths;
+}
 
 test('administrator branch uses verified Google identities and protects the root administrator',async()=>{
  const f=fixture();
@@ -140,6 +146,64 @@ test('move to another group retires only the old scoped credential and adds a dr
  assert.equal(target.id,move.id);assert.equal(target.codeStatus,'none');
  const contractorCode=await f.call('personnelCode',{...signature(target),action:'issue'});
  assert.match(contractorCode.code,/^NT-/);
+});
+
+test('old project device gains its own code and keeps access, identity and history until explicitly revoked',async()=>{
+ process.env.SITECAM_CODE_VAULT_KEY='18'.repeat(32);
+ const f=fixture(),paths=direct(f,'old_engineer');
+ const other=direct(f,'other_engineer',{name:'Bình'});
+ const projectCode='sitecamV8CodeSettings/p1',codeIndex='sitecamV8Codes/project_hash';
+ const history=f.p+'/drawings/d1/pins/p1';
+ f.data.set(projectCode,{hash:'project_hash'});f.data.set(codeIndex,{projectId:'p1'});
+ f.data.set(history,{createdById:'old_engineer',description:'Lỗi đã ghi nhận'});
+ const legacy=(await projectRows(f)).find(x=>x.id==='old_engineer');
+ assert.equal(legacy.direct,true);
+ await assert.rejects(f.call('personnelCode',{...signature(legacy),action:'view'}),/personal_manage_code/);
+ const issued=await f.call('personnelCode',{...signature(legacy),action:'issue'});
+ assert.equal(issued.kept,true);assert.equal(issued.row.devices,1);assert.match(issued.code,/^ST-/);
+ assert(!JSON.stringify(issued.row).includes(issued.code));
+ for(const path of paths){const row=f.data.get(path);assert.equal(row.uid,'old_engineer');assert.equal(row.personalId,issued.row.id);assert.equal(row.active,true);assert.equal(row.joinedAt,'2026-11-01');}
+ assert.deepEqual(f.data.get(history),{createdById:'old_engineer',description:'Lỗi đã ghi nhận'});
+ assert(f.data.has(projectCode)&&f.data.has(codeIndex));
+ assert.equal((await projectRows(f)).filter(x=>x.name===legacy.name).length,1);
+ await assert.rejects(f.call('personnelCode',{...signature(legacy),action:'issue'}),/personal_manage_code/);
+ assert.equal((await f.call('personnelCode',{...signature(issued.row),action:'view'})).code,issued.code);
+ const redeem=(who,code)=>personal.redeem({db:f.db,projects:f.projects,uid:who,code,at:new Date(f.now()).toISOString(),now:f.now()});
+ await redeem('old_engineer',issued.code);
+ const rotated=await f.call('personnelCode',{...signature(issued.row),action:'rotate'});
+ assert.notEqual(rotated.code,issued.code);
+ await assert.rejects(redeem('old_engineer',issued.code),/invalid_code/);
+ assert(paths.every(path=>f.data.get(path).blocked===true));
+ await redeem('old_engineer',rotated.code);
+ let row=(await projectRows(f)).find(x=>x.id===issued.row.id);
+ await f.call('personnelCode',{...signature(row),action:'revoke'});
+ row=(await projectRows(f)).find(x=>x.id===issued.row.id);
+ assert.equal(row.codeStatus,'none');assert(paths.every(path=>f.data.get(path).blocked===true));
+ assert(other.every(path=>f.data.get(path).active===true&&f.data.get(path).personalId===undefined));
+ assert(f.data.has(codeIndex));
+});
+
+test('legacy issue does not reactivate a device or broaden a contractor and rejects ambiguous linkage',async()=>{
+ process.env.SITECAM_CODE_VAULT_KEY='18'.repeat(32);
+ const f=fixture();
+ const contractor=direct(f,'old_vendor',{name:'Đội trưởng',contractorPortal:true,contractorName:'Đội B',fullDrawings:false,portalEnabled:false,active:false,blocked:true});
+ const old=direct(f,'untyped',{name:'Chưa phân quyền',projectRole:undefined});
+ direct(f,'duplicate',{name:'Trùng hồ sơ'});
+ await f.call('personnelSave',{...info,name:'Trùng hồ sơ'});
+ let rows=await projectRows(f);
+ const issue=id=>f.call('personnelCode',{...signature(rows.find(r=>r.id===id)),action:'issue'});
+ await assert.rejects(issue('duplicate'),/member_name_exists/);
+ await assert.rejects(issue('untyped'),/legacy_role_required/);
+ assert(!f.data.get(old[0]).personalId);
+ await assert.rejects(f.call('personnelCode',{...signature(rows.find(r=>r.id==='old_vendor')),revision:'stale',action:'issue'}),/stale_member_profile/);
+ const result=await issue('old_vendor');
+ assert.match(result.code,/^NT-/);assert.equal(result.kept,false);assert.equal(result.row.devices,0);assert.equal(result.row.fullDrawings,false);
+ assert(contractor.every(path=>f.data.get(path).portalEnabled===false));
+ await personal.redeem({db:f.db,projects:f.projects,uid:'old_vendor',code:result.code,at:new Date(f.now()).toISOString(),now:f.now()});
+ assert(contractor.every(path=>f.data.get(path).portalEnabled===true&&f.data.get(path).fullDrawings===false));
+ rows=await projectRows(f);
+ const moved=await f.call('personnelMove',{...signature(rows.find(r=>r.id==='untyped')),destination:{group:'company',name:'Chuyển cấp',title:'Quản lý'}});
+ assert.equal(moved.group,'company');assert(old.every(path=>f.data.get(path).personnelArchived===true));
 });
 
 test('Excel includes four human-facing groups, excludes credentials and skips exported identities on reimport',()=>{

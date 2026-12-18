@@ -24,8 +24,9 @@ const errors={
  personal_exists:'Hồ sơ đã có mã. Hãy chọn Đổi mã nếu cần.',
  personal_not_active:'Hồ sơ không có mã đang hoạt động.',
  code_vault_not_configured:'Kho lưu mã chưa được cấu hình.',
- personal_manage_code:'Thiết bị cũ cần hồ sơ mã riêng để quản lý mã.',
- personnel_legacy_move:'Hãy tạo hồ sơ mã riêng trước khi chuyển nhóm.',
+ personal_manage_code:'Thiết bị đã gắn với một hồ sơ mã. Tải lại cây và mở hồ sơ có mã.',
+ legacy_role_required:'Chọn quyền hiện trường và bấm Lưu hồ sơ trước khi cấp mã riêng.',
+ role_invalid_member:'Quyền trên hồ sơ và thiết bị chưa khớp. Tải lại danh sách để kiểm tra.',
  project_forbidden:'Công trình đang khóa hoặc quyền đã thay đổi.',
  personal_limit:'Danh sách đã đạt giới hạn lưu trữ.',
  invalid_account_type:'Hãy kiểm tra cấp, vai trò và loại tài khoản.',
@@ -237,14 +238,14 @@ export function mountPersonnelTree({root,request,isCurrent,selectedProject,descr
  }
  function displayCode(slot,value,group,run){
   slot.replaceChildren();
-  if(!value?.code){slot.textContent='Không có mã đang lưu. Có thể cấp hoặc đổi mã trong hồ sơ.';return;}
+  if(!value?.code){slot.textContent=value?.status==='not_saved'?'Mã cũ chưa có bản có thể xem lại. Chọn Đổi mã để tạo mã mới có thể sao chép.':'Không có mã đang lưu. Có thể cấp hoặc đổi mã trong hồ sơ.';return;}
   const code=el('input'),link=el('input');code.value=value.code;link.value=location.origin+(group==='contractor'?'/contractor.html':'/internal.html')+'#join='+encodeURIComponent(value.code);
   code.readOnly=link.readOnly=true;
   code.autocomplete=link.autocomplete='off';
   const copy=value=>async()=>{if(!modalAlive(run))return;try{await navigator.clipboard.writeText(value);}catch{const el=value===code.value?code:link;el.select();document.execCommand('copy');}};
   slot.append(input('Mã đăng nhập',code),btn('Sao chép mã',copy(code.value)),input('Liên kết đăng nhập',link),btn('Sao chép liên kết',copy(link.value)));
  }
- function edit(group,row=null,projectId='',contractor=''){
+ function edit(group,row=null,projectId='',contractor='',issued=null){
   if(!data||!isCurrent())return;
   if(group==='admin'&&!data.owner&&!row)return;
   const run=openModal(row?row.name:'Thêm '+groupLabels[group].toLowerCase());
@@ -271,18 +272,34 @@ export function mountPersonnelTree({root,request,isCurrent,selectedProject,descr
   if(group==='admin')body.append(el('p',row?.owner?'Tài khoản quản trị chính. Đăng nhập bằng Google, không cấp mã riêng.':adminLocked?'Chỉ quản trị chính có quyền thay đổi danh sách quản trị.':'Đăng nhập bằng email Google đã xác minh. Nhóm Quản trị không sử dụng mã riêng.','muted'));
   if(!row){body.append(feedback);return;}
   const actions=el('div',undefined,'personnel-actions'),output=el('div',undefined,'personnel-code');
-  if(row.source==='company'||row.source==='project'){
-   let status=row.codeStatus,busy=false;
+  const direct=row.source==='member'&&row.direct===true;
+  const hasProfile=row.source==='company'||row.source==='project';
+  if(hasProfile||direct){
+   let status=direct?'none':row.codeStatus,busy=false;
    const action=(kind,ask=false)=>operation(run,feedback,async()=>{
     if(busy)return;
-    if(kind==='issue'&&group==='contractor'&&row.fullDrawings&&!confirm('Mã này cho phép xem toàn bộ bản vẽ của công trình. Tiếp tục cấp mã?'))return;
+    if(direct){
+     const submitted=payload();
+     if(['name','title','category','role'].some(k=>submitted[k]!==row[k])||row.role==='legacy'){
+      feedback.textContent='Lưu thông tin và quyền hiện trường trước khi cấp mã riêng.';return;
+     }
+     const scope=group==='contractor'&&row.fullDrawings?' Mã cho phép xem toàn bộ bản vẽ của công trình.':'';
+     if(!confirm('Cấp mã riêng cho '+row.name+' và gắn vào hồ sơ thiết bị hiện có?'+scope))return;
+    }
+    if(!direct&&kind==='issue'&&group==='contractor'&&row.fullDrawings&&!confirm('Mã này cho phép xem toàn bộ bản vẽ của công trình. Tiếp tục cấp mã?'))return;
     if(ask&&!confirm((kind==='revoke'?'Thu hồi mã và quyền của ':'Đổi mã và ngắt quyền của thiết bị dùng mã cũ của ')+row.name+'? Hãy đồng bộ hết dữ liệu trước.'))return;
     busy=true;feedback.textContent='Đang xử lý…';
     try{
      const result=await request('personnelCode',{group,source:row.source,id:row.id,projectId:row.projectId,revision:row.revision,action:kind});
      if(!modalAlive(run))return;
+     if(direct&&result.row?.source==='project'){
+      edit(group,result.row,'','',result);
+      await refreshAfter(group,row.projectId);
+      return;
+     }
      if(kind==='revoke'){status='none';output.replaceChildren();feedback.textContent='Đã thu hồi mã.';}
      else {displayCode(output,result,group,run);feedback.textContent=kind==='view'?'':'Đã tạo mã mới.';if(kind!=='view')status='active';}
+     if(kind==='view')return;
      updateCodeButtons();await refreshAfter(group,row.projectId);
      if(modalAlive(run)){
       const fresh=row.source==='company'?data.company:(await readProject(row.projectId))?.rows;
@@ -297,19 +314,24 @@ export function mountPersonnelTree({root,request,isCurrent,selectedProject,descr
     view.hidden=status!=='active';revoke.hidden=!issued;
    }
    updateCodeButtons();actions.append(issue,view,revoke);
+   if(direct)body.append(el('p','Cấp mã riêng ngay trên hồ sơ này để có thể xem, đổi và thu hồi mã. Thiết bị đang có quyền được giữ trong hồ sơ.','muted'));
    if(row.personId){
     body.append(el('p','Các nút mã ở trên quản lý mã riêng của công trình này.','muted'));
     if(data.multiProjectPilot)body.append(makeSharedControls(row,run));
     else body.append(el('p','Mã nhiều công trình chưa bật trong môi trường này.','muted'));
    }
-  }else if(row.source==='member')body.append(el('p','Thiết bị dùng quyền cũ. Có thể sửa hồ sơ hoặc thu hồi quyền thiết bị. Để cấp mã riêng, thêm hồ sơ trong nhóm tương ứng.','muted'));
-  if((row.source==='company'||row.source==='project')&&group!=='admin')actions.append(btn('Chuyển nhóm',()=>move(row)));
+  }else if(row.source==='member')body.append(el('p','Hãy mở hồ sơ mã đã liên kết để quản lý mã của thiết bị này.','muted'));
+  if((hasProfile||direct)&&group!=='admin')actions.append(btn('Chuyển nhóm',()=>move(row)));
   if(!row.owner&&!adminLocked)actions.append(btn(group==='admin'?'Thu hồi quyền':'Bỏ thành viên',operation(run,feedback,async()=>{
    if(!confirm('Bỏ '+row.name+' khỏi danh sách đang hoạt động và thu hồi quyền liên quan? Lịch sử công việc vẫn được giữ.'))return;
    await request('personnelRemove',{group,source:row.source,id:row.id,projectId:row.projectId,revision:row.revision});
    if(!modalAlive(run))return;close();await refreshAfter(group,row.projectId);say('Đã bỏ thành viên '+row.name+'.');
   }),'personnel-danger'));
   body.append(actions,output,feedback);
+  if(issued){
+   displayCode(output,issued,group,run);
+   feedback.textContent=issued.kept?'Đã cấp mã riêng và giữ quyền của thiết bị hiện tại.':'Đã cấp mã riêng. Thành viên nhập mã mới để kích hoạt thiết bị.';
+  }
  }
  function makeSharedControls(row,run){
   const section=el('details',undefined,'personnel-unassigned'),area=el('div',undefined,'personnel-code');
@@ -349,13 +371,14 @@ export function mountPersonnelTree({root,request,isCurrent,selectedProject,descr
   const to=el('select'),holder=el('div'),feedback=el('p','','personnel-feedback');
   feedback.setAttribute('role','status');
   to.append(...groups.filter(x=>x!==row.group&&x!=='admin').map(x=>option(groupLabels[x],x)));
-  body.append(el('p','Khi chuyển nhóm, mã cũ bị thu hồi. Hồ sơ mới cần được cấp mã sau khi chuyển.'),input('Nhóm mới',to),holder,feedback);
+  const revoke=row.source==='member'?'quyền thiết bị ở công trình cũ':'mã cũ';
+  body.append(el('p','Khi chuyển nhóm, '+revoke+' bị thu hồi. Hồ sơ mới cần được cấp mã sau khi chuyển.'),input('Nhóm mới',to),holder,feedback);
   const show=()=>{
    const view=controls(to.value,null,row.projectId||selectedProject());
    const [name,job,category]=view.form.querySelectorAll('input:not([type=checkbox])');name.value=row.name;job.value=row.title;category.value=row.category||'';
    view.save.textContent='Xác nhận chuyển nhóm';holder.replaceChildren(view.form);
    view.form.onsubmit=async event=>{
-    event.preventDefault();if(!modalAlive(run)||view.save.disabled||!confirm('Chuyển '+row.name+' sang '+groupLabels[to.value]+' và thu hồi mã cũ?'))return;
+    event.preventDefault();if(!modalAlive(run)||view.save.disabled||!confirm('Chuyển '+row.name+' sang '+groupLabels[to.value]+' và thu hồi '+revoke+'?'))return;
     view.save.disabled=to.disabled=true;
     try{
      const destination=view.payload();
