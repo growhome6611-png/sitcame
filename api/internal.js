@@ -27,8 +27,8 @@ const companyRecord=isAdmin?null:(await company.grants(db).doc(uid).get()).data(
 const companyActive=company.active(companyRecord);
 if(b.op==='companyCatalog'){if(!companyActive)c.fail('project_forbidden',403);const rows=await projects.limit(301).get();if(rows.size>300)c.fail('catalog_limit',409);if(!company.active((await company.grants(db).doc(uid).get()).data()))c.fail('project_forbidden',403);return reply(200,{items:rows.docs.filter(r=>r.data().archived!==true&&r.data().locked!==true).map(r=>({id:r.id,name:r.data().name}))});}
 if(typeof b.op==='string'&&b.op.startsWith('company'))return reply(200,await company.admin({b,db,isAdmin,at,now}));
-// Company identities may save their own open pins, but remain isolated from project membership.
-if(companyRecord&&!['session','join','pushUnregister','projectAccess','drawingChunk','detail','pinHistory','save'].includes(b.op))c.fail('role_read_only',403);
+// Company identities use a limited set of project operations. Ownership and approval are checked in the transaction.
+if(companyRecord&&!['session','join','pushUnregister','projectAccess','drawingChunk','detail','pinHistory','save','pinDelete'].includes(b.op))c.fail('role_read_only',403);
 if(b.op==='session'){
  if(owner)await db.runTransaction(async t=>{const s=await t.get(root);if(s.data()?.uid!==uid||s.data()?.email!==cfg.admin)t.set(root,{uid,email:cfg.admin});});
  return reply(200,{uid,role,multiProjectPilot,email:isAdmin?actor:'',...(isAdmin?{adminOwner:owner}:{}),...(companyRecord?{companyIdentity:true,company:companyActive?company.identity(companyRecord):null}:{})});
@@ -180,6 +180,45 @@ if(b.op==='warningRegister')return reply(200,await hist.register({b,dr,txn:fn=>t
 const pin=dr.collection('pins').doc(c.id(b.pinId)),media=dr.collection('media').doc(pin.id);if(b.op==='detail'){const [p,m]=await Promise.all([pin.get(),media.get()]);if(!p.exists||p.data().deleted===true)c.fail('not_found',404);const legacy=p.data().legacyImported?(await pr.collection('migrationPins').doc(pin.id).get()).data():null;await access();return reply(200,{pin:p.data(),media:m.data()||{},...(legacy?.drawingId===dr.id?{legacy:legacy.source}:{})});}
 if(b.op==='pinHistory'){if(!(await pin.get()).exists)c.fail('not_found',404);const result=await hist.history(pin,b);await access();return reply(200,result);}
 if(b.op==='pinDelete'||b.op==='pinRestore'){const event=pin.collection('events').doc(c.id(b.operationId));const result=await txn(async(t,grant)=>{const [draw,p,ev]=await Promise.all([t.get(dr),t.get(pin),t.get(event)]);if(!draw.exists||draw.data().active!==true)c.fail('not_found',404);if(ev.exists){if(ev.data().by!==actor||ev.data().action!==b.op)c.fail('operation_used',409);return {pin:p.data(),duplicate:true};}const old=p.data();roles.check(grant.projectRole,b.op==='pinRestore'?'restore':'delete',old,b);const next=c.lifecycle(old,b,actor,isAdmin,grant.name,at);t.set(pin,next);t.set(event,{by:actor,name:grant.name,at,version:next.version,previous:old,next,action:b.op,photoChanged:{before:false,after:false}});return {pin:next};});return reply(200,result);}
-if(b.op==='save'){const event=pin.collection('events').doc(c.id(b.operationId)),before=c.photo(b.before),after=c.photo(b.after);const result=await txn(async (t,grant)=>{const [draw,p,m,ev]=await Promise.all([t.get(dr),t.get(pin),t.get(media),t.get(event)]);if(!draw.exists||draw.data().active!==true)c.fail('not_found',404);if(ev.exists){if(ev.data().by!==actor||ev.data().action)c.fail('operation_used',409);return {duplicate:true,pin:p.data()};}const old=p.data();roles.check(grant.projectRole,'save',old,b,actor);c.version(old,b.version);const next=c.pin(b,old,grant.name,at),pics=m.data()||{};if(!old&&next.pinCode){const codeRef=dr.collection('pinCodes').doc(String(next.page)+'_'+next.pinCode),used=await t.get(codeRef);if(used.exists&&used.data().pinId!==pin.id)c.fail('pin_code_conflict',409);t.set(codeRef,{pinId:pin.id});}if(before)pics.before=before;if(after)pics.after=after;next.updatedById=actor;next.createdById=old?.createdById||actor;next.hasBefore=!!pics.before;next.hasAfter=!!pics.after;t.set(pin,next);if(before||after)t.set(media,pics);t.set(event,{by:actor,name:grant.name,at,version:next.version,previous:old||null,next,photoChanged:{before:!!before,after:!!after}});const notification=c.notification(next,old,{before,after,uid,name:grant.name,drawingId:dr.id,drawingName:draw.data().name});let eventId='';if(notification){eventId=hash(JSON.stringify([dr.id,pin.id,next.version]));const ref=pr.collection('notifications').doc(eventId);t.set(ref,notification);}return {pin:next,notification,eventId};});const {notification,eventId,...saved}=result;const delivery=notification?await push.deliver(db,messaging,cfg,pr.id,notification,eventId):{state:'skipped'};return reply(200,{...saved,push:delivery.state});}
+if(b.op==='save'){
+ const event=pin.collection('events').doc(c.id(b.operationId));
+ const approving=b.approveImprovement===true,action=approving?'pinApprove':null;
+ const before=approving?'':c.photo(b.before),after=approving?'':c.photo(b.after);
+ const result=await txn(async(t,grant)=>{
+  const [draw,p,m,ev]=await Promise.all([t.get(dr),t.get(pin),t.get(media),t.get(event)]);
+  if(!draw.exists||draw.data().active!==true)c.fail('not_found',404);
+  if(ev.exists){
+   if(ev.data().by!==actor||(ev.data().action||null)!==action)c.fail('operation_used',409);
+   return {duplicate:true,pin:p.data()};
+  }
+  const old=p.data(),pics=m.data()||{};
+  roles.check(grant.projectRole,approving?'approveImprovement':'save',old,b,actor);
+  if(!approving)c.version(old,b.version);
+  const next=approving?c.approveImprovement(old,b.version,pics.after,actor,grant.name,at):c.pin(b,old,grant.name,at);
+  if(!old&&next.pinCode){
+   const codeRef=dr.collection('pinCodes').doc(String(next.page)+'_'+next.pinCode),used=await t.get(codeRef);
+   if(used.exists&&used.data().pinId!==pin.id)c.fail('pin_code_conflict',409);
+   t.set(codeRef,{pinId:pin.id});
+  }
+  if(before)pics.before=before;
+  if(after)pics.after=after;
+  if(!approving){next.updatedById=actor;next.createdById=old?.createdById||actor;}
+  next.hasBefore=!!pics.before;
+  next.hasAfter=!!pics.after;
+  t.set(pin,next);
+  if(before||after)t.set(media,pics);
+  t.set(event,{by:actor,name:grant.name,at,version:next.version,previous:old||null,next,...(action?{action}:{}),photoChanged:{before:!!before,after:!!after}});
+  const notification=c.notification(next,old,{before,after,uid,name:grant.name,drawingId:dr.id,drawingName:draw.data().name});
+  let eventId='';
+  if(notification){
+   eventId=hash(JSON.stringify([dr.id,pin.id,next.version]));
+   t.set(pr.collection('notifications').doc(eventId),notification);
+  }
+  return {pin:next,notification,eventId};
+ });
+ const {notification,eventId,...saved}=result;
+ const delivery=notification?await push.deliver(db,messaging,cfg,pr.id,notification,eventId):{state:'skipped'};
+ return reply(200,{...saved,push:delivery.state});
+}
 c.fail('unknown_action');}catch(e){if(!e.status)console.error('SiteCam internal request:',e?.code||e?.name||'unknown');return reply(e.status||500,{error:e.status?e.message:'server_error',release:RELEASE});}};}
 module.exports=makeHandler();module.exports.makeHandler=makeHandler;

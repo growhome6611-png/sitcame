@@ -160,6 +160,20 @@ with tempfile.TemporaryDirectory(prefix='sitecam-report-ui-') as temp,sync_playw
         with fitz.open(path) as pdf:
             assert len(pdf)==1 and pdf.metadata['author']=='Nguyễn Minh An'
             assert 'chưa đồng bộ' in pdf.metadata['subject']
+        if width==320:
+            page.evaluate("""()=>{
+              window.sharedReport=null;
+              Object.defineProperty(navigator,'canShare',{configurable:true,value:({files})=>files.length===1});
+              Object.defineProperty(navigator,'share',{configurable:true,value:async({files:[file]})=>{
+                window.sharedReport={name:file.name,type:file.type,header:await file.slice(0,4).text()};
+              }});
+            }""")
+            page.locator('#reportShare').click();page.wait_for_function('window.sharedReport!==null')
+            info=page.evaluate('sharedReport')
+            assert info['name']==downloaded.value.suggested_filename and info['type']=='application/pdf' and info['header']=='%PDF',info
+            page.evaluate("Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>false})")
+            with page.expect_download() as fallback:page.locator('#reportShare').click()
+            assert fallback.value.suggested_filename==info['name']
         assert page.evaluate('reportUI.queueBytes()')==before
         no_network(page)
         assert page.locator('#reportPanel').evaluate('n=>n.scrollWidth<=n.clientWidth+1')
@@ -206,6 +220,7 @@ with tempfile.TemporaryDirectory(prefix='sitecam-report-ui-') as temp,sync_playw
     page.evaluate("reportUI.setName('Nguyễn Minh An tên mới')")
     assert page.locator('#reportAuthor').input_value()=='Nguyễn Minh An tên mới'
     assert page.locator('#reportPanel #reportDownload').is_hidden() and not page.locator('#reportPanel #reportDownload').get_attribute('href')
+    assert page.locator('#reportShare').is_hidden()
     no_network(page);finish(page,errors)
 
     # Imported fields live in detail metadata. Existing JPEGs must not skip that

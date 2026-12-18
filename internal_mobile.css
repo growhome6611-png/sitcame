@@ -308,6 +308,12 @@ html.sitecam-handheld #viewer .offline-quick-actions button{min-height:2.25rem;f
 #viewer #syncControls button[hidden],#viewer #fieldDataDetails[hidden]{display:none!important}
 #viewer #syncControls svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #viewer #syncNow .sync-pending{position:absolute;right:-3px;top:-3px;min-height:16px;min-width:16px;padding:0 3px;background:#fff;font-size:10px}
+#viewer #syncAutoLabel{display:grid;place-items:center;flex:0 0 44px;min-height:44px;box-sizing:border-box;border:1px solid #8da8b8;border-radius:7px;background:white;cursor:pointer}
+#viewer #syncAutoLabel:has(input:checked){background:#e9f7ed;border-color:#7caa91}
+#viewer #syncAutoLabel:has(input:disabled){opacity:.6;cursor:default}
+#viewer #syncAuto{width:20px;height:20px;min-height:0;margin:0;accent-color:#17613b;cursor:inherit}
+#quickPin #quickDelete:not([hidden]){display:grid;place-items:center;background:#b42318;color:white}
+#quickDelete svg,#reportShare svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #viewer #fieldDataToggle[data-offline-state="ready"]{color:#17613b;background:#edf8f1}
 #viewer #fieldDataToggle:is([data-offline-state="expired"],[data-offline-state="stale"],[data-offline-state="missing"],[data-offline-state="partial"]){color:#853b24;background:#fff3e5}
 #fieldDataDetails .manual-sync-summary{padding:4px 6px}
@@ -323,7 +329,22 @@ html.sitecam-handheld #viewer .offline-quick-actions button{min-height:2.25rem;f
 #quickPhoto #fieldPhotoSlots img{width:100%;height:auto;max-width:none;max-height:70dvh;object-fit:contain;background:#e9eff2;position:static;transform:none}
 #fieldPhotoSlots figcaption{font-weight:700;font-size:.86rem}
 #fieldPhotoSlots button{font-size:.84rem;white-space:normal}
+#quickPhoto #fieldPhotoSlots button.field-photo-zoom{display:block;padding:0;border:0;min-height:0;background:transparent;cursor:zoom-in}
+#fieldPhotoSlots .field-photo-zoom img{display:block}
+#fieldCompareDetails dl{margin:8px 0 0}
+#fieldCompareDetails dl div{display:grid;grid-template-columns:minmax(0,8rem) minmax(0,1fr);gap:6px;border-top:1px solid #cad7df;padding:7px 0;font-size:.87rem}
+#fieldCompareDetails dt{font-weight:700}
+#fieldCompareDetails dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+#fieldApproveLabel:not([hidden]){display:flex;align-items:center;gap:8px;min-height:44px;border-top:1px solid #cad7df;font-weight:700;cursor:pointer}
+#fieldApproveLabel:has(input:disabled){cursor:default}
+#fieldApprove{width:20px;height:20px;min-height:0;margin:0;accent-color:#17613b}
+#fieldZoomView{box-sizing:border-box;width:min(calc(100% - 16px),1240px);max-width:none;max-height:calc(100dvh - 16px);border:0;border-radius:9px;padding:8px;background:#111c24;color:white}
+#fieldZoomView::backdrop{background:#101923d9}
+#fieldZoomView header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:3px 3px 7px;background:transparent}
+#fieldZoomClose{min-width:44px;min-height:44px;font-size:22px}
+#fieldZoomView img{display:block;width:100%;max-height:calc(100dvh - 86px);object-fit:contain}
 #fieldPhotoStatus{margin:.35rem 0 0}
+#reportShare:not([hidden]){display:inline-grid;place-items:center;min-width:44px;min-height:44px;padding:4px;border:1px solid #aac4d4;border-radius:8px;background:#e6f2f9;color:#18334b}
 #beforePreview:not([hidden]),#afterPreview:not([hidden]){cursor:zoom-in}
 #members{display:grid;gap:8px}
 .member-card{border:1px solid #c6d8e2;border-radius:8px;padding:8px;min-width:0}

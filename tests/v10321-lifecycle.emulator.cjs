@@ -168,6 +168,50 @@ test('per-project roles are enforced on writes and stale retries cannot bypass r
  assert.equal((await get(`sitecamV8Projects/${p}/drawings/d/pins/issue`)).version,2);
 });
 
+test('photo review and deletion require current project access, saved evidence and ownership',async()=>{
+ const projectId='field_review',drawingId='d',pinId='issue';
+ const author=device('field_author'),engineer=device('field_reviewer'),support=device('field_support');
+ const vendor=device('field_vendor'),company=device('field_company');
+ const drawing=`sitecamV8Projects/${projectId}/drawings/${drawingId}`;
+ const batch=db.batch();
+ batch.set(db.doc(`sitecamV8Projects/${projectId}`),{id:projectId,name:'Field',generation:0});
+ batch.set(db.doc(drawing),{id:drawingId,name:'Drawing',active:true});
+ for(const [id,projectRole] of [[author,'engineer'],[engineer,'engineer'],[support,'support']]){
+  batch.set(db.doc(memberPath(projectId,id)),{uid:id,name:projectRole,projectRole,active:true,blocked:false,generation:0});
+ }
+ batch.set(db.doc(memberPath(projectId,vendor)),{uid:vendor,contractorPortal:true,active:false,blocked:true});
+ batch.set(db.doc(`sitecamV8CompanyDevices/${company}`),{name:'Company manager',scope:'company',active:true});
+ await batch.commit();
+ const photo='data:image/jpeg;base64,/9j/2Q==';
+ const scope={projectId,drawingId,pinId};
+ const pin={...scope,version:0,operationId:'field_create',description:'Inspect joint',state:'open',page:1,x:.3,y:.4,before:photo};
+ await ok(author,'save',pin);
+ const approve={...scope,version:1,operationId:'field_approve',approveImprovement:true};
+ await denied(engineer,'save',{...approve,after:photo},'pin_improvement_required');
+ await ok(author,'save',{...pin,version:1,operationId:'field_improve',state:'progress',after:photo});
+ await denied(engineer,'save',approve,'stale_version');
+ approve.version=2;
+ await denied(vendor,'save',approve,'project_forbidden');
+ await denied(support,'save',approve,'role_read_only');
+ await denied(engineer,'pinDelete',{...scope,version:2,operationId:'field_delete',createdById:engineer},'pin_delete_forbidden');
+ const accepted=await ok(engineer,'save',{...approve,description:'Unrelated edit',before:'invalid-image'});
+ assert.equal(accepted.pin.state,'closed');
+ assert.equal(accepted.pin.description,pin.description);
+ assert.equal(accepted.pin.createdById,author);
+ assert.equal(accepted.pin.updatedById,engineer);
+ assert.deepEqual(await get(`${drawing}/media/${pinId}`),{before:photo,after:photo});
+ assert.equal((await get(`${drawing}/pins/${pinId}/events/field_approve`)).action,'pinApprove');
+ assert.equal((await ok(engineer,'save',approve)).duplicate,true);
+ await denied(engineer,'save',{...approve,version:3,operationId:'field_again'},'pin_already_approved');
+ await denied(company,'pinDelete',{...scope,version:3,operationId:'field_company_delete'},'pin_delete_forbidden');
+ assert.equal((await ok(author,'pinDelete',{...scope,version:3,operationId:'field_delete'})).pin.deleted,true);
+ await ok(author,'save',{...pin,pinId:'second',after:photo});
+ assert.equal((await ok(company,'save',{...approve,pinId:'second',version:1})).pin.state,'closed');
+ assert.equal((await ok(admin,'pinDelete',{...scope,pinId:'second',version:2,operationId:'field_admin_delete'})).pin.deleted,true);
+ await ok(company,'save',{...pin,pinId:'company_pin'});
+ assert.equal((await ok(company,'pinDelete',{...scope,pinId:'company_pin',version:1,operationId:'field_own_delete'})).pin.deleted,true);
+});
+
 test('broken duplicate directory links cannot prevent device or full credential revocation',async()=>{
  const f=await fixture('emergency'),a=device('emergencyA'),b=device('emergencyB');await ok(a,'join',{code:f.code});await ok(b,'join',{code:f.code});
  const p=f.projects[0].id;await db.doc('sitecamV8PeopleLinks/'+S.linkKey(p,'duplicate')).set({personId:f.personId,projectId:p,inviteId:'duplicate'});
