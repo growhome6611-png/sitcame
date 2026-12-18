@@ -2,7 +2,7 @@
 (() => {
  const CACHE='sitecamInternalShell-v102-stage66';
  const ASSETS=[
- '/internal.html','/company_portal.css?v=7230','/internal_mobile.css?v=10337',
+ '/internal.html','/company_portal.css?v=7230','/internal_mobile.css?v=10338',
  '/sitecam-firebase/firebase-app.js','/sitecam-firebase/firebase-auth.js','/sitecam-firebase/firebase-firestore.js',
  '/internal.webmanifest','/icons/sitecam-192.png','/dong_hui_logo.png','/internal.js?v=10338','/internal_preview_cache.mjs?v=10302',
  '/internal_offline_readiness.mjs?v=10331','/internal_offline_project.mjs?v=10333','/internal_offline_freshness.mjs?v=10333','/internal_report_preferences.mjs?v=10330','/internal_report_snapshot.mjs?v=10336','/internal_reliability.mjs?v=10000','/internal_perf.mjs?v=10308',

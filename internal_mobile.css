@@ -56,13 +56,13 @@ header .accountIcon{display:none}@media(max-width:600px){body:has(#logout:not([h
 #editor.classic-note-active>:not(.editorHead):not(.classic-note-body):not(:last-child){display:none!important}
 #editor.classic-note-active .classic-note-body{min-height:0;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:5px;touch-action:pan-y;scroll-padding:6px}
 #editor.classic-note-active .classic-note-form{flex:none;background:white;color:#152638;border:2px solid #6ebcff;border-radius:9px;overflow:hidden}
-#editor.classic-note-active .classic-note-types{display:grid;grid-template-columns:minmax(0,1fr) minmax(76px,27%);align-items:end;gap:8px;padding:5px 7px;border-bottom:1px solid #d7e2eb}
+#editor.classic-note-active .classic-note-types{--note-control-height:max(36px,var(--sc-control,36px));display:grid;grid-template-columns:minmax(0,1fr) minmax(76px,27%);align-items:end;gap:8px;padding:5px 7px;border-bottom:1px solid #d7e2eb}
 #editor.classic-note-active .classic-note-type-label{font-size:13px;font-weight:700;margin-bottom:4px}
 #editor.classic-note-active .classic-note-type-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
-#editor.classic-note-active .classic-note-types .classic-note-type-buttons button{min-width:0;min-height:max(36px,var(--sc-control,36px));padding:3px 2px;font-size:13px;line-height:1.2;white-space:normal;background:#fff;color:#475569;border:1px solid #94a3b8}
+#editor.classic-note-active .classic-note-types .classic-note-type-buttons button{box-sizing:border-box;min-width:0;height:var(--note-control-height);min-height:0;margin:0;padding:3px 2px;font-size:13px;line-height:1.2;white-space:normal;background:#fff;color:#475569;border:1px solid #94a3b8}
 #editor.classic-note-active .classic-note-severity{display:grid;margin:0;min-width:0;line-height:1.2}
 #editor.classic-note-active .classic-note-types .classic-note-severity>.classic-note-type-label{font-size:13px;white-space:nowrap}
-#editor.classic-note-active #classicSeverity{box-sizing:border-box;width:100%;min-width:0;min-height:max(36px,var(--sc-control,36px));margin:0;padding:3px 2px;text-align:center;font-size:16px;color:#152638;background:#fff;border:1px solid #94a3b8;border-radius:6px}
+#editor.classic-note-active #classicSeverity{box-sizing:border-box;width:100%;min-width:0;height:var(--note-control-height);min-height:0;margin:0;padding:3px 2px;text-align:center;font-size:16px;color:#152638;background:#fff;border:1px solid #94a3b8;border-radius:6px}
 #editor.classic-note-active .classic-note-type-buttons button[data-type=safety]{color:#b91c1c;border-color:#dc2626}
 #editor.classic-note-active .classic-note-type-buttons button[data-type=quality]{color:#a34b08;border-color:#c45b08}
 #editor.classic-note-active .classic-note-type-buttons button[aria-pressed=true]{background:#475569;color:white}

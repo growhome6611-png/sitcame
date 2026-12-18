@@ -353,9 +353,10 @@ with sync_playwright() as pw:
         choice=page.locator('#mgEngineerPick')
         assert choice.is_visible()
         assert choice.locator('option').all_text_contents()==['Chọn từ danh mục','Kỹ sư thử nghiệm','Vũ Minh Anh']
-        classification=page.locator('.classic-note-type-buttons button').first.bounding_box()
-        severity=page.locator('#classicSeverity').bounding_box()
-        assert abs(severity['y']-classification['y'])<2 and severity['x']>classification['x']+classification['width']
+        boxes=page.evaluate("""()=>[...document.querySelectorAll('.classic-note-type-buttons button, #classicSeverity')]
+            .map(el=>el.getBoundingClientRect().toJSON())""")
+        assert len(boxes)==3 and all(box['height']>=36 for box in boxes),(width,boxes)
+        assert all(abs(box['top']-boxes[2]['top'])<2 and box['right']<=boxes[2]['left'] for box in boxes[:2]),(width,boxes)
         if width==320:
             page.set_viewport_size({'width':320,'height':310})
             page.wait_for_function("() => {const r=document.getElementById('save').getBoundingClientRect();return r.height>0 && r.top>=0 && r.bottom<=310;}")
