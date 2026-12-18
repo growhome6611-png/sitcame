@@ -1,16 +1,36 @@
 // RC8.2: reuse the actual editor controls; no parallel draft or write path.
 export function createClassicNote({editor,byId,dayVN,deadlineFrom,refreshDue,notice}) {
  let active=null;
- const fieldIds=['description','mgContractor','mgRepeats','mgRepairDays','mgSeverity'];
- const titles=['Miêu tả lỗi','Thầu phụ','Số lần lặp lại','Thời gian cải thiện (ngày)','Mức độ lỗi'];
+ const rows=[['description','Miêu tả lỗi'],['mgContractor','Thầu phụ'],['mgEngineer','Kỹ sư phụ trách'],['mgRepeats','Số lần lặp lại'],['mgRepairDays','Thời gian cải thiện (ngày)']];
  const types=[['safety','An toàn'],['quality','Chất lượng']];
  const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text)n.textContent=text;return n;};
  function unmount(){if(!active)return;const a=active;active=null;window.removeEventListener('resize',a.position);window.visualViewport?.removeEventListener('resize',a.position);window.visualViewport?.removeEventListener('scroll',a.position);a.observer?.disconnect();a.resizeObserver?.disconnect();a.abort.abort();for(const [node,anchor] of a.moved){anchor.replaceWith(node);}for(const [o,text] of a.severityLabels)o.textContent=text;byId('description').rows=a.rows;for(const [node,text] of a.textLabels)node.textContent=text;editor.style.removeProperty('--note-bottom');editor.style.removeProperty('--note-height');editor.classList.remove('quick-note-mode','classic-note-active');a.root.remove();}
  function mount(pin){unmount();const abort=new AbortController(),signal=abort.signal;const root=el('div','classic-note-body'),form=el('div','classic-note-form');const a={root,abort,moved:[],severityLabels:[],textLabels:[],rows:byId('description').rows};active=a;for(const [id,text] of [['editorTitle','Ghi chú cho ghim'],['save','Lưu'],['cancel','Hủy']]){const n=byId(id);a.textLabels.push([n,n.textContent]);n.textContent=text;}root.append(form);editor.querySelector('.editorHead').after(root);
  const move=(id,parent)=>{const n=byId(id),anchor=document.createComment('classic-note:'+id);n.before(anchor);a.moved.push([n,anchor]);parent.append(n);return n;};
- const typeRow=el('div','classic-note-types'),typeLabel=el('div','classic-note-type-label','Phân loại lỗi'),buttons=el('div','classic-note-type-buttons');typeRow.append(typeLabel,buttons);form.append(typeRow);const type=byId('mgIssueType');const refreshType=()=>{for(const b of buttons.children)b.setAttribute('aria-pressed',String(b.dataset.type===type.value));};for(const [value,text] of types){const b=el('button','',text);b.type='button';b.dataset.type=value;b.addEventListener('click',()=>{type.value=value;type.dispatchEvent(new Event('change',{bubbles:true}));refreshType();},{signal});buttons.append(b);}refreshType();
- const fields=[];fieldIds.forEach((id,i)=>{const row=el('label','classic-note-row'),label=el('span','',titles[i]);row.htmlFor=id;row.append(label);let field;if(id==='mgSeverity'){const original=byId(id),codes={low:'A',medium:'B',high:'C',critical:'D'},values={A:'low',B:'medium',C:'high',D:'critical'};field=el('input');field.id='classicSeverity';field.type='text';field.maxLength=1;field.autocapitalize='characters';field.autocomplete='off';field.placeholder='A/B/C/D';field.value=codes[original.value]||(!pin.version||!pin.description?'A':'');row.htmlFor=field.id;row.append(field);field.addEventListener('input',()=>{field.value=field.value.toUpperCase().replace(/[^ABCD]/g,'').slice(0,1);original.value=values[field.value]||'';original.dispatchEvent(new Event('change',{bubbles:true}));},{signal});}else field=move(id,row);fields.push(field);form.append(row);});
- const desc=byId('description');desc.rows=1;desc.placeholder='Nhập nội dung lỗi';byId('mgContractor').placeholder='Tên thầu phụ';const severity=byId('mgSeverity');
+ const typeRow=el('div','classic-note-types'),typeGroup=el('div','classic-note-type-group');
+ const typeLabel=el('div','classic-note-type-label','Phân loại lỗi'),buttons=el('div','classic-note-type-buttons');
+ typeGroup.append(typeLabel,buttons);typeRow.append(typeGroup);form.append(typeRow);
+ const type=byId('mgIssueType'),refreshType=()=>{for(const b of buttons.children)b.setAttribute('aria-pressed',String(b.dataset.type===type.value));};
+ for(const [value,text] of types){const b=el('button','',text);b.type='button';b.dataset.type=value;b.addEventListener('click',()=>{type.value=value;type.dispatchEvent(new Event('change',{bubbles:true}));refreshType();},{signal});buttons.append(b);}refreshType();
+
+ const severity=byId('mgSeverity'),codes={low:'A',medium:'B',high:'C',critical:'D'},values={A:'low',B:'medium',C:'high',D:'critical'};
+ const severityBox=el('label','classic-note-severity'),severityInput=el('input');
+ severityInput.id='classicSeverity';severityInput.type='text';severityInput.maxLength=1;severityInput.autocapitalize='characters';severityInput.autocomplete='off';severityInput.placeholder='A/B/C/D';
+ severityInput.value=codes[severity.value]||(!pin.version||!pin.description?'A':'');
+ severityBox.append(el('span','classic-note-type-label','Mức độ lỗi'),severityInput);typeRow.append(severityBox);
+ severityInput.addEventListener('input',()=>{severityInput.value=severityInput.value.toUpperCase().replace(/[^ABCD]/g,'');severity.value=values[severityInput.value]||'';severity.dispatchEvent(new Event('change',{bubbles:true}));},{signal});
+
+ const fields=[severityInput];
+ for(const [id,title] of rows){
+  const row=el('div','classic-note-row'),label=el('label','',title);label.htmlFor=id;row.append(label);
+  if(id==='mgEngineer'){
+   const entry=el('div','classic-note-engineer'),picker=el('span','classic-note-engineer-picker');
+   const input=move(id,entry);input.placeholder='Tên kỹ sư';
+   move('mgEngineerList',entry);move('mgEngineerPick',picker);entry.append(picker);row.append(entry);fields.push(input);
+  }else fields.push(move(id,row));
+  form.append(row);
+ }
+ const desc=byId('description');desc.rows=1;desc.placeholder='Nhập nội dung lỗi';byId('mgContractor').placeholder='Tên thầu phụ';
  const repair=byId('mgRepairDays'),repeat=byId('mgRepeats'),deadline=byId('mgDeadline');const due=el('div','classic-note-due');const showDue=()=>{due.textContent=deadline.value?'Hạn khắc phục: '+deadline.value.split('-').reverse().join('/'):'Chưa đặt hạn khắc phục';};
  const found=pin.createdAt&&Number.isFinite(Date.parse(pin.createdAt))?dayVN(Date.parse(pin.createdAt)):dayVN();
  const updateDeadline=()=>{if(!repair.value){deadline.value='';}else if(repair.checkValidity()){deadline.value=deadlineFrom(found,Number(repair.value));}refreshDue();showDue();};

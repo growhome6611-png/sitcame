@@ -6,7 +6,7 @@ function enqueuePhotoScratch(fn){const job=photoScratchChain.then(fn);photoScrat
 import {queueHealth,queueMessage,temporaryDownload} from '/internal_reliability.mjs?v=10000';
 import {readPdfChunks,readPdfChunkResponse,putMediaLRU,getMediaLRU,detailRegion,normalizeQuality,qualityProfile,nextQuality,retryPdfError,pdfWorkerCount,combinePdfSignals,normalizeDrawingOrder,sortDrawings} from '/internal_perf.mjs?v=10308';
 import {normalizeStyle,drawPin,pinLifecycle} from '/internal_pin_style.mjs?v=10334';
-import {createClassicNote} from '/internal_classic_note.mjs?v=91010';
+import {createClassicNote} from '/internal_classic_note.mjs?v=10337';
 import {readApiResponse,startupMessage} from '/internal_api_response.mjs?v=91010';
 let historyCursor=null,historyRun=0;
 import * as Assignment from '/internal_assignment.mjs?v=91010';
@@ -21,7 +21,7 @@ import {createReportSnapshot,resolveReportDetail} from '/internal_report_snapsho
 import {normalizeReportLegacy} from '/internal_offline_photo_cache.mjs?v=10332';
 const reportPreferences=createReportPreferences();
 const projectFreshness=createProjectFreshness();
-import * as Push from '/internal_push_client.js?v=10336';
+import * as Push from '/internal_push_client.js?v=10338';
 import {mountNotifications,LIMIT as NOTICE_LIMIT} from '/internal_notifications.js?v=10329';
 import {thumbnail} from './company_bridge.js?v=91010';
 const $=id=>document.getElementById(id),say=t=>$('notice').textContent=t,uid=()=>crypto.randomUUID();
@@ -359,9 +359,14 @@ function updateIssueChoices(){const select=$('mgIssueType');for(const o of selec
 function mgWrite(m){for(const [k,id] of Object.entries(mgIds))$(id).value=m[k]??'';updateIssueChoices();}
 $('mgIssueType').addEventListener('change',updateIssueChoices);
 function mgDirty(){return !!draft&&JSON.stringify(mgRead())!==JSON.stringify(Mg.current(draft));}
+function defaultPhotoEngineer(pin){
+ const field=$('mgEngineer');
+ if(pin.version||pin.pending||projectRole()!=='engineer'||field.value.trim())return;
+ field.value=reportPreferences.resolveAuthor({session,user,joinedRows,projectId:pin.projectId,remember:false});
+}
 let sharedDirectory=Assignment.directoryOf(null),directoryEdit=null,directoryRun=0;
 function resetDirectory(){resetReminders();sharedDirectory=Assignment.directoryOf(null);directoryEdit=null;directoryRun++;$('directoryEditor').hidden=true;$('directoryStatus').textContent='';$('directoryContractors').value=$('directoryEngineers').value='';refreshDirectoryOptions(false);}
-function refreshDirectoryOptions(includeMarks=true){for(const [key,list,pick,group] of [['contractor','mgContractorList','mgContractorPick','contractors'],['engineer','mgEngineerList','mgEngineerPick','engineers']]){const names=[...new Set([...sharedDirectory[group],...(includeMarks?marks.map(x=>Mg.current(x)[key]).filter(Boolean):[])])].sort((a,b)=>a.localeCompare(b,'vi'));$(list).replaceChildren(...names.map(name=>{const o=document.createElement('option');o.value=name;return o;}));const sel=$(pick);options(sel,names.map(name=>({id:name,name})), '', 'Chọn từ danh mục');sel.onchange=()=>{if(sel.value)$(mgIds[key]).value=sel.value;sel.value='';};}updateMapContractors(includeMarks?Offline.allPins(marks,pendingRows,project,drawing,page).filter(p=>!p.deleted):[]);}
+function refreshDirectoryOptions(includeMarks=true){for(const [key,list,pick,group] of [['contractor','mgContractorList','mgContractorPick','contractors'],['engineer','mgEngineerList','mgEngineerPick','engineers']]){const names=[...new Set([...sharedDirectory[group],...(includeMarks&&key==='contractor'?marks.map(x=>Mg.current(x)[key]).filter(Boolean):[])])].sort((a,b)=>a.localeCompare(b,'vi'));$(list).replaceChildren(...names.map(name=>{const o=document.createElement('option');o.value=name;return o;}));const sel=$(pick);options(sel,names.map(name=>({id:name,name})), '', 'Chọn từ danh mục');sel.onchange=()=>{if(sel.value)$(mgIds[key]).value=sel.value;sel.value='';};}updateMapContractors(includeMarks?Offline.allPins(marks,pendingRows,project,drawing,page).filter(p=>!p.deleted):[]);}
 $('directoryLoad').onclick=work(async()=>{const p=needProject(),run=++directoryRun;const r=await api('projectAccess',{projectId:p});if(p!==project||run!==directoryRun)return;const dir=Assignment.directoryOf(r.project);directoryEdit={p,version:dir.version};$('directoryContractors').value=dir.contractors.join('\n');$('directoryEngineers').value=dir.engineers.join('\n');$('directoryEditor').hidden=false;$('directoryStatus').textContent='Phiên bản '+dir.version;});
 $('directorySave').onclick=work(async()=>{const ctx=directoryEdit;if(!ctx||ctx.p!==project||session?.role!=='admin')return;const parse=id=>$(id).value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);const directory=Assignment.normalizeDirectory({contractors:parse('directoryContractors'),engineers:parse('directoryEngineers')});const run=++directoryRun;const r=await api('directorySave',{projectId:ctx.p,version:ctx.version,directory});if(run!==directoryRun||ctx.p!==project)return;directoryEdit={p:ctx.p,version:r.version};sharedDirectory=r;refreshDirectoryOptions();$('directoryStatus').textContent='Đã lưu danh mục · phiên bản '+r.version;});
 let reminderCtx=null,reminderRun=0;
@@ -1360,8 +1365,13 @@ $('save').onclick=async()=>{
   const description=$('description').value.trim(),state=$('state').value;
   const photoOnly=autoPhotoDraft===opened&&!p.version&&!description&&!!selectedPhotos.before;if(!description&&!photoOnly)throw Error('Nhập mô tả lỗi.');
   if((!p.version||!p.description)&&!photoOnly&&!['safety','quality'].includes($('mgIssueType').value))throw Error('Chọn An toàn hoặc Chất lượng.');
-  let management;try{if(Object.values(mgIds).some(id=>!$(id).checkValidity()))throw Error();if(!photoOnly&&mgDirty())management=Mg.normalize(mgRead());}catch{throw Error('Kiểm tra số lần lặp, số ngày, hạn khắc phục và thông tin quản lý.');}
   const before=selectedPhotos.before,after=selectedPhotos.after;
+  let management;
+  try{
+   if(Object.values(mgIds).some(id=>!$(id).checkValidity()))throw Error();
+   if(photoOnly){const engineer=$('mgEngineer').value.trim();if(engineer)management=Mg.normalize({engineer});}
+   else if(mgDirty())management=Mg.normalize(mgRead());
+  }catch{throw Error('Kiểm tra số lần lặp, số ngày, hạn khắc phục và thông tin quản lý.');}
   setSaveBusy(true);document.activeElement?.blur();$('save').textContent='Đang lưu…';saveFeedback('Đang lưu trên thiết bị…');
   const [beforeData,afterData]=before||after?await bootDeadline(Promise.all([before?thumbnail(before):'',after?thumbnail(after):'']),'Xử lý ảnh quá thời gian. Ảnh và nội dung vẫn giữ trong cửa sổ; thử lại.',12000):['',''];
   if(!same())throw Error('Phiên đã thay đổi.');
@@ -1693,7 +1703,7 @@ async function loadPersonnelTree(){
  const scope=epoch;
  try{
   if(!personnelTree){
-   const module=await (personnelImport??=import('/internal_personnel_tree.mjs?v=10335').catch(error=>{personnelImport=null;throw error;}));
+   const module=await (personnelImport??=import('/internal_personnel_tree.mjs?v=10338').catch(error=>{personnelImport=null;throw error;}));
    if(scope!==epoch||!$('admin').open||session?.role!=='admin')return;
    personnelTree??=module.mountPersonnelTree({
     root:$('personnelTree'),request:api,
@@ -1986,7 +1996,7 @@ function validFieldFile(f){
  saveFeedback(message);say(message);if(fieldPhoto)$('fieldPhotoStatus').textContent=message;return false;
 }
 let editorGalleryTarget=null;
-function choosePhoto(k,f,target,keep=true){if(!canChangePin(draft)||!f||draft?.id!==target||!validFieldFile(f))return false;const opened=draft;selectedPhotos[k]=f;if(keep){persistEditorScratch();const p=draft,scope={...scratchScope(p),version:p.version||0};void enqueuePhotoScratch(()=>editorPhotos.save(scope,k,f)).then(ok=>{if(draft===p&&selectedPhotos[k]===f&&!ok)saveFeedback('Ảnh lưu tạm đã thay đổi ở phiên khác.');}).catch(err=>{if(draft===p&&selectedPhotos[k]===f)saveFeedback('Chưa lưu tạm được ảnh. Hãy bấm lưu trước khi đóng: '+err.message);});}$(k+'File').textContent=f.name||'Ảnh SiteCam đã đóng dấu';const reader=new FileReader();reader.onload=()=>{if(draft===opened&&selectedPhotos[k]===f){$(k+'Preview').src=reader.result;$(k+'Preview').hidden=false;}};reader.readAsDataURL(f);return true;}
+function choosePhoto(k,f,target,keep=true){if(!canChangePin(draft)||!f||draft?.id!==target||!validFieldFile(f))return false;const opened=draft;selectedPhotos[k]=f;if(k==='before')defaultPhotoEngineer(opened);if(keep){persistEditorScratch();const p=draft,scope={...scratchScope(p),version:p.version||0};void enqueuePhotoScratch(()=>editorPhotos.save(scope,k,f)).then(ok=>{if(draft===p&&selectedPhotos[k]===f&&!ok)saveFeedback('Ảnh lưu tạm đã thay đổi ở phiên khác.');}).catch(err=>{if(draft===p&&selectedPhotos[k]===f)saveFeedback('Chưa lưu tạm được ảnh. Hãy bấm lưu trước khi đóng: '+err.message);});}$(k+'File').textContent=f.name||'Ảnh SiteCam đã đóng dấu';const reader=new FileReader();reader.onload=()=>{if(draft===opened&&selectedPhotos[k]===f){$(k+'Preview').src=reader.result;$(k+'Preview').hidden=false;}};reader.readAsDataURL(f);return true;}
 async function openPinCamera(k,auto=false){if(!canChangePin(draft))return say(labels.role_read_only);if(!draft||!session||nativeStampPending)return;const p=draft,e=epoch,req=++cameraRequest,valid=()=>req===cameraRequest&&e===epoch&&draft===p&&!!session&&canChangePin(p);try{const context={meta:cameraMeta(k,p),valid,accept:b=>{if(!valid())return;const file=b instanceof Blob?b:new File([b],b.name||"SiteCam.jpg",{type:b.type});if(choosePhoto(k,file,p.id)){if(auto)void $('save').onclick();}else if(valid())$('editor').hidden=false;},cancel:()=>{if(valid()&&auto)closeEditor();}};if(window.parent!==window){const shell=window.parent.SiteCamClassicShell;if(shell?.requestPinCamera(window,context))return;if(shell)throw Error('Camera đang bận. Hãy đóng ảnh hoặc cài đặt đang mở rồi thử lại.');}openSharedPinCamera(context);}catch(err){if(valid()){if(auto)closeEditor();say(err.message||'Không mở được camera. Hãy thử lại.');}}}
 for(const k of ['before','after']){$(k+'Camera').onclick=()=>openPinCamera(k);$(k+'Gallery').onclick=()=>{if(!nativeStampPending&&canChangePin(draft)){editorGalleryTarget={k,pin:draft};$(k+'Pick').value='';$(k+'Pick').click();}};$(k+'Pick').onchange=()=>{const f=$(k+'Pick').files[0],target=editorGalleryTarget;editorGalleryTarget=null;$(k+'Pick').value='';if(target?.k===k&&target.pin===draft)choosePhoto(k,f,draft.id);};$(k).onchange=async()=>{const f=$(k).files[0],target=nativeTarget;nativeTarget=null;const p=target?.p,e=target?.e;if(!f||!p||target.k!==k||draft!==p||epoch!==e||!session||nativeStampPending){if(target?.auto&&draft===p&&epoch===e){$('editor').hidden=false;}return;}nativeStampPending=true;const req=++cameraRequest;const valid=()=>req===cameraRequest&&e===epoch&&draft===p&&!!session;const old=$('save').disabled;$('save').disabled=true;$(k+'File').textContent='Đang đóng dấu…';try{if(!target||target.k!==k)throw Error('Hãy mở lại camera SiteCam.');const mod=cameraModule??=await import('/internal_camera.js?v=10224');if(!valid()||!canChangePin(p))return;const blob=await mod.stampNative(f,cameraMeta(k,p));if(!valid()||!canChangePin(p))return;choosePhoto(k,blob,p.id);nativeStampPending=false;if(target.auto)void $('save').onclick();}catch(err){if(valid()){$(k+'File').textContent='Không đóng dấu được. Hãy chọn lại ảnh.';}}finally{if(valid()){nativeStampPending=false;$('save').disabled=old||!canChangePin(p);}}};}
 function clearFolder(){folderRows=[];folderProject='';$('folderResults').hidden=true;$('folderFiles').replaceChildren();$('folderStatus').textContent='';}

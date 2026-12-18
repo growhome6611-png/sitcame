@@ -24,7 +24,9 @@ window.personnelUI={
   const projects=[{id:'p1',name:'Công trình A'},{id:'p2',name:'Công trình B'}];
   const profile=(id,group,name,extra={})=>({id,group,name,title:'Tổ trưởng',category:'QC',source:group==='admin'?'admin':group==='company'?'company':'project',codeStatus:'none',revision:'1',...extra});
   const rows={
-   p1:[profile('s1','field','Kỹ sư mẫu',{projectId:'p1',projectName:projects[0].name,role:'engineer'}),profile('v1','contractor','Đại diện thầu',{projectId:'p1',projectName:projects[0].name,role:'contractor',contractor:'Đội A'})],
+   p1:[profile('s1','field','Kỹ sư mẫu',{projectId:'p1',projectName:projects[0].name,role:'engineer'}),profile('v1','contractor','Đại diện thầu',{projectId:'p1',projectName:projects[0].name,role:'contractor',contractor:'Đội A'}),
+    profile('legacy-device','field','Kỹ sư dùng mã cũ',{source:'member',direct:true,status:'Hoạt động',codeStatus:'legacy',projectId:'p1',projectName:projects[0].name,role:'engineer'}),
+    profile('hash-only','field','Kỹ sư có mã đời cũ',{codeStatus:'active',projectId:'p1',projectName:projects[0].name,role:'engineer',devices:1})],
    p2:[profile('s2','field','Kỹ sư công trình B',{projectId:'p2',projectName:projects[1].name,role:'supervisor'})],
   };
   const global={owner:true,admin:[profile('owner@example.test','admin','Quản trị chính',{email:'owner@example.test',owner:true,codeStatus:'google'})],
@@ -46,6 +48,11 @@ window.personnelUI={
    }
    if(q.op==='personnelCode'){
     const record=subset(q).find(x=>x.id===q.id);
+    if(q.source==='member'&&q.action==='issue'){
+     Object.assign(record,{id:'converted-profile',source:'project',direct:false,codeStatus:'active',revision:'2',devices:1});
+     return res({code:'ST-'+'C'.repeat(32),row:record,kept:true});
+    }
+    if(q.id==='hash-only'&&q.action==='view')return res({status:'not_saved',code:''});
     if(q.action==='revoke'){record.codeStatus='none';return res({ok:true});}
     if(q.action!=='view')record.codeStatus='active';
     return res({code:'ST-'+'A'.repeat(32)});
@@ -103,6 +110,23 @@ with tempfile.TemporaryDirectory(prefix="sitecam-tree-") as tmp, sync_playwright
     panel.locator('[data-group="field"] > summary').click()
     field=panel.locator('[data-group="field"]')
     field.locator(".personnel-project > summary").filter(has_text="Công trình A").click()
+    field.get_by_role("button",name="Kỹ sư dùng mã cũ",exact=False).click()
+    expect(dialog.get_by_role("button",name="Chuyển nhóm",exact=True)).to_be_visible()
+    dialog.get_by_role("button",name="Cấp mã",exact=True).click()
+    expect(dialog.get_by_label("Mã đăng nhập",exact=True)).to_have_value("ST-"+"C"*32)
+    expect(dialog.get_by_text("Đã cấp mã riêng và giữ quyền của thiết bị hiện tại.")).to_be_visible()
+    dialog.get_by_role("button",name="Xem / sao chép mã",exact=True).click()
+    assert page.evaluate('rosterCalls.some(x=>x.source==="project" && x.id==="converted-profile" && x.action==="view")')
+    dialog.get_by_role("button",name="Đổi mã",exact=True).click()
+    dialog.get_by_role("button",name="Thu hồi mã",exact=True).click()
+    expect(dialog.get_by_role("button",name="Cấp mã",exact=True)).to_be_visible()
+    dialog.locator("#personnelDialogClose").click()
+    expect(field.get_by_role("button",name="Kỹ sư dùng mã cũ",exact=False)).to_have_count(1)
+    field.get_by_role("button",name="Kỹ sư có mã đời cũ",exact=False).click()
+    dialog.get_by_role("button",name="Xem / sao chép mã",exact=True).click()
+    expect(dialog.get_by_text("Mã cũ chưa có bản có thể xem lại.",exact=False)).to_be_visible()
+    expect(dialog.get_by_role("button",name="Đổi mã",exact=True)).to_be_visible()
+    dialog.locator("#personnelDialogClose").click()
     field.get_by_role("button",name="Kỹ sư mẫu",exact=False).click()
     dialog.get_by_label("Họ và tên").fill("Kỹ sư đổi tên")
     dialog.get_by_label("Quyền hiện trường").select_option("supervisor")

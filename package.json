@@ -1,6 +1,6 @@
 {
   "name": "sitecam-web",
-  "version": "10.3.29",
+  "version": "10.3.31",
   "private": true,
   "engines": {
     "node": "22.x"

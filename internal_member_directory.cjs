@@ -37,9 +37,11 @@ function entry(doc,kind,project,now){
   id:doc.id,kind,name:row.name||'',title:row.title||'',category:row.category||'',
   role:kind==='profile'?row.role:row.contractorPortal===true?'contractor':roles.of(row),
   contractor:kind==='profile'?row.contractor||'':row.contractorName||'',
+  fullDrawings:row.fullDrawings===true,
   status:accountStatus(row,kind,project,now),
   profileId:kind==='member'?row.multiInviteId||row.personalId||'':'',
   shared:kind==='member'&&hasSharedIdentity(row),
+  ...(kind==='member'?{direct:!row.personalId&&!row.personalHash&&!hasSharedIdentity(row)}:{}),
   blocked:row.blocked===true,removed:row.personnelArchived===true,updatedAt:row.updatedAt||'',joinedAt:row.joinedAt||row.redeemedAt||'',
   revision:revision(row),
  };

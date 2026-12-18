@@ -1,4 +1,5 @@
 'use strict';
+const crypto=require('node:crypto');
 const assert=require('node:assert/strict'),{test,after}=require('node:test');
 const {initializeApp,deleteApp}=require('firebase-admin/app');
 const {getFirestore}=require('firebase-admin/firestore');
@@ -210,6 +211,31 @@ test('photo review and deletion require current project access, saved evidence a
  assert.equal((await ok(admin,'pinDelete',{...scope,pinId:'second',version:2,operationId:'field_admin_delete'})).pin.deleted,true);
  await ok(company,'save',{...pin,pinId:'company_pin'});
  assert.equal((await ok(company,'pinDelete',{...scope,pinId:'company_pin',version:1,operationId:'field_own_delete'})).pin.deleted,true);
+});
+
+test('an old project code member can receive a personal code in place',async()=>{
+ const projectId='legacy_member_codes',legacy=device('legacy_member'),other=device('legacy_peer');
+ const code='SC-'+crypto.randomBytes(16).toString('hex').toUpperCase(),hash=V.digest(code);
+ const setup=db.batch();
+ setup.set(db.doc('sitecamV8Projects/'+projectId),{id:projectId,name:'Legacy project',generation:0});
+ setup.set(db.doc('sitecamV8CodeSettings/'+projectId),{hash});
+ setup.set(db.doc('sitecamV8Codes/'+hash),{projectId,expiresAt:0});
+ await setup.commit();
+ await ok(legacy,'join',{code,name:'Legacy engineer'});
+ const {rows:[old]}=await ok(admin,'personnelProject',{projectId});
+ const request={action:'issue',id:old.id,source:'member',group:'field',projectId,revision:old.revision};
+ await denied(legacy,'personnelCode',request,'admin_required');
+ const issued=await ok(admin,'personnelCode',request);
+ assert.equal(issued.kept,true);
+ assert.equal((await ok(legacy,'projectAccess',{projectId})).projectRole,'engineer');
+ await ok(legacy,'join',{code:issued.code});
+ await ok(other,'join',{code,name:'Legacy colleague'});
+ await denied(legacy,'join',{code,name:'Legacy engineer'},'member_blocked');
+ const ref={id:issued.row.id,source:'project',group:'field',projectId,revision:issued.row.revision};
+ assert.equal((await ok(admin,'personnelCode',{...ref,action:'view'})).code,issued.code);
+ await ok(admin,'personnelCode',{...ref,action:'revoke'});
+ await denied(legacy,'projectAccess',{projectId},'project_forbidden');
+ assert.equal((await ok(other,'projectAccess',{projectId})).projectRole,'engineer');
 });
 
 test('broken duplicate directory links cannot prevent device or full credential revocation',async()=>{
