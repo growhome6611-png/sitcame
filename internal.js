@@ -1230,11 +1230,6 @@ async function prepareOfflinePhotos(){
 }
 let durablePhotoCache;
 async function photoCache(){if(!durablePhotoCache){const m=await import('/internal_offline_photo_cache.mjs?v=10332');durablePhotoCache??=m.createPhotoCache();}return durablePhotoCache;}
-function persistPinPhotos(scope,media,allowed){
- if(media.before||media.after)void photoCache().then(cache=>{
-  if(allowed())return cache.save(scope,media);
- }).catch(()=>{});
-}
 async function restorePhoto(p, timeout=3500){
  const u=session?.uid,pr=project,d=drawing,e=epoch,l=loadEpoch,n=page;
  if(!u||!p.version||p.pending||!offlineAllowed(pr))return {};
@@ -1270,7 +1265,9 @@ function pinDetail(p, photosOnly=false){
   if(!allowed()||!p.version||result.pin?.version!==p.version)return result;
   const media={...result.media,...(result.legacy?{legacy:result.legacy}:{})};
   rememberMedia(p,media,projectId,drawingId);
-  persistPinPhotos({uid:owner,projectId,drawingId,pinId:p.id,version:p.version},media,allowed);
+  if(media.before||media.after)void photoCache().then(cache=>{
+   if(allowed())return cache.save({uid:owner,projectId,drawingId,pinId:p.id,version:p.version},media);
+  }).catch(()=>{});
   return result;
  })();
  if(p.version){
@@ -1353,15 +1350,7 @@ async function flush({manual=false,signal,alive=()=>true,progress=()=>{}}={}){
      const saved=await api(item.action||'save',item,signal);if(!active())return 'stop';
      if(saved.pin?.id!==item.pinId||item.action==='pinDelete'&&saved.pin.deleted!==true&&!saved.duplicate||item.approveImprovement===true&&saved.pin.state!=='closed'&&!saved.duplicate||!Number.isSafeInteger(saved.pin.version)||saved.pin.version<item.version+1)throw Error('Chưa xác nhận đúng ghim trên máy chủ');
      invalidatePreparedProject(owner,item.projectId,'write');
-     if(saved.pin.version===item.version+1){
-      const prior=localMedia.get(localMediaKey({id:item.pinId,version:item.version},item.projectId,item.drawingId))||{};
-      const media={...prior,...(item.before?{before:item.before}:{}),...(item.after?{after:item.after}:{})};
-      rememberMedia(saved.pin,media,item.projectId,item.drawingId);
-      if(!saved.pin.deleted&&(media.before||media.after)&&(!saved.pin.hasBefore||media.before)&&(!saved.pin.hasAfter||media.after)){
-       persistPinPhotos({uid:owner,projectId:item.projectId,drawingId:item.drawingId,pinId:item.pinId,version:saved.pin.version},media,
-        ()=>epoch===e&&session?.uid===owner&&!deniedProjects.has(item.projectId)&&offlineAllowed(item.projectId));
-      }
-     }
+     if(saved.pin.version===item.version+1){const prior=localMedia.get(localMediaKey({id:item.pinId,version:item.version},item.projectId,item.drawingId))||{};rememberMedia(saved.pin,{...prior,...(item.before?{before:item.before}:{}),...(item.after?{after:item.after}:{})},item.projectId,item.drawingId);}
      await Offline.remove(owner,item.operationId);
      sent++;changed=true;retryOps.delete(retryKey(owner,item.operationId));
      // Inform other windows even if the active identity changed during the commit.
