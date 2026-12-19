@@ -390,6 +390,12 @@ html.sitecam-handheld #viewer .offline-quick-actions button{min-height:2.25rem;f
 #personnelTree .personnel-excel button{flex:1 1 0;min-width:0;white-space:normal;min-height:46px;font-size:.88rem;padding:6px 4px}
 #admin>.personnel-advanced{margin:.5rem 0;border:1px solid #c4d7df;border-radius:8px;background:#f1f6f7}
 #admin>.personnel-advanced>summary{padding:8px;position:static;background:#e3eff2;color:#163c4f}
+#translationSettings input[type=password],#reportTranslation select{width:100%;box-sizing:border-box}
+#translationSettings label,#reportTranslation label{display:block;margin-top:.65rem}
+#translationSettings small{display:block;margin-top:.3rem}
+#reportTranslation{margin:.75rem 0;padding:.65rem;border:1px solid #c4d7df;border-radius:8px;background:#f1f6f7}
+#reportTranslation summary{cursor:pointer;font-weight:650;color:#163c4f}
+#quickTranslation{max-height:4.5em;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;padding:5px 8px;border-radius:6px;background:#e7f2f8;color:#163c4f}
 #personnelTree .personnel-dialog{width:min(460px,calc(100% - 20px));max-height:min(90dvh,720px);padding:0;border:1px solid #b4ced8;border-radius:14px;background:#fff;color:#153647;overflow:auto;box-sizing:border-box}
 #personnelTree .personnel-dialog::backdrop{background:#112f42aa}
 #personnelTree .personnel-dialog header{position:sticky;top:0;background:#174c62;color:#fff;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px}

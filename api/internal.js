@@ -22,6 +22,11 @@ const at=new Date().toISOString(),now=Date.now();
 const multiProjectPilot=require('../internal_multi_pilot.cjs').enabled(cfg);
 const hash=v=>crypto.createHash('sha256').update(v).digest('hex');
 const requireAdmin=()=>{if(!isAdmin)c.fail('admin_required',403);};
+if(b.op==='translationStatus'||b.op==='translationSaveKey'){
+ requireAdmin();
+ return reply(200,await require('../internal_translation.cjs').settings({b,db,actor,at}));
+}
+if(b.op==='translationBatch')requireAdmin();
 if(['feishuStatus','feishuPreview','feishuSend','feishuConfigure','feishuRemove'].includes(b.op)){requireAdmin();return reply(200,await require('../internal_feishu.cjs').manual({b,db}));}
 const companyRecord=isAdmin?null:(await company.grants(db).doc(uid).get()).data();
 const companyActive=company.active(companyRecord);
@@ -172,6 +177,7 @@ if(['drawingRename','drawingArchive','drawingRestore'].includes(b.op)){
 }
 if(b.op==='drawingRegister'){requireAdmin();if(!/^[a-zA-Z0-9_-]{10,150}$/.test(b.fileId||''))c.fail('invalid_drawing');const rec=c.drawingRecord(b,await drive.meta(b.fileId));if(b.expectedVersion!==undefined&&(rec.driveVersion!==b.expectedVersion||rec.md5!==b.expectedMd5))c.fail('drawing_changed',409);await txn(async t=>{const [p,r,s]=await Promise.all([t.get(pr),t.get(dr),t.get(secret)]);if(!p.exists)c.fail('not_found',404);if(r.exists||s.exists)c.fail('id_used',409);t.set(dr,{id:dr.id,name:rec.name,size:rec.size,active:true,createdAt:at});t.set(secret,{...rec,projectId:pr.id,drawingId:dr.id});});return reply(200,{ok:true});}
 const ds=await dr.get();if(!ds.exists||ds.data().active!==true)c.fail('not_found',404);
+if(b.op==='translationBatch')return reply(200,await require('../internal_translation.cjs').translate({b,db,dr,txn,at}));
 if(b.op==='drawingChunk'){const s=(await secret.get()).data();if(!s||s.projectId!==pr.id||s.drawingId!==dr.id)c.fail('not_found',404);const end=d.offset(s,b.offset);d.checkMeta(s,await drive.meta(s.fileId));const buf=await drive.bytes(s,b.offset,end);d.checkMeta(s,await drive.meta(s.fileId));if(buf.length!==end-b.offset+1)c.fail('drawing_range_error',503);await access();if(b.binary===true){res.setHeader('Content-Type','application/octet-stream');res.setHeader('X-SiteCam-PDF-Offset',String(b.offset));return res.status(200).send(buf);}return reply(200,{data:buf.toString('base64'),offset:b.offset});}
 if(b.op==='migrationPin'){
  requireAdmin();const v=mig.normalize(b),ref=dr.collection('pins').doc(v.pinId),pic=dr.collection('media').doc(v.pinId),ledger=pr.collection('migrationPins').doc(v.pinId);const result=await txn(async t=>{const [draw,sec,p,l]=await Promise.all([t.get(dr),t.get(secret),t.get(ref),t.get(ledger)]);if(!draw.exists||draw.data().active!==true||sec.data()?.md5!==v.source.pdfMd5||sec.data()?.projectId!==pr.id||sec.data()?.drawingId!==dr.id)c.fail('migration_pdf_mismatch',409);if(l.exists){const x=l.data();if(x.drawingId!==dr.id||x.signature!==v.signature||!p.exists)c.fail('migration_conflict',409);return {status:'existing',pinId:v.pinId};}if(p.exists)c.fail('migration_conflict',409);const next={...v.next,createdAt:mig.importedDate(v.source.foundAt,at),updatedAt:at,updatedBy:actor,createdById:actor,updatedById:actor,hasBefore:!!v.before,hasAfter:!!v.after,legacyImported:true,legacyCode:v.source.code.slice(0,100)};t.set(ref,next);if(v.before||v.after)t.set(pic,{...(v.before?{before:v.before}:{}),...(v.after?{after:v.after}:{})});t.set(ledger,{drawingId:dr.id,signature:v.signature,source:v.source,importedAt:at,importedBy:actor});return {status:'created',pinId:v.pinId};});return reply(200,result);
@@ -195,6 +201,7 @@ if(b.op==='save'){
   roles.check(grant.projectRole,approving?'approveImprovement':'save',old,b,actor);
   if(!approving)c.version(old,b.version);
   const next=approving?c.approveImprovement(old,b.version,pics.after,actor,grant.name,at):c.pin(b,old,grant.name,at);
+  if(old?.translations&&old.description===next.description)next.translations=old.translations;
   if(!old&&next.pinCode){
    const codeRef=dr.collection('pinCodes').doc(String(next.page)+'_'+next.pinCode),used=await t.get(codeRef);
    if(used.exists&&used.data().pinId!==pin.id)c.fail('pin_code_conflict',409);

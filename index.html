@@ -1,4 +1,11 @@
-<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#000000"><script>(function(){var touch=/Android|iPhone|iPod|Mobile/i.test(navigator.userAgent)||(/Mac/i.test(navigator.platform)&&navigator.maxTouchPoints>1)||(matchMedia("(pointer: coarse)").matches&&matchMedia("(hover: none)").matches);if(!touch)return;document.documentElement.classList.add("sitecam-handheld");var meta=document.querySelector('meta[name="viewport"]');if(meta){var w=screen.width;if(innerWidth<innerHeight&&w>=280&&w<=600&&innerWidth>w*1.3)meta.content="width="+w+",initial-scale=1,viewport-fit=cover";} })();</script>
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#000000"><script>
+(function(){const q=new URLSearchParams(location.search);
+ if(window.top!==window||!['/','/index.html'].includes(location.pathname)||['view','pinCamera','legacy','camera','drive_auth'].some(key=>q.has(key)))return;
+ if(q.get('source')==='pwa')q.delete('source');
+ const search=q.toString();
+ location.replace('/internal.html'+(search?'?'+search:'')+location.hash);
+})();
+</script><script>(function(){var touch=/Android|iPhone|iPod|Mobile/i.test(navigator.userAgent)||(/Mac/i.test(navigator.platform)&&navigator.maxTouchPoints>1)||(matchMedia("(pointer: coarse)").matches&&matchMedia("(hover: none)").matches);if(!touch)return;document.documentElement.classList.add("sitecam-handheld");var meta=document.querySelector('meta[name="viewport"]');if(meta){var w=screen.width;if(innerWidth<innerHeight&&w>=280&&w<=600&&innerWidth>w*1.3)meta.content="width="+w+",initial-scale=1,viewport-fit=cover";} })();</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -3836,7 +3843,7 @@ window.androidSaveResult=function(ok,message){
 </script>
 <script src="review_workflow.js?v=6110"></script><script src="sync_media.js?v=6160"></script><script src="live_sync.js?v=6160"></script><script src="management_core.js?v=6130" defer></script><script src="management_extras.js?v=6231" defer></script><script src="management_dashboard.js?v=6130" defer></script><script src="patrol_productivity.js?v=6140" defer></script><script src="translation_seed.js?v=6235" defer></script><script src="translation_memory.js?v=6236" defer></script><script src="company_core.js?v=6150" defer></script><script src="company_dashboard.js?v=6160" defer></script><script src="sitecam_ops.js?v=6210" defer></script><script src="sitewarning_bridge.js?v=10313" defer></script><script src="engineer_tasks.js?v=6180" defer></script><script src="warning_register.js?v=6210" defer></script><script src="warning_links.js?v=6235" defer></script><script src="construction_daily.js?v=6230" defer></script><script src="operations_center.js?v=6231" defer></script><script src="sync_company.js?v=6160" defer></script><script src="team_management.js?v=6237" defer></script><script src="workspace.js?v=8000" defer></script><script src="flutter_bridge_core.js?v=832"></script><script src="quality_core.js?v=832"></script><script src="quality_dashboard.js?v=832"></script><script src="history_core.js?v=832"></script>
 <script src="history_panel.js?v=832"></script>
-<script src="flutter_bridge.js?v=832"></script><script src="/internal_classic_shell.js?v=10338"></script></body></html>
+<script src="flutter_bridge.js?v=832"></script><script src="/internal_classic_shell.js?v=10339"></script></body></html>
 
 <style id="plan-full-height-v665">
 /* v6.6.5: let drawing viewport fill all remaining screen height */
