@@ -3,7 +3,7 @@
   "name": "SiteCam",
   "short_name": "SiteCam",
   "description": "Camera đóng dấu, mặt bằng và ghim ảnh công trình",
-  "start_url": "/?source=pwa",
+  "start_url": "/internal.html",
   "scope": "/",
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],
