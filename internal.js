@@ -1561,12 +1561,13 @@ $('join').onclick=work(async()=>{
    await resumeAccount(auth.currentUser,{skipContractor:true});
    $('joinCode').value=code;joinMode();$('joinPanel').hidden=false;
   }
-  if(!auth?.currentUser){
+  if(!user||!session){
    joinAfterAuth=code;
-   try{await A.signInAnonymously(auth);}catch(error){joinAfterAuth='';throw error;}
+   try{
+    if(!user&&!auth.currentUser)await A.signInAnonymously(auth);
+   }catch(error){joinAfterAuth='';throw error;}
    return;
   }
-  if(!session){joinAfterAuth=code;return;}
   const r=await api('join',{name,code});
   rememberEntryRole('member');$('joinCode').value='';joinMode();joinRequested=false;$('joinPanel').hidden=true;
   try{localStorage.setItem('sitecam_v8_display_name',r.memberName||name)}catch{}
