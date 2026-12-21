@@ -199,7 +199,7 @@ export function mountContractor({root,api,app,uid,vapidKey,say,showProfile,onEmp
  function renderList(){
   const issues=allowed()?visible():[];
   f.count.textContent='Lỗi được giao / 整改问题 ('+issues.length+')';
-  f.issueBadge.textContent=pins.filter(p=>p.state!=='closed').length;
+  f.issueBadge.textContent=allowed()?pins.filter(p=>p.state!=='closed').length:0;
   f.rows.replaceChildren();
   for(const pin of issues){
    const local=photoOp(pin),button=document.createElement('button');
@@ -327,6 +327,7 @@ export function mountContractor({root,api,app,uid,vapidKey,say,showProfile,onEmp
    await readQueue().catch(()=>{queued=[];});
    if(!alive()||run!==viewRun)return;
    projects=result;
+   void ensureDefaultPush();
    selectOptions(f.project,projects,jump?.projectId||selectedProject,'Chọn công trình');
    updateControls();
    if(!projects.length){onEmpty(navigator.onLine?'':'Chưa có công trình đã tải trên máy hoặc quyền ngoại tuyến đã hết hạn.');return;}
@@ -538,11 +539,23 @@ export function mountContractor({root,api,app,uid,vapidKey,say,showProfile,onEmp
  f.reportOpen.onclick=openReport;f.reportClose.onclick=closeReport;
  f.report.oncancel=event=>{event.preventDefault();closeReport();};
  f.exportPdf.onclick=()=>exportReport('pdf');f.exportImages.onclick=()=>exportReport('png');
+ const pushPref='sitecam_contractor_push_off_'+uid;
+ let pushBusy=false;
+ function optedOut(){try{return localStorage.getItem(pushPref)==='1';}catch{return false;}}
+ function setPushPref(off){try{localStorage.setItem(pushPref,off?'1':'0');}catch{}}
+ async function ensureDefaultPush(){
+  if(pushBusy||optedOut()||!alive()||!navigator.onLine||!vapidKey||!projects.length||globalThis.Notification?.permission!=='granted')return;
+  const prev=Push.stored();
+  if(prev?.uid===uid&&prev.expiresAt>Date.now()+86400000&&Array.isArray(prev.projects)&&projects.every(p=>prev.projects.includes(p.id)))return;
+  pushBusy=true;
+  try{await Push.enable({app,api,uid,vapidKey,projects:projects.map(p=>p.id),alive});}
+  catch{}finally{pushBusy=false;if(alive())updateControls();}
+ }
  const disablePush=()=>Push.disable({app,api,uid});
  f.issuesToggle.onclick=()=>{f.issues.open=!f.issues.open;};
  f.pushToggle.onclick=()=>{if(!f.pushOn.hidden&&!f.pushOn.disabled)f.pushOn.click();else {const panel=f.pushOff.closest('details');if(panel)panel.open=!panel.open;}};
- f.pushOn.onclick=action(async()=>{await Push.enable({app,api,uid,vapidKey,projects:projects.map(p=>p.id),alive});updateControls();sayIf('Đã bật thông báo.');});
- f.pushOff.onclick=action(async()=>{await disablePush();updateControls();sayIf('Đã tắt thông báo.');});
+ f.pushOn.onclick=action(async()=>{if(pushBusy)return;setPushPref(false);pushBusy=true;try{await Push.enable({app,api,uid,vapidKey,projects:projects.map(p=>p.id),alive});updateControls();sayIf('Đã bật thông báo.');}finally{pushBusy=false;}});
+ f.pushOff.onclick=action(async()=>{setPushPref(true);await disablePush();updateControls();sayIf('Đã tắt thông báo.');});
  async function handleOffline(){
   job?.abort();
   if(alive()&&packFor(profile())&&drawing()&&(doc||!drawing().viewPdf)){
@@ -552,6 +565,7 @@ export function mountContractor({root,api,app,uid,vapidKey,say,showProfile,onEmp
   await refresh({projectId:last.projectId,drawingId:last.drawingId,preferredPage:page});
  }
  function handleOnline(){
+  void ensureDefaultPush();
   if(f.detail.open||f.report.open){updateControls();sayIf('Đã có mạng. Bấm Đồng bộ để gửi ảnh đã lưu.');return;}
   if(auto.mode(uid)==='auto')void synchronize();
   else if(!job)void refresh();
