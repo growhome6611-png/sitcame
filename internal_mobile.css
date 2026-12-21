@@ -451,3 +451,22 @@ html.sitecam-handheld #viewer .offline-quick-actions button{min-height:2.25rem;f
 #personnelTree button.personnel-danger{color:#992d32;background:#fff3f3}
 #personnelTree .personnel-feedback{font-size:.86rem;color:#60351b;white-space:pre-wrap}
 @media(max-width:365px){#personnelTree{padding:8px}.personnel-heading p{font-size:.76rem}.personnel-count{font-size:.65rem}.personnel-person .personnel-badge{max-width:78px}}
+
+
+/* V10.3.35: compact contractor workspace; keep pan isolated from list scrolling. */
+#contractorWorkspace:not([hidden]){display:flex;flex-direction:column;min-height:0;flex:1;overflow:hidden;gap:4px}
+#contractorWorkspace .contractor-pickers label{margin:0;font-size:12px}
+#contractorWorkspace .contractor-pickers select{margin:0;min-height:38px;padding:5px}
+#contractorWorkspace .contractor-controls{margin:0;gap:4px;flex-wrap:wrap;flex:none}
+#contractorWorkspace .contractor-controls button{min-width:34px;min-height:36px;padding:5px}
+#contractorWorkspace [data-field=pdf]:not([hidden]){display:flex;flex-direction:column;flex:1;min-height:0}
+#contractorWorkspace .contractor-scroll{flex:1;min-height:0;max-height:none}
+#contractorWorkspace [data-field=zoomOut],#contractorWorkspace [data-field=zoomIn]{display:none!important}
+#contractorWorkspace [data-field=issues]{flex:none;max-height:42dvh;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;margin:0;padding:6px}
+#contractorWorkspace [data-field=issues] summary{position:sticky;top:0;background:white;z-index:1}
+#contractorWorkspace .contractor-settings{flex:none;margin:0;padding:4px}
+#contractorWho{margin:0;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#contractorWorkspace .contractor-auto{padding:0;min-width:34px;justify-content:center}
+#contractorWorkspace .contractor-pages{margin:0;gap:3px}
+#contractorWorkspace .contractor-pages output{min-width:2.5rem}
+#contractorWorkspace.contractor-full [data-field=issues],#contractorWorkspace.contractor-full .contractor-settings{display:none}
