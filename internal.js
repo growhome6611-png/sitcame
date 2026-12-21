@@ -1485,7 +1485,7 @@ async function showContractor({code='',search='',quiet=false}={}){
  }
  let scope=epoch;
  try{
-  contractorModule??=import('/contractor.js?v=10341').catch(error=>{contractorModule=null;throw error;});
+  contractorModule??=import('/contractor.js?v=10342').catch(error=>{contractorModule=null;throw error;});
   const module=await contractorModule;
   contractorConnection??=module.createContractorConnection(contractorConfig,{offline}).catch(error=>{contractorConnection=null;throw error;});
   const connection=await bootDeadline(contractorConnection,'Không khôi phục được phiên nhà thầu. Hãy thử lại.',14000);
