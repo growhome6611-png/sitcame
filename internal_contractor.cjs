@@ -7,7 +7,10 @@ const sharedMember=m=>!!m&&['multiPersonId','multiInviteId','multiRevision','mul
 function grantValid(p,m){return !!p&&p.archived!==true&&p.locked!==true&&!!m&&!sharedMember(m)&&m.contractorPortal===true&&m.portalEnabled===true&&m.active===false&&m.blocked===true&&m.generation===(p.generation||0)&&typeof m.contractorName==='string'&&m.contractorName.length>0&&Array.isArray(p.directory?.contractors)&&p.directory.contractors.includes(m.contractorName);}
 function allowedPin(p,m){return !!p&&p.deleted!==true&&mg.current(p).contractor===m.contractorName;}
 function compact(code){const s=String(code||''),m=/^(\d{1,9})-([A-Z0-9]{1,11})$/.exec(s);if(!m)return s;let h=2166136261;for(const a of m[2])h=Math.imul(h^a.charCodeAt(0),16777619)>>>0;const n=h%702;return m[1]+(n<26?String.fromCharCode(65+n):String.fromCharCode(65+Math.floor((n-26)/26),65+(n-26)%26));}
-function view(p){const a=mg.current(p);return {id:p.id,page:p.page,code:p.pinCode?compact(p.pinCode):null,description:p.description,state:p.state,version:p.version,createdAt:p.createdAt,resolvedAt:p.resolvedAt||'',deadline:a.deadline,contractor:a.contractor,issueType:a.issueType,severity:a.severity,hasBefore:!!p.hasBefore,hasAfter:!!p.hasAfter};}
+function view(p){
+ const a=mg.current(p),position=[p.x,p.y].every(n=>Number.isFinite(n)&&n>=0&&n<=1)?{x:p.x,y:p.y}:{};
+ return {id:p.id,page:p.page,...position,code:p.pinCode?compact(p.pinCode):null,description:p.description,state:p.state,version:p.version,createdAt:p.createdAt,resolvedAt:p.resolvedAt||'',deadline:a.deadline,contractor:a.contractor,issueType:a.issueType,severity:a.severity,hasBefore:!!p.hasBefore,hasAfter:!!p.hasAfter};
+}
 async function handle({b,db,uid,isAdmin,anon,at,projects,mine,drive,cfg,messaging,now}){
  const admin=()=>{if(!isAdmin)c.fail('admin_required',403);};
  const member=()=>{if(!anon||isAdmin)c.fail('member_required',403);};
@@ -28,10 +31,25 @@ async function handle({b,db,uid,isAdmin,anon,at,projects,mine,drive,cfg,messagin
   });
  }
  if(b.op==='contractorDrawings'){
-  const m=await access();const draws=await pr.collection('drawings').where('active','==',true).limit(101).get();if(draws.size>100)c.fail('portal_limit',409);if(m.fullDrawings===true){const end=await access();if(end.fullDrawings!==true||end.contractorName!==m.contractorName)c.fail('portal_forbidden',403);return {items:draws.docs.map(d=>({id:d.id,name:d.data().name,size:d.data().size,viewPdf:true}))};}const items=[];
-  // Bounded parallelism; only return drawing names containing at least one visible issue.
-  for(let i=0;i<draws.docs.length;i+=4){const results=await Promise.all(draws.docs.slice(i,i+4).map(async d=>{const s=await d.ref.collection('pins').where('management.contractor','==',m.contractorName).limit(201).get();if(s.size>200)c.fail('portal_limit',409);return s.docs.some(x=>allowedPin(x.data(),m))?{id:d.id,name:d.data().name}:null;}));items.push(...results.filter(Boolean));}
-  const end=await access();if(end.contractorName!==m.contractorName)c.fail('portal_forbidden',403);return {items};
+  const m=await access(),full=m.fullDrawings===true;
+  const draws=await pr.collection('drawings').where('active','==',true).limit(101).get();
+  if(draws.size>100)c.fail('portal_limit',409);
+  const active=draws.docs.filter(d=>d.data().archived!==true).sort((a,b)=>String(a.data().name).localeCompare(String(b.data().name),'vi',{numeric:true})||a.id.localeCompare(b.id));
+  const assigned=[];
+  if(!full||b.preferAssigned===true){
+   for(let i=0;i<active.length;i+=4){
+    const matching=await Promise.all(active.slice(i,i+4).map(async d=>{
+     const rows=await d.ref.collection('pins').where('management.contractor','==',m.contractorName).limit(201).get();
+     if(!full&&rows.size>200)c.fail('portal_limit',409);
+     return rows.docs.some(pin=>allowedPin(pin.data(),m))?d:null;
+    }));
+    assigned.push(...matching.filter(Boolean));
+    if(full&&assigned.length)break;
+   }
+  }
+  const end=await access();
+  if(end.contractorName!==m.contractorName||(end.fullDrawings===true)!==full)c.fail('portal_forbidden',403);
+  return {items:(full?active:assigned).map(d=>({id:d.id,name:d.data().name,...(full?{size:d.data().size,viewPdf:true}:{})})),preferredDrawingId:assigned[0]?.id||''};
  }
  const dr=pr.collection('drawings').doc(c.id(b.drawingId));
  async function drawing(t){const s=await (t?t.get(dr):dr.get());if(!s.exists||s.data().active!==true||s.data().archived===true)c.fail('not_found',404);return s.data();}

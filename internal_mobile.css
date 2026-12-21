@@ -396,6 +396,33 @@ html.sitecam-handheld #viewer .offline-quick-actions button{min-height:2.25rem;f
 #reportTranslation{margin:.75rem 0;padding:.65rem;border:1px solid #c4d7df;border-radius:8px;background:#f1f6f7}
 #reportTranslation summary{cursor:pointer;font-weight:650;color:#163c4f}
 #quickTranslation{max-height:4.5em;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;padding:5px 8px;border-radius:6px;background:#e7f2f8;color:#163c4f}
+#joinPanel input{width:100%;box-sizing:border-box}
+#contractorWho{margin:6px 0;color:#17384c}
+#contractorWorkspace{padding:0;background:transparent;border:0}
+.contractor-pickers{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.65fr);gap:6px}
+.contractor-pickers select{width:100%;min-width:0;margin-top:4px;text-overflow:ellipsis}
+.contractor-controls,.contractor-pages{margin:8px 0}
+.contractor-pages{align-items:center}
+.contractor-pages output{min-width:3.5rem;text-align:center;font-weight:700}
+.contractor-scroll{overflow:auto;max-height:66dvh;overscroll-behavior:contain;border-radius:8px;background:#223444}
+.contractor-paper{position:relative;margin:auto;line-height:0}
+.contractor-paper canvas{width:100%;height:auto;display:block}
+.contractor-marks{position:absolute;inset:0;pointer-events:none}
+.contractor-mark{position:absolute;transform:translate(-50%,-50%);min-width:32px;min-height:32px;padding:3px 6px;border:2px solid white;border-radius:18px;box-shadow:0 1px 4px #0007;color:white;background:#64748b;font-weight:800;line-height:1.15;pointer-events:auto}
+.contractor-mark[data-issue-type=quality]{background:#ae4d05}
+.contractor-mark[data-issue-type=safety]{background:#cc2626}
+.contractor-mark[data-lifecycle=overdue]{background:#7331a1}
+.contractor-mark[data-lifecycle=improved]{background:#1762b5}
+.contractor-mark[data-lifecycle=accepted]{background:#16834b}
+#contractorWorkspace details{margin-top:8px;padding:8px;border:1px solid #c4d7df;border-radius:8px;background:white}
+.contractor-issue{display:grid;gap:4px;text-align:left;width:100%;margin:6px 0;overflow-wrap:anywhere}
+#contractorWorkspace dialog{box-sizing:border-box;width:min(720px,calc(100% - 18px));max-height:85dvh;border:1px solid #c4d7df;border-radius:12px;padding:12px;color:#17384c}
+#contractorWorkspace dialog::backdrop{background:#102439b8}
+#contractorWorkspace dialog .tools{justify-content:space-between;align-items:center}
+#contractorWorkspace dialog p{white-space:pre-wrap;overflow-wrap:anywhere}
+.contractor-photos{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.contractor-photos figure{min-width:0;margin:0}
+.contractor-photos img{display:block;width:100%;height:auto;object-fit:contain}
 #personnelTree .personnel-dialog{width:min(460px,calc(100% - 20px));max-height:min(90dvh,720px);padding:0;border:1px solid #b4ced8;border-radius:14px;background:#fff;color:#153647;overflow:auto;box-sizing:border-box}
 #personnelTree .personnel-dialog::backdrop{background:#112f42aa}
 #personnelTree .personnel-dialog header{position:sticky;top:0;background:#174c62;color:#fff;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px}

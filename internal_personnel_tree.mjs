@@ -239,7 +239,7 @@ export function mountPersonnelTree({root,request,isCurrent,selectedProject,descr
  function displayCode(slot,value,group,run){
   slot.replaceChildren();
   if(!value?.code){slot.textContent=value?.status==='not_saved'?'Mã cũ chưa có bản có thể xem lại. Chọn Đổi mã để tạo mã mới có thể sao chép.':'Không có mã đang lưu. Có thể cấp hoặc đổi mã trong hồ sơ.';return;}
-  const code=el('input'),link=el('input');code.value=value.code;link.value=location.origin+(group==='contractor'?'/contractor.html':'/internal.html')+'#join='+encodeURIComponent(value.code);
+  const code=el('input'),link=el('input');code.value=value.code;link.value=location.origin+'/internal.html'+'#join='+encodeURIComponent(value.code);
   code.readOnly=link.readOnly=true;
   code.autocomplete=link.autocomplete='off';
   const copy=value=>async()=>{if(!modalAlive(run))return;try{await navigator.clipboard.writeText(value);}catch{const el=value===code.value?code:link;el.select();document.execCommand('copy');}};
