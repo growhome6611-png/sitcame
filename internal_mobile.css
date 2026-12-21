@@ -470,3 +470,13 @@ html.sitecam-handheld #viewer .offline-quick-actions button{min-height:2.25rem;f
 #contractorWorkspace .contractor-pages{margin:0;gap:3px}
 #contractorWorkspace .contractor-pages output{min-width:2.5rem}
 #contractorWorkspace.contractor-full [data-field=issues],#contractorWorkspace.contractor-full .contractor-settings{display:none}
+
+#contractorWorkspace .contractor-controls{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;touch-action:pan-x}
+#contractorWorkspace .contractor-controls>*{flex:none}
+#contractorWorkspace .contractor-pages{flex-wrap:nowrap}
+#contractorWorkspace .contractor-controls button{min-width:30px;padding:4px}
+#contractorWorkspace .contractor-pages output{min-width:30px;font-size:12px}
+#contractorWorkspace .contractor-settings:not([open]){display:none}
+#contractorWorkspace [data-field=pushToggle][aria-pressed=true]{background:#176384;color:white}
+#contractorWorkspace [data-field=issuesToggle]{font-size:20px}
+#contractorWorkspace [data-field=issues]{box-sizing:border-box;min-height:0}
