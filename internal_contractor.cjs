@@ -9,17 +9,26 @@ function allowedPin(p,m){return !!p&&p.deleted!==true&&mg.current(p).contractor=
 function compact(code){const s=String(code||''),m=/^(\d{1,9})-([A-Z0-9]{1,11})$/.exec(s);if(!m)return s;let h=2166136261;for(const a of m[2])h=Math.imul(h^a.charCodeAt(0),16777619)>>>0;const n=h%702;return m[1]+(n<26?String.fromCharCode(65+n):String.fromCharCode(65+Math.floor((n-26)/26),65+(n-26)%26));}
 function view(p){
  const a=mg.current(p),position=[p.x,p.y].every(n=>Number.isFinite(n)&&n>=0&&n<=1)?{x:p.x,y:p.y}:{};
- return {id:p.id,page:p.page,...position,code:p.pinCode?compact(p.pinCode):null,description:p.description,state:p.state,version:p.version,createdAt:p.createdAt,resolvedAt:p.resolvedAt||'',deadline:a.deadline,contractor:a.contractor,issueType:a.issueType,severity:a.severity,hasBefore:!!p.hasBefore,hasAfter:!!p.hasAfter};
+ return {id:p.id,page:p.page,...position,code:p.pinCode?compact(p.pinCode):null,description:p.description,state:p.state,version:p.version,createdAt:p.createdAt,updatedAt:p.updatedAt||'',resolvedAt:p.resolvedAt||'',deadline:a.deadline,contractor:a.contractor,issueType:a.issueType,severity:a.severity,hasBefore:!!p.hasBefore,hasAfter:!!p.hasAfter};
 }
+const profile=(id,p,m)=>({id,name:p.name,contractor:m.contractorName,memberName:m.name,category:m.category||'',title:m.title||'',fullDrawings:m.fullDrawings===true,generation:p.generation||0});
 async function handle({b,db,uid,isAdmin,anon,at,projects,mine,drive,cfg,messaging,now}){
  const admin=()=>{if(!isAdmin)c.fail('admin_required',403);};
  const member=()=>{if(!anon||isAdmin)c.fail('member_required',403);};
  if(b.op==='contractorProjects'){
   member();const s=await mine.where('contractorPortal','==',true).limit(51).get();if(s.size>50)c.fail('portal_limit',409);
-  const items=[];for(const d of s.docs){const pr=projects.doc(d.id);const [p,m]=await Promise.all([pr.get(),pr.collection('members').doc(uid).get()]);if(grantValid(p.data(),m.data()))items.push({id:d.id,name:p.data().name,contractor:m.data().contractorName,memberName:m.data().name,category:m.data().category||'',title:m.data().title||'',fullDrawings:m.data().fullDrawings===true});}return {items};
+  const items=[];for(const d of s.docs){const pr=projects.doc(d.id);const [p,m]=await Promise.all([pr.get(),pr.collection('members').doc(uid).get()]);if(grantValid(p.data(),m.data()))items.push(profile(d.id,p.data(),m.data()));}return {items};
  }
  const pr=projects.doc(c.id(b.projectId)), mr=pr.collection('members').doc(uid);
  async function access(t){member();const get=r=>t?t.get(r):r.get();const [ps,ms]=await Promise.all([get(pr),get(mr)]);if(!grantValid(ps.data(),ms.data()))c.fail('portal_forbidden',403);return ms.data();}
+ if(b.op==='contractorOfflineGrant'){
+  member();const [ps,ms]=await Promise.all([pr.get(),mr.get()]),p=ps.data(),m=ms.data();
+  if(!grantValid(p,m))c.fail('portal_forbidden',403);
+  const privateKey=process.env.SITECAM_OFFLINE_SIGNING_PRIVATE_KEY;
+  if(!privateKey)c.fail('offline_signing_not_configured',503);
+  const {issueOfflineGrant}=require('./internal_offline_grant.cjs');
+  return issueOfflineGrant({uid,projectId:pr.id,role:'contractor',generation:p.generation||0,now:Date.now()-120000,privateKey,contractor:profile(pr.id,p,m)});
+ }
  if(b.op==='contractorGrant'||b.op==='contractorRevoke'){
   admin();const target=c.id(b.uid),mref=pr.collection('members').doc(target),uref=db.collection('sitecamV8Devices').doc(target).collection('projects').doc(pr.id);
   return db.runTransaction(async t=>{const [ps,ms,us,cs,shared]=await Promise.all([t.get(pr),t.get(mref),t.get(uref),t.get(db.collection('sitecamV8CompanyDevices').doc(target)),t.get(db.collection('sitecamV8MultiDevices').doc(target))]),p=ps.data(),old=ms.data();if(cs.exists)c.fail('company_device_conflict',409);if(shared.exists)c.fail('multi_device_conflict',409);if(!p||p.archived===true)c.fail('not_found',404);
