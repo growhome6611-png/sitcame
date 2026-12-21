@@ -130,7 +130,7 @@ export function mountContractor({root,api,app,uid,vapidKey,say,showProfile,onEmp
   task=null;doc=null;storedDrawing=null;page=1;f.pdf.hidden=true;gestures.reset();
   f.page.textContent='';f.prev.disabled=f.next.disabled=true;
   f.marks.replaceChildren();f.canvas.width=f.canvas.height=0;
-  pins=[];f.rows.replaceChildren();f.count.textContent='Lỗi được giao / 整改问题';
+  pins=[];f.issueBadge.textContent='0';f.rows.replaceChildren();f.count.textContent='Lỗi được giao / 整改问题';
   closeDetail();closeReport();updateControls();
  }
  function selectOptions(el,items,choice,placeholder){
@@ -143,6 +143,7 @@ export function mountContractor({root,api,app,uid,vapidKey,say,showProfile,onEmp
   const p=profile(),inProject=queued.filter(op=>op.projectId===p?.id&&op.contractor===p.contractor);
   const saved=Push.stored(),enabled=saved?.uid===uid&&saved.expiresAt>Date.now()&&globalThis.Notification?.permission==='granted';
   f.pushOn.hidden=!!enabled;f.pushOn.disabled=!vapidKey||!projects.length||!navigator.onLine;
+  f.pushToggle.setAttribute('aria-pressed',String(!!enabled));
   f.pushOff.hidden=!enabled;f.pushOff.disabled=!navigator.onLine;
   f.project.disabled=!!job||!projects.length;f.drawing.disabled=!!job||!drawings.length;
   f.refresh.disabled=!!job||!navigator.onLine;
@@ -198,6 +199,7 @@ export function mountContractor({root,api,app,uid,vapidKey,say,showProfile,onEmp
  function renderList(){
   const issues=allowed()?visible():[];
   f.count.textContent='Lỗi được giao / 整改问题 ('+issues.length+')';
+  f.issueBadge.textContent=pins.filter(p=>p.state!=='closed').length;
   f.rows.replaceChildren();
   for(const pin of issues){
    const local=photoOp(pin),button=document.createElement('button');
@@ -537,6 +539,8 @@ export function mountContractor({root,api,app,uid,vapidKey,say,showProfile,onEmp
  f.report.oncancel=event=>{event.preventDefault();closeReport();};
  f.exportPdf.onclick=()=>exportReport('pdf');f.exportImages.onclick=()=>exportReport('png');
  const disablePush=()=>Push.disable({app,api,uid});
+ f.issuesToggle.onclick=()=>{f.issues.open=!f.issues.open;};
+ f.pushToggle.onclick=()=>{if(!f.pushOn.hidden&&!f.pushOn.disabled)f.pushOn.click();else {const panel=f.pushOff.closest('details');if(panel)panel.open=!panel.open;}};
  f.pushOn.onclick=action(async()=>{await Push.enable({app,api,uid,vapidKey,projects:projects.map(p=>p.id),alive});updateControls();sayIf('Đã bật thông báo.');});
  f.pushOff.onclick=action(async()=>{await disablePush();updateControls();sayIf('Đã tắt thông báo.');});
  async function handleOffline(){
