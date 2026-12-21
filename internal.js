@@ -21,7 +21,7 @@ import {createReportSnapshot,resolveReportDetail} from '/internal_report_snapsho
 import {normalizeReportLegacy} from '/internal_offline_photo_cache.mjs?v=10332';
 const reportPreferences=createReportPreferences();
 const projectFreshness=createProjectFreshness();
-import * as Push from '/internal_push_client.js?v=10340';
+import * as Push from '/internal_push_client.js?v=10341';
 import {mountNotifications,LIMIT as NOTICE_LIMIT} from '/internal_notifications.js?v=10329';
 import {thumbnail} from './company_bridge.js?v=91010';
 const $=id=>document.getElementById(id),say=t=>$('notice').textContent=t,uid=()=>crypto.randomUUID();
@@ -1478,15 +1478,16 @@ function closeContractor(){
  $('contractorWho').textContent='';
 }
 async function showContractor({code='',search='',quiet=false}={}){
- if(!navigator.onLine||!contractorConfig){
+ const offline=!navigator.onLine;
+ if(offline&&code||!contractorConfig){
   if(quiet)return false;
   throw Error('Cần kết nối mạng để mở công trình nhà thầu.');
  }
  let scope=epoch;
  try{
-  contractorModule??=import('/contractor.js?v=10340').catch(error=>{contractorModule=null;throw error;});
+  contractorModule??=import('/contractor.js?v=10341').catch(error=>{contractorModule=null;throw error;});
   const module=await contractorModule;
-  contractorConnection??=module.createContractorConnection(contractorConfig).catch(error=>{contractorConnection=null;throw error;});
+  contractorConnection??=module.createContractorConnection(contractorConfig,{offline}).catch(error=>{contractorConnection=null;throw error;});
   const connection=await bootDeadline(contractorConnection,'Không khôi phục được phiên nhà thầu. Hãy thử lại.',14000);
   if(scope!==epoch)return false;
   const identity=await connection.connect(!!code);
@@ -1494,7 +1495,8 @@ async function showContractor({code='',search='',quiet=false}={}){
   if(!identity){if(quiet)return false;throw Error('Không mở được phiên nhà thầu trên thiết bị này.');}
   const grant=code?await identity.api('join',{code}):null;
   if(grant&&grant.projectRole!=='contractor')throw Error('Mã này không phải mã nhà thầu.');
-  const {items}=await identity.api('contractorProjects');
+  const storage=module.contractorStorage(identity.uid);
+  const items=offline?(await storage.list()).map(pack=>pack.profile):(await identity.api('contractorProjects')).items;
   if(scope!==epoch)return false;
   if(saveBusy||flushing||editorDirty())throw Error('Lưu hoặc đóng ghi chú đang sửa trước khi đổi tài khoản.');
   if(!items.length){
@@ -1509,8 +1511,9 @@ async function showContractor({code='',search='',quiet=false}={}){
   $('anonymous').hidden=true;$('joinToggle').hidden=$('logout').hidden=false;
   contractorView=module.mountContractor({
    root:$('contractorWorkspace'),api:identity.api,app:identity.app,uid:identity.uid,vapidKey:pushKey,say,
+   store:storage,isIdentityCurrent:identity.isCurrent,prepareShell:()=>Push.shellStatus(true),
    showProfile:text=>{$('contractorWho').textContent=text;},
-   onEmpty:()=>{$('contractorWho').textContent='';$('joinPanel').hidden=false;say('Thiết bị chưa có quyền nhà thầu còn hiệu lực. Nhập mã được cấp để tham gia.');}
+   onEmpty:message=>{$('contractorWho').textContent='';$('joinPanel').hidden=false;say(message||'Thiết bị chưa có quyền nhà thầu còn hiệu lực. Nhập mã được cấp để tham gia.');}
   });
   await contractorView.refresh({items,projectId:grant?.projectId,jump});
   return true;
@@ -1852,7 +1855,7 @@ async function loadPersonnelTree(){
  const scope=epoch;
  try{
   if(!personnelTree){
-   const module=await (personnelImport??=import('/internal_personnel_tree.mjs?v=10340').catch(error=>{personnelImport=null;throw error;}));
+   const module=await (personnelImport??=import('/internal_personnel_tree.mjs?v=10341').catch(error=>{personnelImport=null;throw error;}));
    if(scope!==epoch||!$('admin').open||session?.role!=='admin')return;
    personnelTree??=module.mountPersonnelTree({
     root:$('personnelTree'),request:api,
@@ -1913,6 +1916,11 @@ const resumeSession=resumeAccount=async (u,{skipContractor=false}={})=>{
  $('joinPanel').hidden=!!u&&!u.isAnonymous;
  const first=initialEntry;initialEntry=false;
  let inviteError='';
+ if(first&&!skipContractor&&!navigator.onLine&&entryRole()==='contractor'){
+  if(await showContractor({quiet:true}))return;
+  say('Chưa mở được công trình nhà thầu ngoại tuyến. Kết nối mạng để xác thực hoặc tải lại dữ liệu.');
+  return;
+ }
  if(first&&!skipContractor&&!joinAfterAuth&&navigator.onLine){
   let code='';
   try{code=parseJoin(invited);}catch(error){inviteError=error.message;}
@@ -2493,7 +2501,7 @@ async function exportReport(format){
  releaseReportURL();setReportBusy(true);let mapCanvas=null,lastPage=0,task=null;
  try{
   reportStatus('Đang chuẩn bị báo cáo từ dữ liệu đã lưu…');await authorizeReport(c,run,warning);if(!alive())return;
-  const m=warning?await import('/internal_warning.js?v=8400'):await import('/internal_report.js?v=10334');if(!alive())return;
+  const m=warning?await import('/internal_warning.js?v=8400'):await import('/internal_report.js?v=10341');if(!alive())return;
   const details=new Map(selected.map(r=>[r.pin.id,r.entry]));
   const result=await (warning?m.buildNotice:m.buildReport)({notice,meta:{project:c.projectName,drawing:c.drawingName,at:c.at||new Date().toISOString(),localCount},items,format,layout:$('reportLayout').value,quality:$('reportQuality').value,author:$('reportAuthor').value,includeStats:$('reportStats').checked,issueType:$('reportIssueType').value,pinStyle,alive,progress:t=>{if(alive())reportStatus(t);},
    detail:async pin=>{

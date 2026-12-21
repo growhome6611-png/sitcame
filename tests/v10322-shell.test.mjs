@@ -41,7 +41,7 @@ test('the current client accepts the actual worker preparation and subsequent ch
  await withBrowser(registration,async()=>{
   const first=await client.shellStatus(true);
   assert.equal(first.ok,true);
-  assert.equal(first.release,'v102-stage68');
+  assert.equal(first.release,'v102-stage69');
   assert.ok(stores.get('sitecamInternalShell-'+first.release)?.has('/__sitecam_internal_shell_ready_'+first.release.replaceAll('-','_')+'__'),'prepared releases must be discoverable by later offline fallback');
   assert.equal(first.count,requested.length);
   assert.ok(first.count>30);

@@ -1,12 +1,15 @@
-"""Common SiteCam entry, scoped contractor PDF pins and legacy sessions."""
+"""Common entry, scoped PDF pins, prepared projects and contractor outbox."""
 import base64
+from io import BytesIO
 import json
 import mimetypes
 import os
+import subprocess
 from pathlib import Path
 from urllib.parse import urlparse
 
 import fitz
+from PIL import Image
 from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parent
@@ -51,11 +54,34 @@ with fitz.open() as doc:
         sheet.draw_rect(fitz.Rect(40, 40, 510, 335), color=(0, 0, 0))
     pdf = doc.tobytes()
 encoded_pdf = base64.b64encode(pdf).decode()
+buffer = BytesIO()
+Image.new('RGB',(64,64),'#db3219').save(buffer,format='JPEG')
+photo = 'data:image/jpeg;base64,'+base64.b64encode(buffer.getvalue()).decode()
+fixture_keys = json.loads(subprocess.check_output(['node','-e',r'''
+const {generateKeyPairSync}=require('node:crypto');
+const {issueOfflineGrant}=require('./internal_offline_grant.cjs');
+const {publicKey,privateKey}=generateKeyPairSync('ec',{namedCurve:'prime256v1'});
+const key=privateKey.export({format:'pem',type:'pkcs8'});
+const grant=fullDrawings=>issueOfflineGrant({uid:'existing-contractor-device',projectId:'growin',role:'contractor',generation:0,
+ privateKey:key,now:Date.now()-10000,contractor:{name:'Growin',contractor:'Toàn Tới',memberName:'Toàn Tới',title:'Đội trưởng',fullDrawings}});
+console.log(JSON.stringify({publicKey:publicKey.export({format:'jwk'}),full:grant(true),restricted:grant(false)}));
+'''],cwd=ROOT))
 
 
 def visit(browser, path='/', *, full=True, legacy=False, empty=False):
     page = browser.new_page(viewport={'width': 390, 'height': 850}, is_mobile=True,
-                            has_touch=True, service_workers='block')
+                            has_touch=True, service_workers='block',accept_downloads=True)
+    page.add_init_script('''
+      window.setTestOffline=(offline)=>{
+        sessionStorage.setItem('test-offline',offline?'1':'0');
+        window.dispatchEvent(new Event(offline?'offline':'online'));
+      };
+      Object.defineProperty(navigator,'onLine',{get:()=>sessionStorage.getItem('test-offline')!=='1'});
+      const reg={scope:location.origin+'/internal.html',update:async()=>{},active:{
+        postMessage(msg,ports){ports[0].postMessage({ok:true,version:'v102-stage2',release:'v102-stage69'});}
+      }};
+      Object.defineProperty(navigator,'serviceWorker',{value:{register:async()=>reg,getRegistration:async()=>reg}});
+    ''')
     if legacy:
         page.add_init_script("localStorage.setItem('sitecam-contractor','existing-contractor-device')")
     calls = []
@@ -64,12 +90,15 @@ def visit(browser, path='/', *, full=True, legacy=False, empty=False):
     target_drawing = {'id': 'assigned-plan', 'name': 'Bản vẽ được giao',
                       **({'viewPdf': True, 'size': len(pdf)} if full else {})}
     issue = dict(pin)
+    profile = {'id':'growin','name':'Growin','contractor':'Toàn Tới','memberName':'Toàn Tới','title':'Đội trưởng','fullDrawings':full,'generation':0}
+    after = ''
 
     def route(request):
+        nonlocal after
         url = urlparse(request.request.url)
         if url.path == '/api/internal':
             if request.request.method == 'GET':
-                request.fulfill(json={'configured': True, 'config': {'projectId': 'demo-sitecam'}, 'vapidKey': ''})
+                request.fulfill(json={'configured': True, 'config': {'projectId': 'demo-sitecam','apiKey':'fixture','appId':'fixture'}, 'vapidKey': ''})
                 return
             body = request.request.post_data_json
             calls.append((request.request.headers.get('authorization'), body))
@@ -81,8 +110,10 @@ def visit(browser, path='/', *, full=True, legacy=False, empty=False):
                 payload = ({'projectId': 'growin', 'projectRole': 'contractor', 'memberName': 'Đội trưởng'}
                            if body['code'] == CODE else {'projectId': 'field', 'name': 'Công trình hiện trường', 'projectRole': 'engineer'})
             elif op == 'contractorProjects':
-                payload = {'items': [{'id': 'growin', 'name': 'Growin', 'contractor': 'Toàn Tới',
-                                      'title': 'Đội trưởng', 'fullDrawings': full}]}
+                payload = {'items':[profile]}
+            elif op == 'contractorOfflineGrant':
+                assert body['projectId']=='growin'
+                payload = fixture_keys['full' if full else 'restricted']
             elif op == 'contractorDrawings':
                 assert body['projectId'] == 'growin'
                 rows = ([{'id': 'empty-plan', 'name': 'Bản vẽ A', 'viewPdf': True, 'size': len(pdf)}]
@@ -90,16 +121,17 @@ def visit(browser, path='/', *, full=True, legacy=False, empty=False):
                 payload = {'items': [] if empty else [*rows, target_drawing],
                            'preferredDrawingId': 'assigned-plan' if body.get('preferAssigned') else ''}
             elif op == 'contractorPins':
-                assert body['drawingId'] == 'assigned-plan'
-                payload = {'items': [issue]}
+                assert body['drawingId'] in ('empty-plan','assigned-plan')
+                payload = {'items':[issue] if body['drawingId']=='assigned-plan' else []}
             elif op == 'contractorDrawingChunk':
-                assert full and body['drawingId'] == 'assigned-plan' and body['offset'] == 0
+                assert full and body['drawingId'] in ('empty-plan','assigned-plan') and body['offset'] == 0
                 payload = {'offset': 0, 'data': encoded_pdf}
             elif op == 'contractorDetail':
                 assert body['pinId'] == 'assigned'
-                payload = {'pin': issue, 'media': {'before': 'data:image/jpeg;base64,/9j/2Q=='}}
+                payload = {'pin': issue, 'media': {'before':photo,'after':after}}
             elif op == 'contractorSubmit':
                 assert body['pinId'] == 'assigned' and body['after'].startswith('data:image/jpeg;base64,')
+                after = body['after']
                 issue.update(state='progress', hasAfter=True, version=2, deadline='')
                 payload = {'pin': issue}
             else:
@@ -112,6 +144,9 @@ def visit(browser, path='/', *, full=True, legacy=False, empty=False):
                 return
         if url.netloc != 'sitecam.test':
             request.abort()
+            return
+        if url.path == '/internal_offline_public_key.mjs':
+            request.fulfill(content_type='text/javascript',body='export const OFFLINE_TRUSTED_KEY='+json.dumps(fixture_keys['publicKey'])+';')
             return
         file = ROOT / (url.path.lstrip('/') or 'index.html')
         if not file.is_file():
@@ -156,16 +191,51 @@ with sync_playwright() as pw:
     expect(marker).to_have_count(1)
     assert marker.evaluate("el=>el.style.left") == '37%'
     expect(marker).to_have_attribute('data-lifecycle', 'overdue')
+    scroll = page.locator('[data-field=scroll]')
+    box = scroll.bounding_box()
+    x,y = box['x']+box['width']/2,box['y']+box['height']/2
+    cdp = page.context.new_cdp_session(page)
+    def touch(kind,points):
+        cdp.send('Input.dispatchTouchEvent',{'type':kind,'touchPoints':[{'x':px,'y':py,'id':i} for i,(px,py) in enumerate(points)]})
+    touch('touchStart',[(x-25,y),(x+25,y)])
+    touch('touchMove',[(x-65,y),(x+65,y)])
+    touch('touchEnd',[])
+    page.wait_for_function('document.querySelector(".contractor-scroll").scrollWidth>innerWidth*1.5')
+    left=scroll.evaluate('el=>el.scrollLeft')
+    touch('touchStart',[(x,y)])
+    touch('touchMove',[(x-65,y)])
+    touch('touchEnd',[])
+    assert scroll.evaluate('el=>el.scrollLeft')>left
+    page.locator('[data-field=prepare]').click()
+    expect(page.locator('#notice')).to_contain_text('Đã lưu 2 bản vẽ',timeout=20000)
+    before_network=len(calls)
+    page.evaluate('setTestOffline(true)')
+    expect(page.locator('#notice')).to_contain_text('Chạm ghim')
+    expect(page.locator('[data-field=offlineStatus]')).to_contain_text('Ngoại tuyến')
     marker.click()
     expect(page.locator('[data-field=description]')).to_have_text(pin['description'])
-    image = page.evaluate("""()=>{
-     const c=document.createElement('canvas');c.width=c.height=64;
-     const g=c.getContext('2d');g.fillStyle='red';g.fillRect(0,0,64,64);
-     return c.toDataURL('image/jpeg').split(',')[1];
-    }""")
     page.locator('[data-field=photo]').set_input_files(
-        {'name': 'anh.jpg', 'mimeType': 'image/jpeg', 'buffer': base64.b64decode(image)})
+        {'name': 'anh.jpg', 'mimeType': 'image/jpeg', 'buffer': buffer.getvalue()})
     page.locator('[data-field=submit]').click()
+    expect(page.locator('#notice')).to_contain_text('chờ đồng bộ')
+    expect(marker).to_have_attribute('data-pending', 'true')
+    expect(page.locator('[data-field=waiting]')).to_have_text('1')
+    page.reload(wait_until='domcontentloaded')
+    expect(page.locator('[data-field=page]')).to_have_text('2/2')
+    expect(marker).to_have_attribute('data-pending', 'true')
+    assert len(calls)==before_network
+    page.locator('[data-field=reportOpen]').click()
+    with page.expect_download() as downloaded:
+        page.locator('[data-field=exportPdf]').click()
+    with fitz.open(downloaded.value.path()) as report:
+        assert report.page_count
+        assert 'chưa đồng bộ' in report.metadata['subject']
+    assert len(calls)==before_network
+    page.locator('[data-field=reportClose]').click()
+    page.evaluate('setTestOffline(false)')
+    expect(page.locator('[data-field=page]')).to_have_text('2/2')
+    assert not any(body['op']=='contractorSubmit' for _,body in calls)
+    page.locator('[data-field=refresh]').click()
     expect(page.locator('#notice')).to_contain_text('Chờ kỹ sư nghiệm thu')
     expect(marker).to_have_attribute('data-lifecycle', 'improved')
     assert sum(body['op']=='join' for _, body in calls) == 1
@@ -189,6 +259,20 @@ with sync_playwright() as pw:
     check_project(page, calls)
     expect(page.locator('[data-field=pdf]')).to_be_hidden()
     expect(page.locator('#notice')).to_contain_text('quyền xem PDF')
+    page.locator('[data-field=prepare]').click()
+    expect(page.locator('#notice')).to_contain_text('Đã lưu 1 bản vẽ')
+    before_network=len(calls)
+    page.evaluate('setTestOffline(true)')
+    expect(page.locator('[data-field=offlineStatus]')).to_contain_text('Ngoại tuyến')
+    page.locator('[data-field=rows] button').first.click()
+    expect(page.locator('[data-field=description]')).to_have_text(pin['description'])
+    expect(page.locator('[data-field=before]')).to_be_visible()
+    page.locator('[data-field=close]').click()
+    page.locator('[data-field=reportOpen]').click()
+    with page.expect_download() as downloaded:
+        page.locator('[data-field=exportImages]').click()
+    assert downloaded.value.suggested_filename.endswith('.png')
+    assert len(calls)==before_network
     assert not any(body['op']=='contractorDrawingChunk' for _, body in calls)
     assert not errors, errors
     page.close()
@@ -210,4 +294,4 @@ with sync_playwright() as pw:
     assert not errors, errors
     browser.close()
 
-print('PASS common contractor entry, automatic assigned drawing, PDF markers, photo submission, legacy UID, restricted permissions and empty assignment')
+print('PASS shared entry, pinch/pan, project preload, cold offline draft and PDF report, manual upload, legacy UID and restricted permissions')

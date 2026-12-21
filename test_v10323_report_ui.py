@@ -251,7 +251,8 @@ with tempfile.TemporaryDirectory(prefix='sitecam-report-ui-') as temp,sync_playw
     assert page.locator('#reportPDF').is_disabled() and 'Kết nối mạng' in page.locator('#reportPanel #reportStatus').inner_text();no_network(page)
     page.evaluate('reportUI.online(true);window.allowAccess=true');page.locator('#reportLoad').click();loaded(page)
     assert page.locator('#reportAuthor').input_value()=='Nguyễn Minh An' and page.evaluate('accessCalls')==1
-    page.select_option('#reportLayout','landscape');page.evaluate('window.denyAccessAt=3');page.locator('#reportPDF').click();page.wait_for_timeout(250)
+    page.select_option('#reportLayout','landscape');page.evaluate('window.denyAccessAt=3');page.locator('#reportPDF').click()
+    page.wait_for_function('accessCalls >= 3 && !reportUI.busy()')
     assert page.locator('#reportPanel #reportDownload').is_hidden() and not page.locator('#reportPanel #reportDownload').get_attribute('href')
     assert page.evaluate('accessCalls')==3 and all(q['op']=='projectAccess' for q in page.evaluate('apiCalls'))
     finish(page,errors);browser.close()

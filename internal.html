@@ -1,13 +1,17 @@
-<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><script>(function(){var touch=/Android|iPhone|iPod|Mobile/i.test(navigator.userAgent)||(/Mac/i.test(navigator.platform)&&navigator.maxTouchPoints>1)||(matchMedia("(pointer: coarse)").matches&&matchMedia("(hover: none)").matches);if(!touch)return;document.documentElement.classList.add("sitecam-handheld");var meta=document.querySelector('meta[name="viewport"]');if(meta){var w=screen.width;if(innerWidth<innerHeight&&w>=280&&w<=600&&innerWidth>w*1.3)meta.content="width="+w+",initial-scale=1,viewport-fit=cover";} })();</script><title>SiteCam V10.3.33</title><link rel="stylesheet" href="/company_portal.css?v=7230"><link rel="stylesheet" href="/internal_mobile.css?v=10340"><link rel="manifest" href="/internal.webmanifest"><link rel="apple-touch-icon" href="/icons/sitecam-192.png"></head><body><header><strong>SiteCam V10.3.33</strong><a id="classicCameraLink" href="/index.html?camera=1" class="headicon" aria-label="Camera SiteCam cũ" title="Camera SiteCam cũ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg></a><a id="classicWarningLink" href="/index.html?view=warning" class="headicon" title="Lập biên bản SiteWarning / 整改单" aria-label="Lập biên bản SiteWarning"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7"/></svg></a><button id="login" title="Quản trị · Google / 管理员" aria-label="Quản trị · Google / 管理员"><span>Quản trị · Google</span><svg class="accountIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4v5c0 4-3 7-8 9-5-2-8-5-8-9V7z"/><path d="m9 12 2 2 4-4"/></svg></button><button id="anonymous" title="Thành viên / 成员" aria-label="Thành viên / 成员"><span>Thành viên</span><svg class="accountIcon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></button><button id="adminToggle" class="headicon" title="Quản trị / 管理" aria-label="Quản trị" hidden></button><button id="joinToggle" class="headicon" title="Tham gia công trình" aria-label="Tham gia công trình" hidden></button><button id="logout" class="headicon" title="Đăng xuất / rời thiết bị" aria-label="Đăng xuất" hidden></button></header><main><p id="notice" role="status">Đang kiểm tra cấu hình…</p><button id="bootRetry" type="button" hidden>Tải lại / 重试</button><p id="contractorWho" hidden></p><section id="joinPanel" hidden><h3>Nhập mã truy cập / 输入访问码</h3><label id="legacyJoinName" hidden>Họ tên (chỉ dùng mã chung SC)<input id="joinName" maxlength="100" autocomplete="name" placeholder="Họ tên của bạn"></label><label>Mã truy cập<input id="joinCode" maxlength="1000" autocomplete="off" placeholder="Mã ST-… / NT-… / CT-… hoặc link mời"></label><button id="join">Tham gia / 加入</button><p><small>Dùng mã SiteCam hoặc link mời được cấp để mở công trình của bạn.</small></p></section><section id="contractorWorkspace" hidden aria-label="Bản vẽ và lỗi được giao">
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><script>(function(){var touch=/Android|iPhone|iPod|Mobile/i.test(navigator.userAgent)||(/Mac/i.test(navigator.platform)&&navigator.maxTouchPoints>1)||(matchMedia("(pointer: coarse)").matches&&matchMedia("(hover: none)").matches);if(!touch)return;document.documentElement.classList.add("sitecam-handheld");var meta=document.querySelector('meta[name="viewport"]');if(meta){var w=screen.width;if(innerWidth<innerHeight&&w>=280&&w<=600&&innerWidth>w*1.3)meta.content="width="+w+",initial-scale=1,viewport-fit=cover";} })();</script><title>SiteCam V10.3.34</title><link rel="stylesheet" href="/company_portal.css?v=7230"><link rel="stylesheet" href="/internal_mobile.css?v=10341"><link rel="manifest" href="/internal.webmanifest"><link rel="apple-touch-icon" href="/icons/sitecam-192.png"></head><body><header><strong>SiteCam V10.3.34</strong><a id="classicCameraLink" href="/index.html?camera=1" class="headicon" aria-label="Camera SiteCam cũ" title="Camera SiteCam cũ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg></a><a id="classicWarningLink" href="/index.html?view=warning" class="headicon" title="Lập biên bản SiteWarning / 整改单" aria-label="Lập biên bản SiteWarning"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7"/></svg></a><button id="login" title="Quản trị · Google / 管理员" aria-label="Quản trị · Google / 管理员"><span>Quản trị · Google</span><svg class="accountIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4v5c0 4-3 7-8 9-5-2-8-5-8-9V7z"/><path d="m9 12 2 2 4-4"/></svg></button><button id="anonymous" title="Thành viên / 成员" aria-label="Thành viên / 成员"><span>Thành viên</span><svg class="accountIcon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></button><button id="adminToggle" class="headicon" title="Quản trị / 管理" aria-label="Quản trị" hidden></button><button id="joinToggle" class="headicon" title="Tham gia công trình" aria-label="Tham gia công trình" hidden></button><button id="logout" class="headicon" title="Đăng xuất / rời thiết bị" aria-label="Đăng xuất" hidden></button></header><main><p id="notice" role="status">Đang kiểm tra cấu hình…</p><button id="bootRetry" type="button" hidden>Tải lại / 重试</button><p id="contractorWho" hidden></p><section id="joinPanel" hidden><h3>Nhập mã truy cập / 输入访问码</h3><label id="legacyJoinName" hidden>Họ tên (chỉ dùng mã chung SC)<input id="joinName" maxlength="100" autocomplete="name" placeholder="Họ tên của bạn"></label><label>Mã truy cập<input id="joinCode" maxlength="1000" autocomplete="off" placeholder="Mã ST-… / NT-… / CT-… hoặc link mời"></label><button id="join">Tham gia / 加入</button><p><small>Dùng mã SiteCam hoặc link mời được cấp để mở công trình của bạn.</small></p></section><section id="contractorWorkspace" hidden aria-label="Bản vẽ và lỗi được giao">
  <div class="contractor-pickers">
   <label>Công trình / 项目<select data-field="project"></select></label>
   <label>Bản vẽ / 图纸<select data-field="drawing"></select></label>
  </div>
  <div class="tools contractor-controls">
-  <button type="button" data-field="refresh">Tải lại</button>
-  <button type="button" data-field="pushOn" disabled>Bật thông báo</button>
-  <button type="button" data-field="pushOff" hidden>Tắt thông báo</button>
+  <button type="button" data-field="refresh" aria-label="Đồng bộ" title="Đồng bộ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5M5 10a7 7 0 0 1 12-4l3 4M4 14l3 4a7 7 0 0 0 12-4"/></svg><span data-field="waiting" class="contractor-waiting" hidden></span></button>
+  <button type="button" data-field="prepare" aria-label="Chuẩn bị ngoại tuyến toàn công trình" title="Chuẩn bị ngoại tuyến"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/></svg></button>
+  <button type="button" data-field="reportOpen" aria-label="Xuất báo cáo cải thiện" title="Xuất báo cáo cải thiện"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7m-7 4h7"/></svg></button>
+  <button type="button" data-field="expand" aria-label="Toàn màn hình bản vẽ" aria-pressed="false" title="Toàn màn hình bản vẽ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9V5h4m6 0h4v4m0 6v4h-4m-6 0H5v-4"/></svg></button>
+  <label class="contractor-auto"><input data-field="auto" type="checkbox"> Tự đồng bộ</label>
  </div>
+ <p data-field="offlineStatus" class="contractor-status" role="status"></p>
+ <button type="button" data-field="stopPrepare" hidden>Dừng tải ngoại tuyến</button>
  <div data-field="pdf" hidden>
   <div class="tools contractor-pages">
    <button type="button" data-field="prev" aria-label="Trang trước">‹</button>
@@ -28,6 +32,10 @@
   <label>Trạng thái / 状态<select data-field="filter"><option value="all">Tất cả</option><option value="open">Chưa xử lý</option><option value="progress">Đang xử lý</option><option value="closed">Đã nghiệm thu</option></select></label>
   <div data-field="rows"></div>
  </details>
+ <details class="contractor-settings"><summary>Thông báo / 通知</summary>
+  <button type="button" data-field="pushOn" disabled>Bật thông báo</button>
+  <button type="button" data-field="pushOff" hidden>Tắt thông báo</button>
+ </details>
  <dialog data-field="detail" aria-labelledby="contractorDetailTitle">
   <div class="tools">
    <h2 id="contractorDetailTitle" data-field="title"></h2>
@@ -39,8 +47,21 @@
    <figure><figcaption>Ảnh cải thiện / 整改后</figcaption><img data-field="after" alt="Ảnh cải thiện" hidden></figure>
   </div>
   <p data-field="detailStatus" role="status"></p>
-  <div data-field="submitPanel"><label>Ảnh cải thiện<input data-field="photo" type="file" accept="image/*"></label>
-  <button type="button" data-field="submit">Gửi ảnh cải thiện</button></div>
+  <div data-field="submitPanel">
+   <div class="tools"><button type="button" data-field="cameraOpen">Chụp ảnh cải thiện</button><button type="button" data-field="galleryOpen">Chọn ảnh trong máy</button></div>
+   <input data-field="camera" type="file" accept="image/*" capture="environment" hidden>
+   <input data-field="photo" type="file" accept="image/*" hidden>
+   <img data-field="selectedPhoto" alt="Ảnh cải thiện vừa chọn" hidden>
+   <button type="button" data-field="submit" disabled>Lưu ảnh cải thiện</button>
+  </div>
+ </dialog>
+ <dialog data-field="report" aria-labelledby="contractorReportTitle">
+  <div class="tools"><h2 id="contractorReportTitle">Báo cáo cải thiện / 整改报告</h2><button type="button" data-field="reportClose" aria-label="Đóng báo cáo">×</button></div>
+  <p data-field="reportContext"></p>
+  <div data-field="reportRows"></div>
+  <p data-field="reportStatus" role="status"></p>
+  <div class="tools"><button type="button" data-field="exportPdf">Xuất PDF</button><button type="button" data-field="exportImages">Xuất ảnh</button></div>
+  <a data-field="reportDownload" hidden></a>
  </dialog>
 </section><div id="body" hidden><p id="who"></p><details id="admin" hidden><summary>Quản trị / 管理 <span>×</span></summary><details id="translationSettings" class="personnel-advanced">
  <summary>Cài đặt dịch nội dung lỗi</summary>
@@ -84,9 +105,9 @@
   login.disabled=member.disabled=true;
   retry.onclick=function(){const u=new URL(location.href);u.searchParams.set('sc_reload',Date.now().toString(36));location.replace(u.href);};
   function failed(text){notice.textContent=text+' Bấm Tải lại; không xóa dữ liệu trình duyệt.';retry.hidden=false;}
-  notice.textContent='Đang tải chương trình SiteCam V10.3.33…';
+  notice.textContent='Đang tải chương trình SiteCam V10.3.34…';
   let settled=false;
   const timer=setTimeout(function(){if(!settled)failed('Tải chương trình SiteCam quá thời gian. Kiểm tra mạng hoặc trình chặn nội dung.');},15000);
-  import('/internal.js?v=10340').then(function(mod){settled=true;clearTimeout(timer);retry.hidden=true;return mod.startSiteCam();}).catch(function(err){settled=true;clearTimeout(timer);console.error('SiteCam startup module:',err);failed('Không tải hoặc khởi tạo được chương trình SiteCam. Mở F12 → Console để xem lỗi kỹ thuật.');});
+  import('/internal.js?v=10341').then(function(mod){settled=true;clearTimeout(timer);retry.hidden=true;return mod.startSiteCam();}).catch(function(err){settled=true;clearTimeout(timer);console.error('SiteCam startup module:',err);failed('Không tải hoặc khởi tạo được chương trình SiteCam. Mở F12 → Console để xem lỗi kỹ thuật.');});
 })();
 </script><script>(function(){var rules={notice:'Chạm giữ vị trí để ghim · Chạm ghim để xem ảnh / ghi chú.',sync:'Đã kết nối đồng bộ tức thời'};Object.keys(rules).forEach(function(id){var el=document.getElementById(id);function update(){el.classList.toggle('compact-normal-message',el.textContent.trim()===rules[id]);}new MutationObserver(update).observe(el,{childList:true,characterData:true,subtree:true});update();});})();</script><script>(function(){if(!document.documentElement.classList.contains('sitecam-handheld'))return;var get=function(id){return document.getElementById(id);};var bar=document.querySelector('#viewer .viewerstatus');var selector=document.querySelector('#viewer .selector');var pager=document.querySelector('#viewer .planbar');if(!bar||!selector||!pager)return;var first=document.createDocumentFragment();['drawingSortToggle','full'].forEach(function(id){first.append(get(id));});var advanced=get('offlineAdvanced');advanced.append(get('open'),get('downloadAll'));bar.insertBefore(first,get('connectionToggle'));['prev','page','next','contractorFilterToggle'].forEach(function(id){bar.append(get(id));});selector.classList.add('compact-selects');pager.classList.add('compact-pager-moved');bar.classList.add('compact-action-bar');var who=get('who'),speed=get('drawingSpeed');var meta=document.createElement('div');meta.className='compact-identity';who.before(meta);meta.append(who,speed);})();</script><div id="sitewarningDialog" hidden></div></body></html>
