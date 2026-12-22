@@ -21,7 +21,7 @@ import {createReportSnapshot,resolveReportDetail} from '/internal_report_snapsho
 import {normalizeReportLegacy} from '/internal_offline_photo_cache.mjs?v=10332';
 const reportPreferences=createReportPreferences();
 const projectFreshness=createProjectFreshness();
-import * as Push from '/internal_push_client.js?v=10341';
+import * as Push from '/internal_push_client.js?v=10342';
 import {mountNotifications,LIMIT as NOTICE_LIMIT} from '/internal_notifications.js?v=10329';
 import {thumbnail} from './company_bridge.js?v=91010';
 const $=id=>document.getElementById(id),say=t=>$('notice').textContent=t,uid=()=>crypto.randomUUID();
@@ -1485,7 +1485,7 @@ async function showContractor({code='',search='',quiet=false}={}){
  }
  let scope=epoch;
  try{
-  contractorModule??=import('/contractor.js?v=10341').catch(error=>{contractorModule=null;throw error;});
+  contractorModule??=import('/contractor.js?v=10342').catch(error=>{contractorModule=null;throw error;});
   const module=await contractorModule;
   contractorConnection??=module.createContractorConnection(contractorConfig,{offline}).catch(error=>{contractorConnection=null;throw error;});
   const connection=await bootDeadline(contractorConnection,'Không khôi phục được phiên nhà thầu. Hãy thử lại.',14000);

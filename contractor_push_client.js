@@ -1,14 +1,18 @@
 const KEY='sitecam_contractor_push_registration';
 export function stored(){try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch{return null;}}
+const preference=uid=>'sitecam:contractor:push:'+uid;
+export function wanted(uid){try{return localStorage.getItem(preference(uid))!=='off';}catch{return true;}}
+export function setWanted(uid,value){localStorage.setItem(preference(uid),value?'on':'off');}
+export function supported(vapidKey){return !!(vapidKey&&globalThis.isSecureContext&&globalThis.Notification&&navigator.serviceWorker&&globalThis.PushManager);}
 function save(x){if(x)localStorage.setItem(KEY,JSON.stringify(x));else localStorage.removeItem(KEY);}
 let sdkPromise;
 const sdk=()=>sdkPromise||(sdkPromise=import('https://www.gstatic.com/firebasejs/11.10.0/firebase-messaging.js').catch(e=>{sdkPromise=null;throw e;}));
 async function worker(){const r=await navigator.serviceWorker.register('/contractor-push-sw.js',{scope:'/contractor.html',updateViaCache:'none'});if(r.active)return r;const w=r.installing||r.waiting;if(!w)throw Error('Bộ nhận thông báo chưa sẵn sàng.');await new Promise((resolve,reject)=>{const timer=setTimeout(()=>done(Error('Bộ nhận thông báo chưa sẵn sàng. Thử lại.')),15000);function done(e){clearTimeout(timer);w.removeEventListener('statechange',check);e?reject(e):resolve();}function check(){if(w.state==='activated')done();else if(w.state==='redundant')done(Error('Không cài được bộ nhận thông báo.'));}w.addEventListener('statechange',check);check();});return r;}
 let stopMessage;
-export async function enable({app,api,uid,projects,vapidKey,alive=()=>true}){
- if(!vapidKey||!globalThis.isSecureContext||!globalThis.Notification||!navigator.serviceWorker||!globalThis.PushManager)throw Error('Thiết bị hoặc máy chủ chưa hỗ trợ thông báo đẩy.');
- // Request permission directly from the click, before any network wait.
- if(await Notification.requestPermission()!=='granted')throw Error('Chưa cấp quyền thông báo. Kiểm tra cài đặt trình duyệt.');
+export async function enable({app,api,uid,projects,vapidKey,requestPermission=false,alive=()=>true}){
+ if(!supported(vapidKey))throw Error('Thiết bị hoặc máy chủ chưa hỗ trợ thông báo đẩy.');
+ const permission=requestPermission&&Notification.permission==='default'?await Notification.requestPermission():Notification.permission;
+ if(permission!=='granted')throw Error('Chưa cấp quyền thông báo. Kiểm tra cài đặt trình duyệt.');
  const s=await sdk();if(!await s.isSupported())throw Error('Trình duyệt không hỗ trợ FCM. iPhone: thêm cổng nhà thầu SiteCam vào màn hình chính và mở từ biểu tượng.');
  if(!alive())throw Error('Phiên đã thay đổi.');const m=s.getMessaging(app),reg=await worker(),token=await s.getToken(m,{vapidKey,serviceWorkerRegistration:reg});if(!token||!alive())throw Error('Không lấy được mã nhận thông báo hoặc phiên đã thay đổi.');
  const prev=stored();if(prev?.uid===uid&&prev.token!==token)await api('pushUnregister',{token:prev.token});

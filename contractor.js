@@ -1,11 +1,11 @@
-import * as Push from './contractor_push_client.js?v=10340';
+import * as Push from './contractor_push_client.js?v=10342';
 import {combinePdfSignals,getMediaLRU,putMediaLRU} from './internal_perf.mjs?v=10308';
 import {pinLifecycle} from './internal_pin_style.mjs?v=10334';
 import {readApiResponse} from './internal_api_response.mjs?v=91010';
 import {OFFLINE_TRUSTED_KEY} from './internal_offline_trust.mjs';
 import {createContractorStorage,sameContractorScope,validPhoto} from './internal_contractor_storage.mjs?v=10341';
 import {accessLost,assignedPins,completePhotoPair,contractorDetail,contractorPdf,prepareContractorProject,sendContractorPhotos} from './internal_contractor_work.mjs?v=10341';
-import {mountPlanGestures} from './internal_contractor_gestures.mjs?v=10341';
+import {mountPlanGestures} from './internal_contractor_gestures.mjs?v=10342';
 import {createSyncPolicy} from './internal_sync_mode.mjs?v=10329';
 import {temporaryDownload} from './internal_reliability.mjs?v=10000';
 
@@ -88,6 +88,7 @@ export function mountContractor({root,api,app,uid,vapidKey,say,showProfile,onEmp
  let projects=[],drawings=[],pins=[],queued=[],selection=null,selectedFile=null,selectedURL='';
  let controller,job,viewRun=0,detailRun=0,mounted=true,task,doc,renderTask,page=1;
  let verifying=false,storedDrawing=null,expiryTimer,reportRun=0,preparing=false;
+ let pushTask=null,pushAttached='',pushError='',pushStopping=false,summaryTouch=null;
  const alive=()=>mounted&&isIdentityCurrent();
  const sayIf=msg=>{if(alive())say(msg);};
  const scope=()=>({projectId:f.project.value,drawingId:f.drawing.value});
@@ -101,13 +102,15 @@ export function mountContractor({root,api,app,uid,vapidKey,say,showProfile,onEmp
  const preparedRows=()=>[...packs.values()].filter(row=>Date.now()<row.expiry).map(row=>row.profile);
  const photoOp=pin=>queued.find(op=>op.projectId===scope().projectId&&op.drawingId===scope().drawingId&&
   op.pinId===pin.id&&op.contractor===pin.contractor);
- const visible=()=>pins.filter(p=>f.filter.value==='all'||p.state===f.filter.value);
+ const needsImprovement=pin=>{
+  const pending=photoOp(pin);
+  return pin.state!=='closed'&&!pin.hasAfter&&(!pending||!!pending.blocked);
+ };
+ const visible=()=>pins.filter(p=>f.filter.value==='all'||f.filter.value==='needs'||p.state===f.filter.value);
  const keyFor=(ctx,pin)=>JSON.stringify([ctx.projectId,ctx.drawingId,pin.id,pin.version]);
  const accessError=error=>accessLost.has(error.message);
  const preferencesKey='sitecam:contractor:last:'+uid;
- const gestures=mountPlanGestures({scroll:f.scroll,paper:f.paper,active:()=>!!doc&&allowed(),onZoom:zoom=>{
-  f.zoomOut.disabled=zoom<=1;f.zoomIn.disabled=zoom>=6;
- }});
+ const gestures=mountPlanGestures({scroll:f.scroll,paper:f.paper,active:()=>!!doc&&allowed()});
  const prefer=()=>{try{return JSON.parse(localStorage.getItem(preferencesKey))||{};}catch{return {};}};
  function remember(){try{localStorage.setItem(preferencesKey,JSON.stringify({...scope(),page}));}catch{}}
 
@@ -128,7 +131,7 @@ export function mountContractor({root,api,app,uid,vapidKey,say,showProfile,onEmp
   renderTask?.cancel();renderTask=null;
   if(task)void task.destroy().catch(()=>{});
   task=null;doc=null;storedDrawing=null;page=1;f.pdf.hidden=true;gestures.reset();
-  f.page.textContent='';f.prev.disabled=f.next.disabled=true;
+  f.page.textContent='–';f.prev.disabled=f.next.disabled=true;
   f.marks.replaceChildren();f.canvas.width=f.canvas.height=0;
   pins=[];f.rows.replaceChildren();f.count.textContent='Lỗi được giao / 整改问题';
   closeDetail();closeReport();updateControls();
@@ -141,9 +144,7 @@ export function mountContractor({root,api,app,uid,vapidKey,say,showProfile,onEmp
  }
  function updateControls(){
   const p=profile(),inProject=queued.filter(op=>op.projectId===p?.id&&op.contractor===p.contractor);
-  const saved=Push.stored(),enabled=saved?.uid===uid&&saved.expiresAt>Date.now()&&globalThis.Notification?.permission==='granted';
-  f.pushOn.hidden=!!enabled;f.pushOn.disabled=!vapidKey||!projects.length||!navigator.onLine;
-  f.pushOff.hidden=!enabled;f.pushOff.disabled=!navigator.onLine;
+  updatePushControls();
   f.project.disabled=!!job||!projects.length;f.drawing.disabled=!!job||!drawings.length;
   f.refresh.disabled=!!job||!navigator.onLine;
   f.prepare.disabled=!!job||!navigator.onLine||!p;
@@ -152,6 +153,10 @@ export function mountContractor({root,api,app,uid,vapidKey,say,showProfile,onEmp
   f.expand.disabled=!doc;
   f.auto.checked=auto.mode(uid)==='auto';
   f.waiting.textContent=inProject.length;f.waiting.hidden=!inProject.length;
+  const issues=allowed()?pins.filter(needsImprovement).length:0;
+  f.issueBadge.textContent=issues>99?'99+':issues;f.issueBadge.hidden=!issues;
+  f.issuesToggle.setAttribute('aria-label',`${issues} lỗi cần cải thiện trên bản vẽ`);
+  updatePanelButtons();
   const pack=packFor(p),state=[];
   if(!navigator.onLine)state.push('Ngoại tuyến');
   else if(pack)state.push('Đã tải về máy '+new Date(pack.startedAt).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'}));
@@ -161,6 +166,37 @@ export function mountContractor({root,api,app,uid,vapidKey,say,showProfile,onEmp
   f.offlineStatus.textContent=state.join(' · ');
   clearTimeout(expiryTimer);
   if(alive()&&!navigator.onLine&&pack)expiryTimer=setTimeout(()=>void handleOffline(),Math.max(0,pack.expiry-Date.now())+10);
+ }
+ function pushRegistration(){
+  const saved=Push.stored();
+  return saved?.uid===uid&&saved.expiresAt>Date.now()&&globalThis.Notification?.permission==='granted'?saved:null;
+ }
+ function updatePushControls(){
+  const supported=Push.supported(vapidKey),permission=globalThis.Notification?.permission;
+  const wanted=Push.wanted(uid),registered=!!pushRegistration();
+  f.pushOn.hidden=!supported||permission==='denied'||(wanted&&registered&&!pushError);
+  f.pushOn.textContent=permission==='default'?'Cấp quyền':'Bật trên thiết bị';
+  f.pushOff.hidden=!registered;
+  f.pushOn.disabled=f.pushOff.disabled=!!pushTask||pushStopping||!navigator.onLine||!projects.length;
+  f.pushStatus.textContent=pushTask||pushStopping?'Đang cập nhật thông báo…':pushError||(
+   !supported?'Thông báo trong SiteCam đang bật.':!wanted?'Thông báo trên thiết bị đã tắt.':
+   registered?'Thông báo trên thiết bị đang bật.':permission==='denied'?'Cấp quyền thông báo trong cài đặt trình duyệt.':
+   permission==='default'?'Cho phép để nhận thông báo ngoài SiteCam.':'Thông báo trên thiết bị đang chờ kết nối.');
+ }
+ async function syncPush(requestPermission=false){
+  const permission=globalThis.Notification?.permission;
+  if(!alive()||!Push.wanted(uid)||!navigator.onLine||!projects.length||!Push.supported(vapidKey)||
+   (permission!=='granted'&&!(requestPermission&&permission==='default')))return;
+  if(pushTask||pushStopping)return;
+  const ids=projects.map(p=>p.id).sort(),key=ids.join('|'),saved=pushRegistration();
+  const current=saved?.projects?.length===ids.length&&ids.every(id=>saved.projects.includes(id));
+  if(current&&pushAttached===key)return;
+  pushError='';
+  pushTask=current?Push.resume({app,uid,alive}):Push.enable({app,api,uid,projects:ids,vapidKey,requestPermission,alive});
+  updatePushControls();
+  try{await pushTask;pushAttached=key;}
+  catch(error){pushError=contractorError(error);}
+  finally{pushTask=null;if(alive())updatePushControls();}
  }
  async function readQueue(){
   queued=await store.pending();if(alive())updateControls();
@@ -196,7 +232,7 @@ export function mountContractor({root,api,app,uid,vapidKey,say,showProfile,onEmp
   }
  }
  function renderList(){
-  const issues=allowed()?visible():[];
+  const issues=allowed()?(f.filter.value==='needs'?pins.filter(needsImprovement):visible()):[];
   f.count.textContent='Lỗi được giao / 整改问题 ('+issues.length+')';
   f.rows.replaceChildren();
   for(const pin of issues){
@@ -272,7 +308,7 @@ export function mountContractor({root,api,app,uid,vapidKey,say,showProfile,onEmp
    }
    if(!current())return;
    const highlighted=jump?.drawingId===ctx.drawingId?pins.find(pin=>pin.id===jump.id):null;
-   f.issues.open=!row.viewPdf;
+   if(!row.viewPdf)f.issues.open=true;
    renderList();
    if(!row.viewPdf){remember();sayIf('Tài khoản này có quyền xem lỗi được giao. Liên hệ quản trị viên để được cấp quyền xem PDF.');}
    else{
@@ -328,6 +364,7 @@ export function mountContractor({root,api,app,uid,vapidKey,say,showProfile,onEmp
    selectOptions(f.project,projects,jump?.projectId||selectedProject,'Chọn công trình');
    updateControls();
    if(!projects.length){onEmpty(navigator.onLine?'':'Chưa có công trình đã tải trên máy hoặc quyền ngoại tuyến đã hết hạn.');return;}
+   void syncPush();
    const keep=f.project.value===selectedProject;
    await loadProject(jump?.drawingId||(keep?selectedDrawing:''),jump,preferredPage??(keep&&selectedDrawing===prev.drawingId?prev.page:undefined));
   }catch(error){fail(error,run);}
@@ -527,18 +564,43 @@ export function mountContractor({root,api,app,uid,vapidKey,say,showProfile,onEmp
  f.stopPrepare.onclick=()=>{job?.abort();sayIf('Đã dừng tải. Bản ngoại tuyến đã lưu trước đó vẫn dùng được.');};
  f.auto.onchange=action(()=>{try{auto.setMode(uid,f.auto.checked?'auto':'manual');}finally{updateControls();}if(f.auto.checked&&navigator.onLine)void synchronize();});
  f.filter.onchange=renderList;
+ function updatePanelButtons(){
+  for(const btn of [f.notify,f.issuesToggle])btn.setAttribute('aria-expanded',String(f.issues.open));
+ }
+ f.issuesToggle.onclick=()=>{
+  if(f.issues.open&&f.filter.value==='needs'){f.issues.open=false;return;}
+  f.filter.value='needs';renderList();f.issues.open=true;f.issues.scrollTop=0;
+ };
+ f.notify.onclick=()=>{
+  f.issues.open=true;f.issues.scrollTop=0;
+  f.pushStatus.focus({preventScroll:true});
+ };
+ f.issues.ontoggle=updatePanelButtons;
+ f.count.ontouchstart=event=>{summaryTouch=event.touches.length===1?event.touches[0].clientY:null;};
+ f.count.ontouchend=event=>{
+  if(summaryTouch===null)return;
+  const delta=event.changedTouches[0].clientY-summaryTouch;summaryTouch=null;
+  if(Math.abs(delta)<28)return;
+  event.preventDefault();f.issues.open=delta<0;
+ };
+ f.count.ontouchcancel=()=>{summaryTouch=null;};
  f.close.onclick=closeDetail;f.detail.oncancel=event=>{event.preventDefault();closeDetail();};
  f.photo.onchange=()=>choosePhoto(f.photo);f.camera.onchange=()=>choosePhoto(f.camera);
  f.galleryOpen.onclick=()=>f.photo.click();f.cameraOpen.onclick=()=>f.camera.click();f.submit.onclick=savePhoto;
  f.prev.onclick=action(()=>renderPage(page-1));f.next.onclick=action(()=>renderPage(page+1));
- f.zoomOut.onclick=()=>gestures.zoomBy(-.5);f.zoomIn.onclick=()=>gestures.zoomBy(.5);
  f.expand.onclick=()=>{f.expand.setAttribute('aria-pressed',String(root.classList.toggle('contractor-full')));};
  f.reportOpen.onclick=openReport;f.reportClose.onclick=closeReport;
  f.report.oncancel=event=>{event.preventDefault();closeReport();};
  f.exportPdf.onclick=()=>exportReport('pdf');f.exportImages.onclick=()=>exportReport('png');
- const disablePush=()=>Push.disable({app,api,uid});
- f.pushOn.onclick=action(async()=>{await Push.enable({app,api,uid,vapidKey,projects:projects.map(p=>p.id),alive});updateControls();sayIf('Đã bật thông báo.');});
- f.pushOff.onclick=action(async()=>{await disablePush();updateControls();sayIf('Đã tắt thông báo.');});
+ const disablePush=async()=>{await pushTask?.catch(()=>{});await Push.disable({app,api,uid});};
+ f.pushOn.onclick=action(()=>{Push.setWanted(uid,true);return syncPush(true);});
+ f.pushOff.onclick=async()=>{
+  if(pushStopping)return;
+  pushStopping=true;updatePushControls();
+  try{Push.setWanted(uid,false);await disablePush();pushAttached=pushError='';}
+  catch(error){pushError=contractorError(error);}
+  finally{pushStopping=false;if(alive())updatePushControls();}
+ };
  async function handleOffline(){
   job?.abort();
   if(alive()&&packFor(profile())&&drawing()&&(doc||!drawing().viewPdf)){
@@ -548,6 +610,7 @@ export function mountContractor({root,api,app,uid,vapidKey,say,showProfile,onEmp
   await refresh({projectId:last.projectId,drawingId:last.drawingId,preferredPage:page});
  }
  function handleOnline(){
+  void syncPush();
   if(f.detail.open||f.report.open){updateControls();sayIf('Đã có mạng. Bấm Đồng bộ để gửi ảnh đã lưu.');return;}
   if(auto.mode(uid)==='auto')void synchronize();
   else if(!job)void refresh();
@@ -559,6 +622,7 @@ export function mountContractor({root,api,app,uid,vapidKey,say,showProfile,onEmp
  async function checkAccess(){
   const before=profile(),run=viewRun;
   if(document.hidden||!before||verifying||!alive()||!navigator.onLine||job)return;
+  void syncPush();
   verifying=true;
   try{
    const result=await api('contractorProjects');
@@ -581,10 +645,10 @@ export function mountContractor({root,api,app,uid,vapidKey,say,showProfile,onEmp
   }catch(error){if(accessError(error))fail(error,run);}
   finally{verifying=false;}
  }
- if(navigator.onLine)Push.resume({app,uid,alive}).catch(()=>{});
  return {refresh,disablePush,destroy(){
   mounted=false;job?.abort();clearDrawing();clearTimeout(expiryTimer);clearInterval(automaticCheck);gestures.destroy();projects=[];drawings=[];queued=[];mediaCache.clear();
   root.classList.remove('contractor-full');f.expand.setAttribute('aria-pressed','false');
+  f.issues.open=false;f.filter.value='all';
   selectOptions(f.project,[],'','Chọn công trình');selectOptions(f.drawing,[],'','Chọn bản vẽ');
   document.removeEventListener('visibilitychange',checkAccess);
   window.removeEventListener('offline',handleOffline);
