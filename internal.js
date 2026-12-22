@@ -21,7 +21,7 @@ import {createReportSnapshot,resolveReportDetail} from '/internal_report_snapsho
 import {normalizeReportLegacy} from '/internal_offline_photo_cache.mjs?v=10332';
 const reportPreferences=createReportPreferences();
 const projectFreshness=createProjectFreshness();
-import * as Push from '/internal_push_client.js?v=10341';
+import * as Push from '/internal_push_client.js?v=10342';
 import {mountNotifications,LIMIT as NOTICE_LIMIT} from '/internal_notifications.js?v=10329';
 import {thumbnail} from './company_bridge.js?v=91010';
 const $=id=>document.getElementById(id),say=t=>$('notice').textContent=t,uid=()=>crypto.randomUUID();

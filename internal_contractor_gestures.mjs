@@ -1,4 +1,4 @@
-export function mountPlanGestures({scroll,paper,active,onZoom}){
+export function mountPlanGestures({scroll,paper,active}){
  const pointers=new Map();
  let zoom=1,gesture=null,suppressed=false;
  function anchor(clientX,clientY){
@@ -11,12 +11,6 @@ export function mountPlanGestures({scroll,paper,active,onZoom}){
   const rect=paper.getBoundingClientRect();
   scroll.scrollLeft+=rect.left+point.x*rect.width-clientX;
   scroll.scrollTop+=rect.top+point.y*rect.height-clientY;
-  onZoom(zoom);
- }
- function centerZoom(value){
-  if(!active())return;
-  const rect=scroll.getBoundingClientRect(),x=rect.left+scroll.clientWidth/2,y=rect.top+scroll.clientHeight/2;
-  zoomTo(value,anchor(x,y),x,y);
  }
  function pair(){
   const [a,b]=pointers.values();
@@ -65,9 +59,9 @@ export function mountPlanGestures({scroll,paper,active,onZoom}){
  for(const [type,handler] of Object.entries(handlers))scroll.addEventListener(type,handler);
  scroll.addEventListener('click',handleClick,true);
  scroll.addEventListener('wheel',handleWheel,{passive:false});
- return {zoomBy:delta=>centerZoom(zoom+delta),reset(){
+ return {reset(){
   pointers.clear();gesture=null;suppressed=false;zoom=1;paper.style.removeProperty('width');
-  scroll.scrollTop=scroll.scrollLeft=0;onZoom(zoom);
+  scroll.scrollTop=scroll.scrollLeft=0;
  },destroy(){
   for(const [type,handler] of Object.entries(handlers))scroll.removeEventListener(type,handler);
   scroll.removeEventListener('click',handleClick,true);scroll.removeEventListener('wheel',handleWheel);

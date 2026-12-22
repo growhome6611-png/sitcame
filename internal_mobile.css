@@ -397,15 +397,14 @@ html.sitecam-handheld #viewer .offline-quick-actions button{min-height:2.25rem;f
 #reportTranslation summary{cursor:pointer;font-weight:650;color:#163c4f}
 #quickTranslation{max-height:4.5em;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;padding:5px 8px;border-radius:6px;background:#e7f2f8;color:#163c4f}
 #joinPanel input{width:100%;box-sizing:border-box}
-#contractorWho{margin:6px 0;color:#17384c}
-#contractorWorkspace{padding:0;background:transparent;border:0}
-.contractor-pickers{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.65fr);gap:6px}
-.contractor-pickers select{width:100%;min-width:0;margin-top:4px;text-overflow:ellipsis}
-.contractor-controls,.contractor-pages{margin:8px 0}
-.contractor-pages{align-items:center}
-.contractor-pages output{min-width:3.5rem;text-align:center;font-weight:700}
-.contractor-scroll{overflow:auto;max-height:66dvh;overscroll-behavior:contain;touch-action:none;border-radius:8px;background:#223444}
-.contractor-paper{position:relative;margin:auto;line-height:0}
+main:has(>#contractorWorkspace:not([hidden]))>#notice,#contractorWho{margin:0;padding:2px 6px;color:#17384c;font-size:.76rem;line-height:1.25}
+#contractorWho{flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#contractorWorkspace:not([hidden]){display:flex;flex:1;flex-direction:column;min-height:0;min-width:0;gap:4px;margin:0;padding:4px 4px max(4px,env(safe-area-inset-bottom));background:transparent;border:0}
+.contractor-pickers{display:grid;flex:none;grid-template-columns:minmax(0,1fr) minmax(0,1.9fr);gap:4px}
+.contractor-pickers select{width:100%;min-width:0;min-height:36px;padding:4px 6px;font-size:.875rem;text-overflow:ellipsis}
+#contractorWorkspace [data-field=pdf]:not([hidden]){display:flex;flex:1;min-width:0;min-height:0}
+.contractor-scroll{display:flex;flex:1;min-width:0;overflow:auto;overscroll-behavior:contain;touch-action:none;border-radius:8px;background:#223444}
+.contractor-paper{position:relative;flex:none;width:100%;margin:auto;line-height:0}
 .contractor-paper canvas{width:100%;height:auto;display:block}
 .contractor-marks{position:absolute;inset:0;pointer-events:none}
 .contractor-mark{position:absolute;transform:translate(-50%,-50%);min-width:32px;min-height:32px;padding:3px 6px;border:2px solid white;border-radius:18px;box-shadow:0 1px 4px #0007;color:white;background:#64748b;font-weight:800;line-height:1.15;pointer-events:auto}
@@ -414,25 +413,33 @@ html.sitecam-handheld #viewer .offline-quick-actions button{min-height:2.25rem;f
 .contractor-mark[data-lifecycle=overdue]{background:#7331a1}
 .contractor-mark[data-lifecycle=improved]{background:#1762b5}
 .contractor-mark[data-lifecycle=accepted]{background:#16834b}
-#contractorWorkspace details{margin-top:8px;padding:8px;border:1px solid #c4d7df;border-radius:8px;background:white}
+#contractorIssues{flex:none;min-height:0;max-height:56%;margin:0;padding:0 6px;border:1px solid #c4d7df;border-radius:8px;background:white}
+#contractorIssues[open]{overflow-y:auto;overscroll-behavior-y:contain;touch-action:pan-y;scroll-padding-top:40px}
+#contractorWorkspace [data-field=pdf][hidden]+#contractorIssues[open]{flex:1;max-height:none}
+#contractorIssues summary{position:sticky;top:0;z-index:1;min-height:36px;padding:8px 4px;background:white;font-size:.875rem;cursor:pointer;touch-action:none}
+.contractor-issue-options{display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding:4px 0}
+.contractor-issue-options select,.contractor-push-options button{min-height:34px;padding:4px 7px;font-size:.8rem}
+.contractor-push-options{display:flex;flex-wrap:wrap;align-items:center;gap:5px;color:#405d6c}
 .contractor-issue{display:grid;gap:4px;text-align:left;width:100%;margin:6px 0;overflow-wrap:anywhere}
 #contractorWorkspace dialog{box-sizing:border-box;width:min(720px,calc(100% - 18px));max-height:85dvh;border:1px solid #c4d7df;border-radius:12px;padding:12px;color:#17384c}
 #contractorWorkspace dialog::backdrop{background:#102439b8}
 #contractorWorkspace dialog .tools{justify-content:space-between;align-items:center}
 #contractorWorkspace dialog p{white-space:pre-wrap;overflow-wrap:anywhere}
-#contractorWorkspace .contractor-controls{gap:5px;align-items:center}
-.contractor-controls button{position:relative;display:inline-grid;place-items:center;min-width:42px;padding:7px 9px}
-.contractor-controls svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.contractor-auto{display:inline-flex;align-items:center;gap:4px;padding:3px 0;font-size:.875rem}
-.contractor-auto input{width:18px;height:18px}
-.contractor-waiting{position:absolute;right:1px;top:1px;min-width:14px;border-radius:9px;background:#a84908;color:white;font-size:10px;padding:0 3px}
-.contractor-status{margin:2px 0 6px;color:#284a5b;font-size:.85rem}
+#contractorWorkspace .contractor-controls{display:grid;flex:none;grid-template-columns:repeat(6,minmax(0,1fr)) minmax(34px,1.2fr) repeat(3,minmax(0,1fr));gap:3px;align-items:center;width:min(100%,480px);margin:1px 0 0}
+.contractor-controls :is(button,output,.contractor-auto){position:relative;display:grid;place-items:center;min-width:0;min-height:40px;margin:0;padding:0}
+.contractor-controls svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.contractor-controls [data-field=prev],.contractor-controls [data-field=next]{font-size:1.3rem}
+.contractor-controls output,.contractor-auto{border:1px solid #b7cbd7;border-radius:8px;background:#fff}
+.contractor-controls output{font-size:.75rem;font-weight:700;font-variant-numeric:tabular-nums}
+.contractor-auto{cursor:pointer}
+.contractor-auto input{width:17px;height:17px;min-height:0;margin:0;accent-color:#10663f;cursor:pointer}
+.contractor-auto:has(input:checked),.contractor-controls [aria-expanded=true]{background:#e9f5ed}
+.contractor-waiting,.contractor-issue-badge{position:absolute;right:0;top:-4px;min-width:16px;padding:0 3px;border:1px solid white;border-radius:9px;background:#a84908;color:white;font-size:10px;line-height:14px}
+.contractor-issue-badge{background:#b42318}
+.contractor-status{flex:none;margin:0;padding:0 2px;color:#284a5b;font-size:.72rem;line-height:1.2}
 .contractor-status:empty{display:none}
 .contractor-mark[data-pending=true]{border-color:#ffdd73}
 #contractorWorkspace.contractor-full{position:fixed;inset:0;z-index:40;margin:0;padding:8px;display:flex;flex-direction:column;background:#eaf2f6}
-#contractorWorkspace.contractor-full [data-field=pdf]{min-height:0;flex:1;display:flex;flex-direction:column}
-#contractorWorkspace.contractor-full .contractor-scroll{flex:1;max-height:none}
-#contractorWorkspace.contractor-full details{display:none}
 #contractorWorkspace [data-field=reportRows] label{display:flex;align-items:flex-start;gap:6px;padding:6px;border-bottom:1px solid #d7e3e8}
 #contractorWorkspace [data-field=reportRows] input{flex:none;margin-top:5px}
 #contractorWorkspace [data-field=selectedPhoto]{max-height:180px;width:100%;object-fit:contain}
@@ -451,32 +458,3 @@ html.sitecam-handheld #viewer .offline-quick-actions button{min-height:2.25rem;f
 #personnelTree button.personnel-danger{color:#992d32;background:#fff3f3}
 #personnelTree .personnel-feedback{font-size:.86rem;color:#60351b;white-space:pre-wrap}
 @media(max-width:365px){#personnelTree{padding:8px}.personnel-heading p{font-size:.76rem}.personnel-count{font-size:.65rem}.personnel-person .personnel-badge{max-width:78px}}
-
-
-/* V10.3.35: compact contractor workspace; keep pan isolated from list scrolling. */
-#contractorWorkspace:not([hidden]){display:flex;flex-direction:column;min-height:0;flex:1;overflow:hidden;gap:4px}
-#contractorWorkspace .contractor-pickers label{margin:0;font-size:12px}
-#contractorWorkspace .contractor-pickers select{margin:0;min-height:38px;padding:5px}
-#contractorWorkspace .contractor-controls{margin:0;gap:4px;flex-wrap:wrap;flex:none}
-#contractorWorkspace .contractor-controls button{min-width:34px;min-height:36px;padding:5px}
-#contractorWorkspace [data-field=pdf]:not([hidden]){display:flex;flex-direction:column;flex:1;min-height:0}
-#contractorWorkspace .contractor-scroll{flex:1;min-height:0;max-height:none}
-#contractorWorkspace [data-field=zoomOut],#contractorWorkspace [data-field=zoomIn]{display:none!important}
-#contractorWorkspace [data-field=issues]{flex:none;max-height:42dvh;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;margin:0;padding:6px}
-#contractorWorkspace [data-field=issues] summary{position:sticky;top:0;background:white;z-index:1}
-#contractorWorkspace .contractor-settings{flex:none;margin:0;padding:4px}
-#contractorWho{margin:0;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#contractorWorkspace .contractor-auto{padding:0;min-width:34px;justify-content:center}
-#contractorWorkspace .contractor-pages{margin:0;gap:3px}
-#contractorWorkspace .contractor-pages output{min-width:2.5rem}
-#contractorWorkspace.contractor-full [data-field=issues],#contractorWorkspace.contractor-full .contractor-settings{display:none}
-
-#contractorWorkspace .contractor-controls{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;touch-action:pan-x}
-#contractorWorkspace .contractor-controls>*{flex:none}
-#contractorWorkspace .contractor-pages{flex-wrap:nowrap}
-#contractorWorkspace .contractor-controls button{min-width:30px;padding:4px}
-#contractorWorkspace .contractor-pages output{min-width:30px;font-size:12px}
-#contractorWorkspace .contractor-settings:not([open]){display:none}
-#contractorWorkspace [data-field=pushToggle][aria-pressed=true]{background:#176384;color:white}
-#contractorWorkspace [data-field=issuesToggle]{font-size:20px}
-#contractorWorkspace [data-field=issues]{box-sizing:border-box;min-height:0}

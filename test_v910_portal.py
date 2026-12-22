@@ -68,8 +68,8 @@ console.log(JSON.stringify({publicKey:publicKey.export({format:'jwk'}),full:gran
 '''],cwd=ROOT))
 
 
-def visit(browser, path='/', *, full=True, legacy=False, empty=False):
-    page = browser.new_page(viewport={'width': 390, 'height': 850}, is_mobile=True,
+def visit(browser, path='/', *, full=True, legacy=False, empty=False, compact=False, permission=None):
+    page = browser.new_page(viewport={'width': 320 if compact else 390, 'height': 640 if compact else 850}, is_mobile=True,
                             has_touch=True, service_workers='block',accept_downloads=True)
     page.add_init_script('''
       window.setTestOffline=(offline)=>{
@@ -78,10 +78,17 @@ def visit(browser, path='/', *, full=True, legacy=False, empty=False):
       };
       Object.defineProperty(navigator,'onLine',{get:()=>sessionStorage.getItem('test-offline')!=='1'});
       const reg={scope:location.origin+'/internal.html',update:async()=>{},active:{
-        postMessage(msg,ports){ports[0].postMessage({ok:true,version:'v102-stage2',release:'v102-stage69'});}
+        postMessage(msg,ports){ports[0].postMessage({ok:true,version:'v102-stage2',release:'v102-stage70'});}
       }};
-      Object.defineProperty(navigator,'serviceWorker',{value:{register:async()=>reg,getRegistration:async()=>reg}});
+      Object.defineProperty(navigator,'serviceWorker',{value:{register:async(url,options)=>({...reg,scope:location.origin+options.scope}),getRegistration:async()=>({...reg,scope:location.origin+'/contractor.html',pushManager:{getSubscription:async()=>null}})}});
     ''')
+    if permission is not None:
+        page.add_init_script('''
+          window.testPermissionCalls=0;
+          let permission=PERMISSION;
+          Object.defineProperty(window,'Notification',{value:{get permission(){return permission;},requestPermission:async()=>{window.testPermissionCalls++;permission='granted';return permission;}}});
+          if(!window.PushManager)window.PushManager=class {};
+        '''.replace('PERMISSION',json.dumps(permission)))
     if legacy:
         page.add_init_script("localStorage.setItem('sitecam-contractor','existing-contractor-device')")
     calls = []
@@ -90,6 +97,10 @@ def visit(browser, path='/', *, full=True, legacy=False, empty=False):
     target_drawing = {'id': 'assigned-plan', 'name': 'Bản vẽ được giao',
                       **({'viewPdf': True, 'size': len(pdf)} if full else {})}
     issue = dict(pin)
+    extra = ([dict(pin,id='extra-'+str(i),code=str(i+20),description='Sửa lỗi bổ sung '+str(i),page=1) for i in range(20)]+
+             [dict(pin,id='closed',code='41',state='closed',hasAfter=True),dict(pin,id='improved',code='42',state='progress',hasAfter=True),
+              dict(pin,id='foreign',code='43',contractor='Nhà thầu khác')]) if compact else []
+
     profile = {'id':'growin','name':'Growin','contractor':'Toàn Tới','memberName':'Toàn Tới','title':'Đội trưởng','fullDrawings':full,'generation':0}
     after = ''
 
@@ -98,7 +109,7 @@ def visit(browser, path='/', *, full=True, legacy=False, empty=False):
         url = urlparse(request.request.url)
         if url.path == '/api/internal':
             if request.request.method == 'GET':
-                request.fulfill(json={'configured': True, 'config': {'projectId': 'demo-sitecam','apiKey':'fixture','appId':'fixture'}, 'vapidKey': ''})
+                request.fulfill(json={'configured': True, 'config': {'projectId': 'demo-sitecam','apiKey':'fixture','appId':'fixture'}, 'vapidKey': 'test-key' if permission is not None else ''})
                 return
             body = request.request.post_data_json
             calls.append((request.request.headers.get('authorization'), body))
@@ -122,13 +133,18 @@ def visit(browser, path='/', *, full=True, legacy=False, empty=False):
                            'preferredDrawingId': 'assigned-plan' if body.get('preferAssigned') else ''}
             elif op == 'contractorPins':
                 assert body['drawingId'] in ('empty-plan','assigned-plan')
-                payload = {'items':[issue] if body['drawingId']=='assigned-plan' else []}
+                payload = {'items':[issue,*extra] if body['drawingId']=='assigned-plan' else []}
             elif op == 'contractorDrawingChunk':
                 assert full and body['drawingId'] in ('empty-plan','assigned-plan') and body['offset'] == 0
                 payload = {'offset': 0, 'data': encoded_pdf}
             elif op == 'contractorDetail':
                 assert body['pinId'] == 'assigned'
                 payload = {'pin': issue, 'media': {'before':photo,'after':after}}
+            elif op == 'pushRegister':
+                assert body['portal'] is True and body['projects']==['growin']
+                payload = {'projects':['growin'],'expiresAt':9999999999999}
+            elif op == 'pushUnregister':
+                payload = {}
             elif op == 'contractorSubmit':
                 assert body['pinId'] == 'assigned' and body['after'].startswith('data:image/jpeg;base64,')
                 after = body['after']
@@ -138,7 +154,7 @@ def visit(browser, path='/', *, full=True, legacy=False, empty=False):
                 raise AssertionError(f'Unexpected SiteCam API operation: {op}')
             request.fulfill(json=payload)
             return
-        for name, source in [('firebase-app.js', APP), ('firebase-auth.js', AUTH), ('firebase-firestore.js', FIRESTORE)]:
+        for name, source in [('firebase-app.js', APP), ('firebase-auth.js', AUTH), ('firebase-firestore.js', FIRESTORE), ('firebase-messaging.js', 'export const isSupported=async()=>true,getMessaging=app=>app,getToken=async()=>"test-token",onMessage=()=>()=>{},deleteToken=async()=>true;')]:
             if url.path.endswith('/' + name):
                 request.fulfill(content_type='text/javascript', body=source)
                 return
@@ -169,7 +185,7 @@ def check_project(page, calls):
     assert urlparse(page.url).path == '/internal.html'
     for auth, body in calls:
         assert auth == 'Bearer existing-contractor-device', (auth, body['op'])
-        assert body['op'].startswith('contractor') or body['op'] == 'join'
+        assert body['op'].startswith('contractor') or body['op'] in ('join','pushRegister','pushUnregister')
 
 
 with sync_playwright() as pw:
@@ -179,8 +195,12 @@ with sync_playwright() as pw:
     browser = pw.chromium.launch(**launch)
 
     page, calls, errors = visit(browser)
+    expect(page.locator('#notice')).to_contain_text('Chọn Thành viên')
     expect(page.locator('#joinPanel')).to_be_visible()
     page.locator('#joinCode').fill(CODE)
+    if page.locator('#joinCode').input_value()!=CODE:
+        # Headless Chromium builds without text-input support: exercise the same Enter handler.
+        page.locator('#joinCode').evaluate("(el,v)=>{el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));}",CODE)
     page.locator('#joinCode').press('Enter')
     expect(page.locator('[data-field=page]')).to_have_text('2/2')
     check_project(page, calls)
@@ -285,13 +305,77 @@ with sync_playwright() as pw:
     page.close()
 
     page, calls, errors = visit(browser)
+    expect(page.locator('#notice')).to_contain_text('Chọn Thành viên')
     expect(page.locator('#joinPanel')).to_be_visible()
     page.locator('#joinCode').fill(STAFF_CODE)
+    if page.locator('#joinCode').input_value()!=STAFF_CODE:
+        page.locator('#joinCode').evaluate("(el,v)=>{el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));}",STAFF_CODE)
     page.locator('#joinCode').press('Enter')
     expect(page.locator('#notice')).to_contain_text('Đã tham gia Công trình hiện trường')
     expect(page.locator('#contractorWorkspace')).to_be_hidden()
     assert [(auth, body['op']) for auth, body in calls] == [('Bearer member-test-device', 'session'), ('Bearer member-test-device', 'join')]
     assert not errors, errors
+    # Narrow mobile: compact row, distinct badge and bell, pull-up details, scroll.
+    page,calls,errors = visit(browser,'/internal.html#join='+CODE,compact=True,permission='granted')
+    expect(page.locator('[data-field=page]')).to_have_text('1/2')
+    expect(page.locator('[data-field=issueBadge]')).to_have_text('21')
+    assert page.locator('[data-field=zoomIn],[data-field=zoomOut]').count()==0
+    assert page.locator('.contractor-auto').inner_text().strip()==''
+    layout=page.locator('.contractor-controls').evaluate('''el=>Array.from(el.children).map(n=>{const r=n.getBoundingClientRect();return [r.x,r.y,r.right,r.height]})''')
+    assert len(layout)==10 and len(set(round(r[1],1) for r in layout))==1,layout
+    assert all(r[0]>=0 and r[2]<=321 and r[3]>=36 for r in layout),layout
+    page.locator('[data-field=next]').click()
+    expect(page.locator('[data-field=page]')).to_have_text('2/2')
+    page.locator('[data-field=prev]').click()
+    expect(page.locator('[data-field=page]')).to_have_text('1/2')
+    page.locator('[data-field=next]').click()
+    expect(page.locator('[data-field=page]')).to_have_text('2/2')
+    summary=page.locator('[data-field=count]')
+    details=page.locator('#contractorIssues')
+    expect(summary).to_be_visible()
+    cdp=page.context.new_cdp_session(page)
+    r=summary.bounding_box()
+    def swipe(x,y,distance):
+        cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':x,'y':y}]})
+        for i in range(1,7):
+            cdp.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[{'x':x,'y':y+distance*i/6}]})
+            page.wait_for_timeout(20)
+        cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
+    swipe(r['x']+40,r['y']+r['height']/2,-80)
+    expect(details).to_have_attribute('open','')
+    rows=page.locator('[data-field=rows] button')
+    expect(rows).to_have_count(23)
+    assert details.evaluate('el=>el.scrollHeight>el.clientHeight')
+    r=details.bounding_box()
+    swipe(r['x']+80,r['y']+r['height']-25,-min(130,r['height']-75))
+    page.wait_for_function('document.querySelector("#contractorIssues").scrollTop>0')
+    page.locator('[data-field=issuesToggle]').click()
+    expect(rows).to_have_count(21)
+    page.locator('[data-field=notify]').click()
+    expect(page.locator('[data-field=pushStatus]')).to_have_text('Thông báo trên thiết bị đang bật.')
+    assert page.evaluate('testPermissionCalls')==0
+    assert sum(b['op']=='pushRegister' for _,b in calls)==1
+    page.locator('[data-field=pushOff]').click()
+    expect(page.locator('[data-field=pushStatus]')).to_have_text('Thông báo trên thiết bị đã tắt.')
+    assert any(b['op']=='pushUnregister' for _,b in calls)
+    page.reload(wait_until='domcontentloaded')
+    expect(page.locator('[data-field=page]')).to_have_text('2/2')
+    page.locator('[data-field=notify]').click()
+    expect(page.locator('[data-field=pushStatus]')).to_have_text('Thông báo trên thiết bị đã tắt.')
+    assert sum(b['op']=='pushRegister' for _,b in calls)==1
+    assert not errors,errors
+    page.close()
+
+    page,calls,errors = visit(browser,'/internal.html#join='+CODE,permission='default')
+    expect(page.locator('[data-field=page]')).to_have_text('2/2')
+    assert page.evaluate('testPermissionCalls')==0
+    page.locator('[data-field=notify]').click()
+    page.locator('[data-field=pushOn]').click()
+    expect(page.locator('[data-field=pushStatus]')).to_have_text('Thông báo trên thiết bị đang bật.')
+    assert page.evaluate('testPermissionCalls')==1
+    assert sum(b['op']=='pushRegister' for _,b in calls)==1
+    assert not errors, errors
+    page.close()
     browser.close()
 
 print('PASS shared entry, pinch/pan, project preload, cold offline draft and PDF report, manual upload, legacy UID and restricted permissions')

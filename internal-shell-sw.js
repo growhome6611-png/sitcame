@@ -10,9 +10,9 @@
  '/internal_personnel_tree.mjs?v=10341','/internal_personnel_excel.mjs?v=10335','/internal_roster_excel.mjs?v=10335','/internal_zip_vendor.js',
  '/internal_api_response.mjs?v=91010','/internal_assignment.mjs?v=91010',
  '/internal_management.mjs?v=91010','/internal_management.mjs?v=90006',
- '/internal_offline.js?v=10336','/internal_sync_mode.mjs?v=10329','/internal_push_client.js?v=10341',
+ '/internal_offline.js?v=10336','/internal_sync_mode.mjs?v=10329','/internal_push_client.js?v=10342',
  '/internal_notifications.js?v=10329','/company_bridge.js?v=91010',
- '/contractor.js?v=10342','/contractor_push_client.js?v=10340','/internal_contractor_storage.mjs?v=10341','/internal_contractor_work.mjs?v=10341','/internal_contractor_gestures.mjs?v=10341',
+ '/contractor.js?v=10342','/contractor_push_client.js?v=10342','/internal_contractor_storage.mjs?v=10341','/internal_contractor_work.mjs?v=10341','/internal_contractor_gestures.mjs?v=10342',
  '/internal_editor_scratch.mjs','/internal_editor_photos.mjs','/internal_offline_verify.mjs','/internal_offline_grant_store.mjs','/internal_offline_trust.mjs','/internal_offline_public_key.mjs','/internal_offline_resume.mjs','/internal_offline_pin_cache.mjs?v=10332','/internal_offline_photo_cache.mjs?v=10332',
  '/sitecam-pdf.mjs?v=6231','/sitecam-pdf-worker.mjs?v=6231','/internal_camera.js?v=10224','/internal_report.js?v=10341','/internal_legacy_report.mjs?v=10330','/internal_pin_style.mjs?v=9083','/internal_pin_style.mjs','/internal_management.mjs','/sitecam-pdf-lib.js?v=6232','/contractor_stats.js'
  ];
